@@ -1,4 +1,13 @@
-# Stage 1: Build virtual environment and install dependencies
+# ==============================================================================
+# TEMPLATE DOCKERFILE - PENDING DEVELOPER INTEGRATION
+# ==============================================================================
+# This Dockerfile is a multi-stage production template for the backend team.
+# It depends on application code and dependency manifests that developers will
+# add (e.g., requirements.txt / pyproject.toml and app/main.py).
+# Do not expect a full application image build until those files are committed.
+# ==============================================================================
+
+# Stage 1: Dependency builder
 FROM python:3.12-slim AS builder
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -14,10 +23,11 @@ RUN apt-get update \
 RUN python -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 
-COPY requirements.txt .
-RUN pip install --upgrade pip && pip install -r requirements.txt
+# TODO (Developers): Add requirements.txt (or pyproject.toml) and uncomment below.
+# COPY requirements.txt .
+# RUN pip install --upgrade pip && pip install -r requirements.txt
 
-# Stage 2: Minimal non-root runtime
+# Stage 2: Non-root runtime
 FROM python:3.12-slim AS runtime
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -35,10 +45,11 @@ RUN apt-get update \
 COPY --from=builder /opt/venv /opt/venv
 COPY --chown=appuser:appgroup app ./app
 COPY --chown=appuser:appgroup migrations ./migrations
-COPY --chown=appuser:appgroup alembic.ini ./alembic.ini
 
 USER appuser
 
 EXPOSE 8000
 
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# TODO (Developers): Replace placeholder CMD once app/main.py and uvicorn are added.
+# CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["python", "--version"]

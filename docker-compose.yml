@@ -1,3 +1,11 @@
+# ==============================================================================
+# TEMPLATE DOCKER COMPOSE - PARTIALLY PENDING DEVELOPER INTEGRATION
+# ==============================================================================
+# - The `db` service (PostgreSQL 16 + pgvector) is ready for local database work.
+# - The `api` service is a template awaiting developer application code
+#   (requirements.txt, app/main.py, and uncommented Dockerfile steps).
+# ==============================================================================
+
 services:
   db:
     image: pgvector/pgvector:pg16
@@ -11,28 +19,26 @@ services:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./scripts/init_pgvector.sql:/docker-entrypoint-initdb.d/01_init_pgvector.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-ai_learning_quiz}"]
       interval: 5s
       timeout: 5s
       retries: 10
 
-  api:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    container_name: ai-learning-quiz-api
-    restart: unless-stopped
-    env_file:
-      - .env
-    environment:
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-CHANGE_ME_DB_PASSWORD}@db:5432/${POSTGRES_DB:-ai_learning_quiz}
-    ports:
-      - "8000:8000"
-    depends_on:
-      db:
-        condition: service_healthy
+  # TODO (Developers): Enable after adding FastAPI application code and updating Dockerfile.
+  # api:
+  #   build:
+  #     context: .
+  #     dockerfile: Dockerfile
+  #   container_name: ai-learning-quiz-api
+  #   restart: unless-stopped
+  #   env_file:
+  #     - .env
+  #   ports:
+  #     - "8000:8000"
+  #   depends_on:
+  #     db:
+  #       condition: service_healthy
 
 volumes:
   pgdata:
