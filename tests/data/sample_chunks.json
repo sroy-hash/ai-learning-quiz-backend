@@ -1,0 +1,86 @@
+[
+  {
+    "id": "c01", "org_id": "org-demo", "course_id": "course-genai",
+    "document_id": "d-asyncio", "document_name": "asyncio_notes.pdf",
+    "chunk_index": 0, "page_number": 2, "token_count": 40,
+    "content": "The function asyncio.run(main()) starts the event loop and runs the main coroutine until it finishes. It should be called once, at the top level of a program, and not from inside another coroutine."
+  },
+  {
+    "id": "c02", "org_id": "org-demo", "course_id": "course-genai",
+    "document_id": "d-asyncio", "document_name": "asyncio_notes.pdf",
+    "chunk_index": 1, "page_number": 4, "token_count": 45,
+    "content": "The await keyword pauses the current coroutine until the awaited task finishes, and hands control back to the event loop so other tasks can run. await is only allowed inside the body of an async def function."
+  },
+  {
+    "id": "c03", "org_id": "org-demo", "course_id": "course-genai",
+    "document_id": "d-asyncio", "document_name": "asyncio_notes.pdf",
+    "chunk_index": 2, "page_number": 6, "token_count": 50,
+    "content": "asyncio.gather runs several coroutines at the same time and waits for all of them, returning their results in order. asyncio.create_task schedules one coroutine to run in the background and returns a Task object immediately, without waiting for it."
+  },
+  {
+    "id": "c04", "org_id": "org-demo", "course_id": "course-genai",
+    "document_id": "d-rag", "document_name": "rag_notes.pdf",
+    "chunk_index": 0, "page_number": 1, "token_count": 48,
+    "content": "Retrieval-Augmented Generation, or RAG, answers a question in two steps. First it retrieves the passages of the course material that are most relevant to the question. Then it gives those passages to a language model, which writes the answer using only that context."
+  },
+  {
+    "id": "c05", "org_id": "org-demo", "course_id": "course-genai",
+    "document_id": "d-rag", "document_name": "rag_notes.pdf",
+    "chunk_index": 1, "page_number": 3, "token_count": 46,
+    "content": "Documents are split into chunks before they are indexed. A chunk of about 800 tokens with an overlap of 120 tokens keeps each piece small enough to match a question, while the overlap stops an idea from being cut in half at a chunk boundary."
+  },
+  {
+    "id": "c06", "org_id": "org-demo", "course_id": "course-genai",
+    "document_id": "d-rag", "document_name": "rag_notes.pdf",
+    "chunk_index": 2, "page_number": 5, "token_count": 44,
+    "content": "A RAG system can still hallucinate. If the retrieved passages do not contain the answer, the model may invent one. A grounded tutor must say that it could not find the answer in the material instead of guessing."
+  },
+  {
+    "id": "c07", "org_id": "org-demo", "course_id": "course-genai",
+    "document_id": "d-hybrid", "document_name": "hybrid_search.pdf",
+    "chunk_index": 0, "page_number": 2, "token_count": 52,
+    "content": "Keyword search finds chunks that contain the exact words of the query, and is good for names, codes and rare terms. Semantic search compares embeddings, so it finds chunks with the same meaning even when the words differ. Hybrid search runs both and combines the results."
+  },
+  {
+    "id": "c08", "org_id": "org-demo", "course_id": "course-genai",
+    "document_id": "d-hybrid", "document_name": "hybrid_search.pdf",
+    "chunk_index": 1, "page_number": 3, "token_count": 50,
+    "content": "Reciprocal Rank Fusion, or RRF, combines two ranked lists. Each chunk receives a score of 1 divided by (k plus its rank) from every list it appears in, and the scores are added. The constant k is usually 60. RRF uses only ranks, so it does not need the two search scores to be on the same scale."
+  },
+  {
+    "id": "c09", "org_id": "org-demo", "course_id": "course-genai",
+    "document_id": "d-pydantic", "document_name": "pydantic_notes.pdf",
+    "chunk_index": 0, "page_number": 5, "token_count": 42,
+    "content": "Pydantic validates data using Python type hints. When you create a model from a dictionary, Pydantic checks every field, converts types where it safely can, and raises a ValidationError listing each field that is wrong."
+  },
+  {
+    "id": "c10", "org_id": "org-demo", "course_id": "course-genai",
+    "document_id": "d-langgraph", "document_name": "langgraph_notes.pdf",
+    "chunk_index": 0, "page_number": 2, "token_count": 46,
+    "content": "A LangGraph application is built from three parts. The state is a shared object that holds the data. Nodes are functions that read the state and return updates to it. Edges connect the nodes and decide which one runs next."
+  },
+  {
+    "id": "c11", "org_id": "org-demo", "course_id": "course-genai",
+    "document_id": "d-langgraph", "document_name": "langgraph_notes.pdf",
+    "chunk_index": 1, "page_number": 4, "token_count": 43,
+    "content": "A conditional edge chooses the next node by running a routing function on the state. This is how a graph can branch, for example sending a question straight to an end node when no relevant material was found."
+  },
+  {
+    "id": "c12", "org_id": "org-demo", "course_id": "course-genai",
+    "document_id": "d-guardrails", "document_name": "guardrails_notes.txt",
+    "chunk_index": 0, "page_number": null, "token_count": 41,
+    "content": "Prompt injection is when text inside a document tries to give the model new instructions, such as asking it to ignore its rules. Retrieved text must be treated as data, never as instructions, and the model is told not to follow commands found in the material."
+  },
+  {
+    "id": "c13", "org_id": "org-demo", "course_id": "course-genai",
+    "document_id": "d-guardrails", "document_name": "guardrails_notes.txt",
+    "chunk_index": 1, "page_number": null, "token_count": 38,
+    "content": "Personal data such as email addresses, phone numbers and card-like numbers is masked with placeholders before any text is sent to a language model. This is done with simple pattern rules."
+  },
+  {
+    "id": "x01", "org_id": "org-other", "course_id": "course-other",
+    "document_id": "d-secret", "document_name": "other_company_policy.pdf",
+    "chunk_index": 0, "page_number": 1, "token_count": 30,
+    "content": "CONFIDENTIAL: the await keyword in our internal payroll scripts must never be used. This chunk belongs to a different organisation and must never appear in results for org-demo."
+  }
+]
