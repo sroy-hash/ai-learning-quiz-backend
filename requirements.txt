@@ -1,0 +1,23 @@
+
+fastapi
+uvicorn[standard]
+
+# Database and ORM
+sqlalchemy[asyncio]
+asyncpg
+greenlet
+
+# Configuration
+pydantic-settings
+python-dotenv
+
+# File uploads and document processing
+python-multipart
+pypdf
+python-docx
+
+#supabase storage
+supabase
+python-multipart
+pypdf
+python-docx
