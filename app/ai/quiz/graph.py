@@ -1,0 +1,109 @@
+from typing import Literal
+
+from langgraph.graph import StateGraph, START, END
+
+from app.ai.quiz.state import QuizState
+
+from app.ai.quiz.dependencies import (
+    QuizRetriever,
+    LLMClient,
+    QuizRepository
+)
+
+from app.ai.quiz.nodes import (
+    retrieve_node,
+    generate_node,
+    validate_node,
+    repair_node,
+    save_node,
+    MAX_REPAIR_ATTEMPTS
+)
+
+
+def route_after_validation(
+    state: QuizState
+) -> Literal["repair", "save", "fail"]:
+
+    has_errors = bool(
+        state["rejected_questions"]
+        or state["count_errors"]
+    )
+
+    if not has_errors:
+        return "save"
+
+    if state["repair_attempts"] < MAX_REPAIR_ATTEMPTS:
+        return "repair"
+
+    return "fail"
+
+
+async def fail_node(state: QuizState):
+
+    raise ValueError(
+        "Quiz generation failed after maximum repair attempts. "
+        f"Rejected questions: {state['rejected_questions']}. "
+        f"Count errors: {state['count_errors']}."
+    )
+
+
+def build_quiz_graph(
+    retriever: QuizRetriever,
+    llm: LLMClient,
+    repository: QuizRepository
+):
+
+    # Bind dependencies to individual nodes
+
+    async def retrieve(state: QuizState):
+        return await retrieve_node(
+            state, retriever, repository
+        )
+
+    async def generate(state: QuizState):
+        return await generate_node(state, llm)
+
+    async def validate(state: QuizState):
+        return await validate_node(state, llm)
+
+    async def repair(state: QuizState):
+        return await repair_node(state, llm)
+
+    async def save(state: QuizState):
+        return await save_node(state, repository)
+
+    # Create graph
+    graph = StateGraph(QuizState)
+
+    # Register nodes
+    graph.add_node("retrieve", retrieve)
+    graph.add_node("generate", generate)
+    graph.add_node("validate", validate)
+    graph.add_node("repair", repair)
+    graph.add_node("save", save)
+    graph.add_node("fail", fail_node)
+
+    # Sequential connections
+    graph.add_edge(START, "retrieve")
+    graph.add_edge("retrieve", "generate")
+    graph.add_edge("generate", "validate")
+
+    # Conditional routing
+    graph.add_conditional_edges(
+        "validate",
+        route_after_validation,
+        {
+            "repair": "repair",
+            "save": "save",
+            "fail": "fail"
+        }
+    )
+
+    # Repair loop
+    graph.add_edge("repair", "validate")
+
+    # Terminal connections
+    graph.add_edge("save", END)
+    graph.add_edge("fail", END)
+
+    return graph.compile()

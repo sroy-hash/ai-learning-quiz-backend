@@ -1,0 +1,361 @@
+from typing import Any
+
+from app.ai.quiz.state import QuizState
+from app.ai.quiz.dependencies import LLMClient
+from app.ai.quiz.prompts import build_quiz_prompt
+from app.ai.quiz.schemas import GeneratedQuiz
+from app.ai.quiz.prompts import build_missing_questions_prompt
+
+from app.ai.quiz.dependencies import (
+    QuizRetriever,
+    QuizRepository
+)
+
+from app.ai.quiz.quality import (
+    validate_question_quality,
+    validate_question_sources,
+    validate_question_counts,
+    cosine_similarity,
+    detect_duplicate_questions
+)
+
+from pydantic import ValidationError
+
+from app.ai.quiz.prompts import build_repair_prompt
+from app.ai.quiz.schemas import (
+    MCQQuestion,
+    FillBlankQuestion
+)
+
+
+async def retrieve_node(
+    state: QuizState,
+    retriever: QuizRetriever,
+    repository: QuizRepository
+) -> dict[str, Any]:
+
+    chunks = await retriever.get_topic_chunks(
+        org_id=state["org_id"],
+        course_id=state["course_id"],
+        topic_ids=state["topic_ids"]
+    )
+
+    if not chunks:
+        raise ValueError(
+            "No learning material found for the selected topics."
+        )
+
+    existing_embeddings = (
+        await repository.get_existing_question_embeddings(
+            org_id=state["org_id"],
+            course_id=state["course_id"]
+        )
+    )
+
+    return {
+        "chunks": chunks,
+        "existing_embeddings": existing_embeddings
+    }
+
+
+async def generate_node(
+    state: QuizState,
+    llm: LLMClient
+) -> dict[str, Any]:
+
+    prompt = build_quiz_prompt(
+        chunks=state["chunks"],
+        mcq_count=state["mcq_count"],
+        fill_blank_count=state["fill_blank_count"],
+        difficulty=state["difficulty"]
+    )
+
+    generated_quiz = await llm.generate_structured(
+        prompt=prompt,
+        schema=GeneratedQuiz
+    )
+
+    return {
+        "generated_quiz": generated_quiz
+    }
+
+
+async def validate_node(
+    state: QuizState,
+    llm: LLMClient
+) -> dict[str, Any]:
+
+    quiz = state["generated_quiz"]
+    chunks = state["chunks"]
+
+    rejected_questions = {}
+
+    # Step 1: Validate question counts
+    count_errors = validate_question_counts(
+        quiz=quiz,
+        mcq_count=state["mcq_count"],
+        fill_blank_count=state["fill_blank_count"]
+    )
+
+    # Step 2: Validate individual questions
+    for index, question in enumerate(quiz.questions):
+
+        errors = validate_question_quality(question)
+
+        errors.extend(
+            validate_question_sources(
+                question,
+                chunks
+            )
+        )
+
+        if errors:
+            rejected_questions[index] = errors
+
+    # Step 3: Generate question embeddings
+    texts = [
+        question.text
+        for question in quiz.questions
+    ]
+
+    embeddings = await llm.embed(texts) if texts else []
+
+    # Step 4: Validate embedding response
+    if len(embeddings) != len(quiz.questions):
+        raise ValueError(
+            "Embedding count does not match question count."
+        )
+
+    all_embeddings = (
+        embeddings + state["existing_embeddings"]
+    )
+
+    if all_embeddings:
+
+        reference = all_embeddings[0]
+
+        for embedding in all_embeddings:
+            cosine_similarity(embedding, reference)
+
+    # Step 5: Select structurally acceptable candidates
+    candidate_indices = [
+        index
+        for index in range(len(quiz.questions))
+        if index not in rejected_questions
+    ]
+
+    candidate_embeddings = [
+        embeddings[index]
+        for index in candidate_indices
+    ]
+
+    # Step 6: Detect semantic duplicates
+    duplicates = detect_duplicate_questions(
+        new_embeddings=candidate_embeddings,
+        existing_embeddings=state["existing_embeddings"]
+    )
+
+    # Step 7: Map duplicate indices to original indices
+    for candidate_index, reason in duplicates.items():
+
+        original_index = candidate_indices[candidate_index]
+
+        rejected_questions[original_index] = [reason]
+
+    # Step 8: Collect accepted questions
+    accepted_indices = [
+        index
+        for index in range(len(quiz.questions))
+        if index not in rejected_questions
+    ]
+
+    # Step 9: Return updated state
+    return {
+        "embeddings": embeddings,
+        "accepted_indices": accepted_indices,
+        "rejected_questions": rejected_questions,
+        "count_errors": count_errors
+    }
+
+
+MAX_REPAIR_ATTEMPTS = 2
+
+
+async def repair_node(
+    state: QuizState,
+    llm: LLMClient
+) -> dict[str, Any]:
+
+    if state["repair_attempts"] >= MAX_REPAIR_ATTEMPTS:
+        raise ValueError("Maximum repair attempts reached.")
+
+    quiz = state["generated_quiz"]
+    questions = list(quiz.questions)
+
+    accepted_questions = [
+        questions[index]
+        for index in state["accepted_indices"]
+    ]
+
+    # Repair rejected questions
+    for index, errors in state["rejected_questions"].items():
+
+        rejected_question = questions[index]
+
+        prompt = build_repair_prompt(
+            question=rejected_question,
+            errors=errors,
+            chunks=state["chunks"],
+            accepted_questions=accepted_questions,
+            difficulty=state["difficulty"]
+        )
+
+        try:
+            replacement_quiz = await llm.generate_structured(
+                prompt=prompt,
+                schema=GeneratedQuiz
+            )
+        except ValidationError:
+            continue
+
+        if len(replacement_quiz.questions) != 1:
+            continue
+
+        replacement = replacement_quiz.questions[0]
+
+        if type(replacement) is not type(rejected_question):
+            continue
+
+        questions[index] = replacement
+        accepted_questions.append(replacement)
+
+    # Remove excessive questions, prioritizing previously accepted ones
+    selected_indices = []
+
+    mcq_count = 0
+    fill_blank_count = 0
+
+    accepted_set = set(state["accepted_indices"])
+
+    ordered_indices = sorted(
+        range(len(questions)),
+        key=lambda index: index not in accepted_set
+    )
+
+    for index in ordered_indices:
+
+        question = questions[index]
+
+        if isinstance(question, MCQQuestion):
+
+            if mcq_count < state["mcq_count"]:
+                selected_indices.append(index)
+                mcq_count += 1
+
+        elif isinstance(question, FillBlankQuestion):
+
+            if fill_blank_count < state["fill_blank_count"]:
+                selected_indices.append(index)
+                fill_blank_count += 1
+
+    questions = [
+        questions[index]
+        for index in sorted(selected_indices)
+    ]
+
+    # Calculate missing questions
+    missing_mcqs = state["mcq_count"] - mcq_count
+
+    missing_fill_blanks = (
+        state["fill_blank_count"] - fill_blank_count
+    )
+
+    # Generate missing questions
+    if missing_mcqs > 0 or missing_fill_blanks > 0:
+
+        prompt = build_missing_questions_prompt(
+            chunks=state["chunks"],
+            mcq_count=missing_mcqs,
+            fill_blank_count=missing_fill_blanks,
+            difficulty=state["difficulty"],
+            existing_questions=questions
+        )
+
+        try:
+
+            additional_quiz = await llm.generate_structured(
+                prompt=prompt,
+                schema=GeneratedQuiz
+            )
+
+            for question in additional_quiz.questions:
+
+                if isinstance(question, MCQQuestion):
+
+                    if missing_mcqs > 0:
+                        questions.append(question)
+                        missing_mcqs -= 1
+
+                elif isinstance(question, FillBlankQuestion):
+
+                    if missing_fill_blanks > 0:
+                        questions.append(question)
+                        missing_fill_blanks -= 1
+
+        except ValidationError:
+            pass
+
+    return {
+        "generated_quiz": GeneratedQuiz(
+            questions=questions
+        ),
+        "repair_attempts": state["repair_attempts"] + 1
+    }
+
+
+
+async def save_node(
+    state: QuizState,
+    repository: QuizRepository
+) -> dict[str, Any]:
+
+    quiz = state["generated_quiz"]
+    embeddings = state["embeddings"]
+
+    if state["rejected_questions"]:
+        raise ValueError(
+            "Cannot save quiz containing rejected questions."
+        )
+
+    if state["count_errors"]:
+        raise ValueError(
+            "Cannot save quiz with incorrect question counts."
+        )
+
+    if not quiz.questions:
+        raise ValueError(
+            "Cannot save an empty quiz."
+        )
+
+    if len(embeddings) != len(quiz.questions):
+        raise ValueError(
+            "Embedding count does not match question count."
+        )
+
+    if state["accepted_indices"] != list(range(len(quiz.questions))):
+        raise ValueError(
+            "Not all questions have passed validation."
+        )
+
+    quiz_id = await repository.save_quiz(
+        org_id=state["org_id"],
+        course_id=state["course_id"],
+        created_by=state["created_by"],
+        difficulty=state["difficulty"],
+        quiz=quiz,
+        embeddings=embeddings
+    )
+
+    return {
+        "quiz_id": quiz_id
+    }
