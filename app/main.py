@@ -183,7 +183,7 @@ def create_app() -> FastAPI:
         api_router,
         prefix="/api/v1",
     )
-    
+
     return app
 
 
