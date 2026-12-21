@@ -2,6 +2,7 @@ import logging
 import time
 from typing import Any
 
+from app.ai.llm.schemas import StructuredOutputError
 from app.ai.quiz.state import QuizState
 from app.ai.quiz.dependencies import LLMClient
 from app.ai.quiz.prompts import (
@@ -66,6 +67,9 @@ async def retrieve_node(
     }
 
 
+MAX_GENERATION_FORMAT_RETRIES = 1
+
+
 async def generate_node(
     state: QuizState,
     llm: LLMClient,
@@ -76,6 +80,22 @@ async def generate_node(
     mcq_count = state["mcq_count"]
     fill_blank_count = state["fill_blank_count"]
     language = state.get("language", "en")
+
+    async def _call_with_format_retry(prompt: str, schema):
+        last_err: Exception | None = None
+        for attempt in range(MAX_GENERATION_FORMAT_RETRIES + 1):
+            try:
+                return await llm.generate_structured(prompt=prompt, schema=schema)
+            except (ValidationError, StructuredOutputError) as exc:
+                last_err = exc
+                logger.warning(
+                    "quiz_generate_format_error schema=%s attempt=%d error_type=%s",
+                    schema.__name__,
+                    attempt + 1,
+                    type(exc).__name__,
+                )
+        assert last_err is not None
+        raise last_err
 
     if split_mixed_batches and mcq_count > 0 and fill_blank_count > 0:
         mcq_prompt = build_quiz_prompt(
@@ -92,13 +112,13 @@ async def generate_node(
             difficulty=state["difficulty"],
             language=language,
         )
-        mcq_batch = await llm.generate_structured(
-            prompt=mcq_prompt,
-            schema=select_quiz_schema(mcq_count=mcq_count, fill_blank_count=0),
+        mcq_batch = await _call_with_format_retry(
+            mcq_prompt,
+            select_quiz_schema(mcq_count=mcq_count, fill_blank_count=0),
         )
-        fb_batch = await llm.generate_structured(
-            prompt=fb_prompt,
-            schema=select_quiz_schema(mcq_count=0, fill_blank_count=fill_blank_count),
+        fb_batch = await _call_with_format_retry(
+            fb_prompt,
+            select_quiz_schema(mcq_count=0, fill_blank_count=fill_blank_count),
         )
         return {
             "generated_quiz": GeneratedQuiz(
@@ -119,10 +139,7 @@ async def generate_node(
         fill_blank_count=fill_blank_count,
     )
 
-    raw_quiz = await llm.generate_structured(
-        prompt=prompt,
-        schema=schema,
-    )
+    raw_quiz = await _call_with_format_retry(prompt, schema)
 
     generated_quiz = GeneratedQuiz(
         questions=list(raw_quiz.questions)
@@ -154,6 +171,8 @@ async def validate_node(
         fill_blank_count=state["fill_blank_count"]
     )
 
+    chunk_map = {c.chunk_id: c for c in chunks}
+
     # Step 2: Validate individual questions (deterministic + language + optional semantic judge)
     for index, question in enumerate(quiz.questions):
 
@@ -180,8 +199,14 @@ async def validate_node(
         )
 
         if not errors and semantic_judge is not None:
+            # Verify grounding strictly against ONLY the chunks cited by this question.
+            cited_chunks = [
+                chunk_map[cid]
+                for cid in question.source_chunk_ids
+                if cid in chunk_map
+            ]
             t0 = time.perf_counter()
-            verdict = await semantic_judge.judge(question, chunks)
+            verdict = await semantic_judge.judge(question, cited_chunks)
             logger.info(
                 "quiz_semantic_judge index=%d supported=%s correct=%s elapsed=%.2fs reason=%s",
                 index,
@@ -327,7 +352,7 @@ async def repair_node(
                 prompt=prompt,
                 schema=replacement_schema
             )
-        except ValidationError:
+        except (ValidationError, StructuredOutputError):
             continue
 
         if len(replacement_quiz.questions) != 1:
@@ -420,7 +445,7 @@ async def repair_node(
                         questions.append(question)
                         missing_fill_blanks -= 1
 
-        except ValidationError:
+        except (ValidationError, StructuredOutputError):
             pass
 
     return {

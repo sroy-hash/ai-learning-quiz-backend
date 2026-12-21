@@ -29,8 +29,8 @@ SYSTEM_PROMPT = (
     "6. Respond strictly in English unless the learner explicitly asks in another language."
 )
 
-# Matches "<source", "</source", "<course_material" and "</course_material".
-_TAG = re.compile(r"<\s*(/?)\s*(source|course_material)", re.IGNORECASE)
+# Matches "<source", "</source", "<course_material", "<conversation_summary" and closing tags.
+_TAG = re.compile(r"<\s*(/?)\s*(source|course_material|conversation_summary)", re.IGNORECASE)
 
 
 def _neutralize(text: str) -> str:

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from typing import List, Optional, Tuple
 
+from app.ai.guardrails.text import mask_pii
 from app.ai.tutor.dependencies import AnswerLLM
 from app.ai.tutor.schemas import ChatMessage
 
@@ -49,11 +50,11 @@ async def summarize_older_messages(
         return existing_summary
 
     transcript = "\n".join(
-        f"{msg.role}: {msg.content}" for msg in older_messages
+        f"{msg.role}: {mask_pii(msg.content)}" for msg in older_messages
     )
     parts = []
     if existing_summary:
-        parts.append(f"Existing summary:\n{existing_summary}")
+        parts.append(f"Existing summary:\n{mask_pii(existing_summary)}")
     parts.append(f"Earlier messages to fold into the summary:\n{transcript}")
 
     messages = [

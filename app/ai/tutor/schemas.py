@@ -114,6 +114,8 @@ class ConversationRepository(Protocol):
         user_message: str,
         assistant_message: str,
         citations: List[Dict[str, Any]],
+        grounded: bool = True,
+        guardrail_flags: Optional[List[str]] = None,
         summary: Optional[str] = None,
     ) -> None: ...
 

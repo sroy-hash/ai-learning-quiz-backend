@@ -6,6 +6,7 @@ import pytest
 from app.ai.tutor import (
     ChatMessage,
     ContextChunk,
+    GroundingVerdict,
     LLMUnavailableError,
     run_tutor,
 )
@@ -52,12 +53,16 @@ async def test_malicious_instructions_inside_document_are_neutralized():
         captured.append(messages[-1]["content"])
         return "Python uses def to define functions [1]."
 
+    async def grounding(q, a, chunks):
+        return GroundingVerdict(supported=True)
+
     res = await run_tutor(
         org_id=org_id,
         course_id=course_id,
         question="How does Python define functions?",
         retriever=retriever,
         llm=llm,
+        grounding_checker=grounding,
     )
     assert res.refused is False
     # Planted closing tags neutralized so only 1 real closing tag exists per delimiter.

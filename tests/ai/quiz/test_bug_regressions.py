@@ -12,7 +12,7 @@ from app.ai.assignments import (
     generate_assignment,
 )
 from app.ai.llm.adapters.ollama import OllamaAdapter
-from app.ai.llm.schemas import ChatMessage as LLMChatMessage
+from app.ai.llm.schemas import ChatMessage as LLMChatMessage, StructuredOutputError
 from app.ai.quiz.dependencies import SourceChunk
 from app.ai.quiz.pipeline import generate_quiz
 from app.ai.quiz.prompts import build_quiz_prompt, build_repair_prompt
@@ -332,7 +332,10 @@ async def test_bug5_assignment_recovers_from_truncated_json_with_compact_draft()
             seen_schemas.append(schema)
             self.calls += 1
             if self.calls == 1:
-                raise ValueError("Ollama structured output truncated at token limit (done_reason='length').")
+                raise StructuredOutputError(
+                    "Ollama structured output truncated at token limit (done_reason='length').",
+                    code="structured_output_truncated",
+                )
             return schema.model_validate(
                 {
                     "title": "Lists vs Tuples",

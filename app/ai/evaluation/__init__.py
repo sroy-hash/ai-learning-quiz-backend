@@ -8,6 +8,12 @@ from app.ai.evaluation.metrics import (
     evaluate_quiz_outputs,
     evaluate_tutor_outputs,
 )
+from app.ai.evaluation.ragas_runner import (
+    EvalCaseInput,
+    EvalCaseResultRow,
+    EvaluationRunOutput,
+    run_ragas_evaluation,
+)
 from app.ai.evaluation.schemas import (
     RAGAS_TARGETS,
     AssignmentEvalMetrics,
@@ -17,6 +23,9 @@ from app.ai.evaluation.schemas import (
 
 __all__ = [
     "AssignmentEvalMetrics",
+    "EvalCaseInput",
+    "EvalCaseResultRow",
+    "EvaluationRunOutput",
     "QuizEvalMetrics",
     "RAGAS_TARGETS",
     "SYNTHETIC_COURSE_TEXT",
@@ -26,4 +35,5 @@ __all__ = [
     "evaluate_assignment_outputs",
     "evaluate_quiz_outputs",
     "evaluate_tutor_outputs",
+    "run_ragas_evaluation",
 ]

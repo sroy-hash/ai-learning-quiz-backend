@@ -36,6 +36,7 @@ async def run_tutor(
     conversation_id: Optional[str] = None,
     conversation_repo: Optional[ConversationRepository] = None,
     grounding_checker: Optional[GroundingChecker] = None,
+    require_grounding: bool = True,
     summarize_overflow: bool = False,
 ) -> TutorResult:
     """Execute the full validated AI tutor workflow and return ``TutorResult``."""
@@ -46,6 +47,7 @@ async def run_tutor(
         llm=llm,
         retriever=retriever,
         grounding_checker=grounding_checker,
+        require_grounding=require_grounding,
         conversation_repo=conversation_repo,
         summarize_overflow=summarize_overflow,
     )
@@ -89,6 +91,7 @@ async def stream_tutor(
     conversation_id: Optional[str] = None,
     conversation_repo: Optional[ConversationRepository] = None,
     grounding_checker: Optional[GroundingChecker] = None,
+    require_grounding: bool = True,
     summarize_overflow: bool = False,
 ) -> AsyncIterator[TutorEvent]:
     """Yield buffered, validated tutor events: ``token``, ``citations``, ``done``."""
@@ -103,6 +106,7 @@ async def stream_tutor(
         conversation_id=conversation_id,
         conversation_repo=conversation_repo,
         grounding_checker=grounding_checker,
+        require_grounding=require_grounding,
         summarize_overflow=summarize_overflow,
     )
     for event in result.events:

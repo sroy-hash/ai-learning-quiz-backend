@@ -93,6 +93,7 @@ async def regenerate_question(
     question,
     chunks,
     accepted_questions=None,
+    existing_embeddings: list[list[float]] | None = None,
     difficulty: str = "medium",
     hint: str | None = None,
     language: str = "en",
@@ -100,23 +101,27 @@ async def regenerate_question(
     semantic_judge: QuizSemanticJudgeProtocol | None = None,
     enable_semantic_validation: bool = True,
     max_attempts: int = 2,
+    duplicate_threshold: float = 0.90,
 ):
     """Regenerate a single quiz question while leaving the rest of the quiz unchanged.
 
     Matches the AI Team Guide interface table entry ``Regenerate question``.
     Enforces exact question type preservation, quality/source/language checks,
-    explanation/answer consistency, and bounded retries.
+    explanation/answer consistency, semantic duplicate detection against both
+    accepted quiz questions and existing course embeddings, source-specific
+    semantic judging, and bounded retries.
     """
     from pydantic import ValidationError
 
+    from app.ai.llm.schemas import StructuredOutputError
     from app.ai.quiz.prompts import build_repair_prompt
     from app.ai.quiz.quality import (
+        detect_duplicate_questions,
         validate_language_script,
         validate_question_quality,
         validate_question_sources,
     )
     from app.ai.quiz.schemas import (
-        FillBlankQuestion,
         MCQQuestion,
         select_quiz_schema,
     )
@@ -136,8 +141,18 @@ async def regenerate_question(
 
     is_mcq = isinstance(question, MCQQuestion)
     schema = select_quiz_schema(1 if is_mcq else 0, 0 if is_mcq else 1)
+    chunk_map = {c.chunk_id: c for c in chunks}
     source_text = "\n".join(c.content for c in chunks)
     accepted = list(accepted_questions or [])
+
+    # Pre-embed accepted quiz questions + combine with existing course embeddings.
+    comparison_embeddings: list[list[float]] = list(existing_embeddings or [])
+    if accepted:
+        accepted_vecs = await llm.embed([q.text for q in accepted])
+        if len(accepted_vecs) != len(accepted):
+            raise ValueError("Embedding count does not match accepted question count.")
+        comparison_embeddings.extend(accepted_vecs)
+
     errors: list[str] = [f"Trainer hint: {hint.strip()}"] if hint and hint.strip() else []
 
     for _ in range(max_attempts):
@@ -151,8 +166,8 @@ async def regenerate_question(
         )
         try:
             generated = await llm.generate_structured(prompt=prompt, schema=schema)
-        except ValidationError as exc:
-            errors = [f"Schema validation error: {exc.error_count()} issue(s)."]
+        except (ValidationError, StructuredOutputError) as exc:
+            errors = [f"Structured output error: {type(exc).__name__}."]
             continue
 
         if len(generated.questions) != 1:
@@ -175,10 +190,29 @@ async def regenerate_question(
             validate_language_script(" ".join(text_parts), language=language, source_text=source_text)
         )
 
+        # Semantic duplicate check against accepted questions + existing course questions.
+        if not cand_errors and comparison_embeddings:
+            cand_vecs = await llm.embed([candidate.text])
+            if len(cand_vecs) != 1:
+                raise ValueError("Embedding count does not match candidate question count.")
+            duplicates = detect_duplicate_questions(
+                new_embeddings=cand_vecs,
+                existing_embeddings=comparison_embeddings,
+                threshold=duplicate_threshold,
+            )
+            if duplicates:
+                cand_errors.append(duplicates[0])
+
+        # Source-specific semantic verification (ONLY cited chunks).
         if not cand_errors and effective_judge is not None:
-            verdict = await effective_judge.judge(candidate, chunks)
+            cited_chunks = [
+                chunk_map[cid]
+                for cid in candidate.source_chunk_ids
+                if cid in chunk_map
+            ]
+            verdict = await effective_judge.judge(candidate, cited_chunks)
             if not verdict.supported_by_source:
-                cand_errors.append(f"Unsupported by source material: {verdict.reason}")
+                cand_errors.append(f"Unsupported by cited source material: {verdict.reason}")
             if not verdict.answer_is_correct:
                 cand_errors.append(f"Incorrect answer: {verdict.reason}")
 

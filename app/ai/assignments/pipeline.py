@@ -37,6 +37,7 @@ from app.ai.guardrails.text import (
     mask_pii,
     sanitize_user_input,
 )
+from app.ai.llm.schemas import StructuredOutputError
 from app.ai.quiz.dependencies import QuizRetriever, SourceChunk
 from app.ai.quiz.quality import normalize_language
 
@@ -88,7 +89,10 @@ class AssignmentLLMAdapter:
             getattr(result, "completion_tokens", 0),
         )
         if result.parsed is None:
-            raise ValueError("LLM returned no structured output for assignment request.")
+            raise StructuredOutputError(
+                "LLM returned no structured output for assignment request.",
+                code="structured_output_missing",
+            )
         return schema.model_validate(result.parsed)
 
 
@@ -205,9 +209,9 @@ async def generate_assignment(
             errors = [f"Schema validation error: {exc.error_count()} issue(s)."]
             logger.warning("assignment_draft_schema_error attempt=%d errors=%s", attempt + 1, errors)
             continue
-        except (json.JSONDecodeError, ValueError) as exc:
-            errors = [f"Malformed or incomplete JSON output: {exc}"]
-            logger.warning("assignment_draft_json_error attempt=%d error=%s", attempt + 1, exc)
+        except StructuredOutputError as exc:
+            errors = [f"Malformed or incomplete JSON output ({exc.code})."]
+            logger.warning("assignment_draft_json_error attempt=%d code=%s", attempt + 1, exc.code)
             continue
 
         # Backward compatibility if a caller/fake returns GeneratedAssignment directly.
@@ -311,9 +315,9 @@ async def evaluate_assignment_submission(
         except ValidationError as exc:
             errors = [f"Schema validation error: {exc.error_count()} issue(s)."]
             continue
-        except (json.JSONDecodeError, ValueError) as exc:
-            errors = [f"Malformed or incomplete JSON output: {exc}"]
-            logger.warning("assignment_eval_json_error attempt=%d error=%s", attempt + 1, exc)
+        except StructuredOutputError as exc:
+            errors = [f"Malformed or incomplete JSON output ({exc.code})."]
+            logger.warning("assignment_eval_json_error attempt=%d code=%s", attempt + 1, exc.code)
             continue
 
         errors = validate_assignment_evaluation(candidate, rubric=rubric)

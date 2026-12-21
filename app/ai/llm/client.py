@@ -140,7 +140,7 @@ async def chat(
 
             success=False,
 
-            error=str(exc),
+            error=type(exc).__name__,
 
         )
 
@@ -204,7 +204,7 @@ async def chat_stream(
             caller=caller,
             org_id=org_id,
             success=False,
-            error=str(exc),
+            error=type(exc).__name__,
         )
         raise
 
@@ -255,7 +255,7 @@ async def embed(
 
             success=False,
 
-            error=str(exc),
+            error=type(exc).__name__,
 
         )
 

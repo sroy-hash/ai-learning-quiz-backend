@@ -34,7 +34,12 @@ from ..base import LLMAdapter
 
 from ..config import settings
 
-from ..schemas import ChatMessage, ChatResult, EmbeddingResult
+from ..schemas import (
+    ChatMessage,
+    ChatResult,
+    EmbeddingResult,
+    StructuredOutputError,
+)
 
 # The guide says "up to 3 retries on rate-limit errors" — we also retry on
 
@@ -144,15 +149,17 @@ class AzureOpenAIAdapter(LLMAdapter):
 
         if response_model is not None:
             if finish_reason == "length":
-                raise ValueError(
+                raise StructuredOutputError(
                     f"Azure OpenAI structured output truncated at token limit "
-                    f"(finish_reason='length', model={model!r})."
+                    f"(finish_reason='length', model={model!r}).",
+                    code="structured_output_truncated",
                 )
             try:
                 payload = json.loads(choice_text)
             except json.JSONDecodeError as exc:
-                raise ValueError(
-                    f"Azure OpenAI returned invalid JSON for {response_model.__name__}: {exc}"
+                raise StructuredOutputError(
+                    f"Azure OpenAI returned invalid JSON for {response_model.__name__}.",
+                    code="structured_output_invalid_json",
                 ) from exc
             parsed = response_model.model_validate(payload)
 

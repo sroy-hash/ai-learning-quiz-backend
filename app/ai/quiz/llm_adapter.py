@@ -4,7 +4,7 @@ from uuid import UUID
 from typing import TypeVar
 from pydantic import BaseModel
 
-from app.ai.llm import chat, embed, ChatMessage
+from app.ai.llm import ChatMessage, StructuredOutputError, chat, embed
 
 logger = logging.getLogger(__name__)
 
@@ -42,8 +42,9 @@ class QuizLLMAdapter:
         )
 
         if result.parsed is None:
-            raise ValueError(
-                "LLM returned no structured output"
+            raise StructuredOutputError(
+                "LLM returned no structured output",
+                code="structured_output_missing",
             )
 
         return schema.model_validate(result.parsed)

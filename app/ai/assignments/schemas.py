@@ -32,6 +32,7 @@ class AssignmentTask(BaseModel):
     title: str = Field(min_length=1)
     prompt: str = Field(min_length=1)
     expected_solution_points: list[str] = Field(min_length=1)
+    max_marks: float | None = Field(default=None, gt=0)
     topic_id: UUID
     source_chunk_ids: list[UUID] = Field(min_length=1)
 

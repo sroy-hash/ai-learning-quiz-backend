@@ -37,6 +37,8 @@ class _InMemoryConversationRepo:
         user_message,
         assistant_message,
         citations,
+        grounded=True,
+        guardrail_flags=None,
         summary=None,
     ):
         self.saved_turns.append(
@@ -47,6 +49,8 @@ class _InMemoryConversationRepo:
                 "user_message": user_message,
                 "assistant_message": assistant_message,
                 "citations": citations,
+                "grounded": grounded,
+                "guardrail_flags": list(guardrail_flags or []),
                 "summary": summary,
             }
         )
@@ -122,6 +126,9 @@ async def test_followup_uses_latest_six_messages_and_summarizes_older():
         assert "create_task" in query
         return [_chunk(chunk_id="c2", content="create_task schedules a coroutine.")]
 
+    async def grounding(q, a, chunks):
+        return GroundingVerdict(supported=True)
+
     events = [
         ev
         async for ev in stream_tutor(
@@ -131,15 +138,17 @@ async def test_followup_uses_latest_six_messages_and_summarizes_older():
             history=history,
             retriever=retriever,
             llm=llm,
+            grounding_checker=grounding,
             summarize_overflow=True,
         )
     ]
     assert [e.type for e in events] == ["token", "citations", "done"]
     assert events[1].citations[0].chunk_id == "c2"
-    # Verify generate call keeps at most MAX_RECENT_MESSAGES messages + system + summary + user
+    # Verify generate call keeps at most MAX_RECENT_MESSAGES messages + system + user (summary inside user)
     gen_call = calls[-1]
-    user_assistant_history = [m for m in gen_call[2:-1]]
+    user_assistant_history = [m for m in gen_call[1:-1]]
     assert len(user_assistant_history) == MAX_RECENT_MESSAGES
+    assert "<conversation_summary>" in gen_call[-1]["content"]
 
 
 @pytest.mark.asyncio
@@ -178,12 +187,16 @@ async def test_invalid_citation_regenerates_once_and_recovers():
             return "gather runs coroutines [9]."  # invalid citation
         return "gather runs coroutines concurrently [1]."
 
+    async def grounding(q, a, chunks):
+        return GroundingVerdict(supported=True)
+
     result = await run_tutor(
         org_id=org_id,
         course_id=course_id,
         question="Explain gather",
         retriever=retriever,
         llm=llm,
+        grounding_checker=grounding,
     )
     assert attempts["count"] == 2
     assert result.regeneration_attempts == 1

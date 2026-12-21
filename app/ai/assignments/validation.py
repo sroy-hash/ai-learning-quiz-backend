@@ -66,6 +66,20 @@ def validate_assignment(
         if expected_map != actual_map:
             errors.append("Generated assignment rubric does not match supplied rubric.")
 
+    # When tasks specify per-task marks, validate all tasks carry marks and
+    # that task totals reconcile with the rubric total (never inventing weights).
+    tasks_with_marks = [t.max_marks for t in assignment.tasks if t.max_marks is not None]
+    if tasks_with_marks:
+        if len(tasks_with_marks) != len(assignment.tasks):
+            errors.append("Either all tasks or no tasks must specify max_marks.")
+        else:
+            task_total = sum(tasks_with_marks)
+            rubric_total = sum(c.max_points for c in assignment.rubric)
+            if not math.isclose(task_total, rubric_total, rel_tol=1e-6, abs_tol=1e-6):
+                errors.append(
+                    f"Sum of task max_marks ({task_total}) must equal rubric total ({rubric_total})."
+                )
+
     source_text = "\n".join(c.content for c in chunks)
     all_text = " ".join(
         [assignment.title, assignment.instructions]

@@ -35,6 +35,13 @@ def _route_after_grounding(
 ) -> Literal["emit", "generate", "fallback"]:
     if state.get("grounding_ok"):
         return "emit"
+    flags = state.get("guardrail_flags") or []
+    # Do not waste regeneration calls when the verifier itself is missing/unavailable.
+    if (
+        "grounding_verifier_missing" in flags
+        or "grounding_verifier_unavailable" in flags
+    ):
+        return "fallback"
     if state.get("regeneration_attempts", 0) < MAX_REGENERATION_ATTEMPTS:
         return "generate"
     return "fallback"
@@ -45,6 +52,7 @@ def build_tutor_graph(
     llm: AnswerLLM,
     retriever: Retriever,
     grounding_checker: Optional[GroundingChecker] = None,
+    require_grounding: bool = True,
     conversation_repo: Optional[ConversationRepository] = None,
     summarize_overflow: bool = False,
 ):
@@ -71,6 +79,7 @@ def build_tutor_graph(
         return await validate_and_ground_node(
             state,
             grounding_checker=grounding_checker,
+            require_grounding=require_grounding,
         )
 
     async def persist(state: TutorState):

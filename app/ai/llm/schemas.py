@@ -41,3 +41,11 @@ class UsageRecord(BaseModel):
     org_id: str | None = None
     success: bool = True
     error: str | None = None
+
+
+class StructuredOutputError(ValueError):
+    """Raised when an LLM provider returns truncated, missing, or invalid JSON."""
+
+    def __init__(self, message: str, *, code: str = "invalid_structured_output") -> None:
+        super().__init__(message)
+        self.code = code

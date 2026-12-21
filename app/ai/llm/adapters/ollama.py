@@ -26,7 +26,12 @@ from ..base import LLMAdapter
 
 from ..config import settings
 
-from ..schemas import ChatMessage, ChatResult, EmbeddingResult
+from ..schemas import (
+    ChatMessage,
+    ChatResult,
+    EmbeddingResult,
+    StructuredOutputError,
+)
 
 # Ollama has no rate limits (it's local), so the thing worth retrying on is
 
@@ -109,16 +114,18 @@ class OllamaAdapter(LLMAdapter):
 
         if response_model is not None:
             if done_reason == "length":
-                raise ValueError(
+                raise StructuredOutputError(
                     f"Ollama structured output truncated at token limit "
                     f"(done_reason='length', eval_count={resp.get('eval_count', 0)}, "
-                    f"num_predict={settings.ollama_num_predict})."
+                    f"num_predict={settings.ollama_num_predict}).",
+                    code="structured_output_truncated",
                 )
             try:
                 payload = json.loads(text)
             except json.JSONDecodeError as exc:
-                raise ValueError(
-                    f"Ollama returned invalid JSON for {response_model.__name__}: {exc}"
+                raise StructuredOutputError(
+                    f"Ollama returned invalid JSON for {response_model.__name__}.",
+                    code="structured_output_invalid_json",
                 ) from exc
             parsed = response_model.model_validate(payload)
 

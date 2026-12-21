@@ -46,7 +46,9 @@ This document defines the exact contracts required between the AI layer (`app/ai
 - **Contract:** `ConversationRepository` (`app/ai/tutor/schemas.py`):
   - `get_history(org_id, course_id, conversation_id) -> list[ChatMessage]`
   - `get_summary(org_id, course_id, conversation_id) -> str | None`
-  - `save_turn(org_id, course_id, conversation_id, user_message, assistant_message, citations, summary=None) -> None`
+  - `save_turn(org_id, course_id, conversation_id, user_message, assistant_message, citations, grounded=True, guardrail_flags=None, summary=None) -> None`
+- Grounding is **mandatory by default** (`require_grounding=True`). If `grounding_checker` is missing or raises, the tutor fails safely to `NOT_FOUND_MESSAGE` with `guardrail_flags` recording `grounding_verifier_missing` or `grounding_verifier_unavailable`.
+- PII is masked across learner input, conversation history, and summaries before model calls. Untrusted summaries are placed inside `<conversation_summary>` in user context (never in `system` messages). Production logs emit metadata only (IDs, lengths, timings, token counts, error types).
 - Citation JSON format (for `tutor_messages.citations` jsonb):
   ```json
   [{"chunk_id": "...", "document": "...", "page": 1}]
@@ -61,14 +63,14 @@ This document defines the exact contracts required between the AI layer (`app/ai
 
 ### 2.7 Assignments & Rubric Evaluation
 
-- **Contracts:** `AssignmentRepository`, `GeneratedAssignment`, `RubricCriterion`, `AssignmentEvaluation`, `CriterionEvaluation` (`app/ai/assignments/schemas.py`).
+- **Contracts:** `AssignmentRepository`, `GeneratedAssignment`, `AssignmentTask` (optional `max_marks` validated against rubric total when supplied), `RubricCriterion`, `AssignmentEvaluation`, `CriterionEvaluation` (`app/ai/assignments/schemas.py`).
 - `save_assignment(org_id, course_id, created_by, assignment, status="draft") -> UUID` persists validated draft assignments.
 - `save_evaluation_feedback(org_id, course_id, assignment_id, submission_id, evaluation) -> UUID` stores AI-generated rubric feedback **separately** from final grade persistence.
 - Callers/trainers supply `RubricCriterion(name, description, max_points)` explicitly. The AI layer never invents grading weights or overrides backend grade approval.
 
 ### 2.8 Evaluation Harness
 
-- `app.ai.evaluation` exposes deterministic evaluators (`evaluate_quiz_outputs`, `evaluate_tutor_outputs`, `evaluate_assignment_outputs`) and opt-in `check_ragas_availability()`.
+- `app.ai.evaluation` exposes deterministic evaluators (`evaluate_quiz_outputs`, `evaluate_tutor_outputs`, `evaluate_assignment_outputs`), `check_ragas_availability()`, and the opt-in Q1-compatible runner `run_ragas_evaluation(cases, tutor_runner=..., config=..., ragas_evaluator=...)` matching `eval_cases` / `evaluation_results` / `evaluation_runs` in `01_schema.sql`.
 - Documented RAGAS targets: `faithfulness >= 0.85`, `answer_relevancy >= 0.85`, `context_precision >= 0.70`, `context_recall >= 0.70`.
 - Model-dependent RAGAS scores remain `not_measured` until opt-in execution (`RUN_EVAL_LLM=1`) with `ragas` installed and a judge model configured.
 
