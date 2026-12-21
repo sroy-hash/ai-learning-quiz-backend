@@ -161,13 +161,11 @@ async def memory_node(
     if conversation_repo is not None and conversation_id:
         if not history:
             history = await conversation_repo.get_history(
-                org_id=state["org_id"],
                 course_id=state["course_id"],
                 conversation_id=conversation_id,
             )
         if summary is None:
             summary = await conversation_repo.get_summary(
-                org_id=state["org_id"],
                 course_id=state["course_id"],
                 conversation_id=conversation_id,
             )
@@ -250,7 +248,7 @@ async def retrieve_node(
     retriever: Retriever,
 ) -> dict[str, Any]:
     query = state.get("rewritten_query") or state["sanitized_question"]
-    chunks = await retriever(query, state["org_id"], state["course_id"])
+    chunks = await retriever(query, state["course_id"])
     # Metadata-only logging — never log raw learner query text or chunk content.
     logger.info(
         "tutor_retrieve query_len=%d hits=%d chunk_ids=%s",
@@ -464,7 +462,6 @@ async def persist_node(
         return {}
 
     await conversation_repo.save_turn(
-        org_id=state["org_id"],
         course_id=state["course_id"],
         conversation_id=conversation_id,
         user_message=state.get("sanitized_question") or mask_pii(state["question"]),

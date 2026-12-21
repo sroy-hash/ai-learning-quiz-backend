@@ -11,7 +11,6 @@ from tests.ai.retrieval.fakes import FakeAsyncSession
 
 @pytest.mark.asyncio
 async def test_chunk_repository_keyword_and_semantic_search() -> None:
-    org_id = uuid4()
     course_id = uuid4()
     chunk_id = uuid4()
     doc_id = uuid4()
@@ -27,7 +26,6 @@ async def test_chunk_repository_keyword_and_semantic_search() -> None:
     repo = ChunkRepository(session)  # type: ignore[arg-type]
 
     kw_hits = await repo.keyword_search(
-        org_id=org_id,
         course_id=course_id,
         query="binary search",
         limit=10,
@@ -45,7 +43,6 @@ async def test_chunk_repository_keyword_and_semantic_search() -> None:
     }
 
     sem_hits = await repo.semantic_search(
-        org_id=org_id,
         course_id=course_id,
         query_embedding=[0.5, -0.25],
         limit=5,

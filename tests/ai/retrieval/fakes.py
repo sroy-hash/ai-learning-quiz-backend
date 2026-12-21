@@ -19,10 +19,10 @@ class FakeEmbeddingClient:
         self,
         text: str,
         *,
-        org_id: UUID,
+        course_id: UUID,
         user_id: UUID | None = None,
     ) -> list[float]:
-        self.calls.append((text, org_id))
+        self.calls.append((text, course_id))
         return [0.1] * 1536
 
 
@@ -34,28 +34,26 @@ class FakeChunkRepository:
     ) -> None:
         self._kw = kw_results
         self._sem = sem_results
-        self.seen_scopes: list[tuple[UUID, UUID]] = []
+        self.seen_scopes: list[UUID] = []
 
     async def keyword_search(
         self,
         *,
-        org_id: UUID,
         course_id: UUID,
         query: str,
         limit: int,
     ) -> Sequence[ChunkCandidate]:
-        self.seen_scopes.append((org_id, course_id))
+        self.seen_scopes.append(course_id)
         return self._kw[:limit]
 
     async def semantic_search(
         self,
         *,
-        org_id: UUID,
         course_id: UUID,
         query_embedding: Sequence[float],
         limit: int,
     ) -> Sequence[ChunkCandidate]:
-        self.seen_scopes.append((org_id, course_id))
+        self.seen_scopes.append(course_id)
         return self._sem[:limit]
 
 
@@ -75,7 +73,7 @@ class FakeJudgeClient:
         system_prompt: str,
         user_prompt: str,
         response_model: type[RerankScoresOutput],
-        org_id: UUID,
+        course_id: UUID,
         user_id: UUID | None = None,
     ) -> RerankScoresOutput:
         if self._should_fail:

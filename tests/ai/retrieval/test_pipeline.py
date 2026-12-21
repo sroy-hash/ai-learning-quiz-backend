@@ -39,7 +39,6 @@ async def test_pipeline_filters_prompt_injection_and_records_metrics() -> None:
     result = await run_retrieval_pipeline(
         chunk_repo=repo,
         embedding_client=emb,
-        org_id=uuid4(),
         course_id=uuid4(),
         query="  lists   vs tuples  ",
     )
@@ -59,7 +58,6 @@ async def test_pipeline_sanitizer_empty_query_and_modes() -> None:
         def sanitize(self, text: str) -> str:
             return text.replace("secret@email.com", "[EMAIL]")
 
-    org_id = uuid4()
     course_id = uuid4()
     repo = FakeChunkRepository(
         kw_results=[make_candidate(0.7)],
@@ -73,7 +71,7 @@ async def test_pipeline_sanitizer_empty_query_and_modes() -> None:
     )
 
     empty_res = await pipeline.run(
-        RetrievalRequest(org_id=org_id, course_id=course_id, query="   \n\t ")
+        RetrievalRequest(course_id=course_id, query="   \n\t ")
     )
     assert empty_res.has_results is False
     assert empty_res.normalized_query == ""
@@ -81,7 +79,6 @@ async def test_pipeline_sanitizer_empty_query_and_modes() -> None:
 
     kw_res = await pipeline.run(
         RetrievalRequest(
-            org_id=org_id,
             course_id=course_id,
             query="contact secret@email.com  please",
             mode="keyword",
@@ -94,7 +91,6 @@ async def test_pipeline_sanitizer_empty_query_and_modes() -> None:
 
     dense_res = await pipeline.run(
         RetrievalRequest(
-            org_id=org_id,
             course_id=course_id,
             query="tuples",
             mode="dense",

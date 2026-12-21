@@ -15,7 +15,7 @@ from tests.ai.quiz.fakes import FakeQuizRepository
 
 @pytest.mark.asyncio
 async def test_30_question_mixed_quiz_batched_generation():
-    org_id, course_id, topic_id, trainer_id = uuid4(), uuid4(), uuid4(), uuid4()
+    course_id, topic_id, trainer_id = uuid4(), uuid4(), uuid4()
     chunk = SourceChunk(
         chunk_id=uuid4(),
         topic_id=topic_id,
@@ -25,7 +25,7 @@ async def test_30_question_mixed_quiz_batched_generation():
     )
 
     class _Retriever:
-        async def get_topic_chunks(self, org_id, course_id, topic_ids):
+        async def get_topic_chunks(self, course_id, topic_ids):
             return [chunk]
 
     class _BatchedLLM:
@@ -93,7 +93,6 @@ async def test_30_question_mixed_quiz_batched_generation():
     repo = FakeQuizRepository()
     llm = _BatchedLLM()
     quiz_id = await generate_quiz(
-        org_id=org_id,
         course_id=course_id,
         created_by=trainer_id,
         topic_ids=[topic_id],

@@ -56,13 +56,13 @@ async def test_shared_chat_stream_yields_chunks_and_logs_usage(monkeypatch):
         async for part in chat_stream(
             [ChatMessage(role="user", content="hi")],
             caller="test_stream",
-            org_id="org-1",
+            course_id="course-1",
         )
     ]
     assert out == ["RAG ", "works."]
     assert len(recorded) == 1
     assert recorded[0].caller == "test_stream"
-    assert recorded[0].org_id == "org-1"
+    assert recorded[0].course_id == "course-1"
     assert recorded[0].success is True
 
 
@@ -76,25 +76,25 @@ async def test_shared_chat_stream_logs_failure_and_tutor_wraps_error(monkeypatch
         _StreamingFakeAdapter(error=RuntimeError("provider down")),
     )
 
-    stream = make_stream_llm("org-1")
+    stream = make_stream_llm("course-1")
     with pytest.raises(LLMUnavailableError):
         async for _ in stream([{"role": "user", "content": "hi"}]):
             pass
 
     assert len(recorded) == 1
     assert recorded[0].success is False
-    assert recorded[0].org_id == "org-1"
+    assert recorded[0].course_id == "course-1"
 
 
 @pytest.mark.asyncio
 async def test_grounding_checker_and_quiz_judge_use_shared_chat(monkeypatch):
-    org_id = uuid4()
+    course_id = uuid4()
     monkeypatch.setattr(
         llm_client,
         "_adapter_instance",
         _StreamingFakeAdapter(parsed=GroundingVerdict(supported=True, reason="Grounded.")),
     )
-    checker = make_grounding_checker(str(org_id))
+    checker = make_grounding_checker(str(course_id))
     verdict = await checker(
         "What is def?",
         "def defines a function [1].",
@@ -113,7 +113,7 @@ async def test_grounding_checker_and_quiz_judge_use_shared_chat(monkeypatch):
             )
         ),
     )
-    judge = LLMModuleQuizJudge(org_id)
+    judge = LLMModuleQuizJudge(course_id)
     topic_id, chunk_id = uuid4(), uuid4()
     q = MCQQuestion(
         type="mcq",

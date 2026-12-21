@@ -22,7 +22,6 @@ class ChunkRepository:
     async def keyword_search(
         self,
         *,
-        org_id: UUID | None = None,  # Accepted for backwards compatibility; ignored in single-org v2 schema
         course_id: UUID,
         query: str,
         limit: int = 20,
@@ -70,7 +69,6 @@ class ChunkRepository:
     async def semantic_search(
         self,
         *,
-        org_id: UUID | None = None,  # Accepted for backwards compatibility; ignored in single-org v2 schema
         course_id: UUID,
         query_embedding: Sequence[float],
         limit: int = 20,

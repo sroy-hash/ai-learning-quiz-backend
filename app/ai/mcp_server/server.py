@@ -72,7 +72,6 @@ def build_mcp_server(
         bounded_k = max(1, min(int(top_k), 20))
 
         hits = await deps.retriever.retrieve(
-            org_id=principal.org_id,
             course_id=course_uuid,
             query=cleaned_query,
             mode=mode,
@@ -100,7 +99,6 @@ def build_mcp_server(
         """List published quizzes for an authorized course (never exposes answer keys)."""
         principal, course_uuid = _require_principal(deps, course_id)
         quizzes = await deps.quiz_listing_repo.list_published_quizzes(
-            org_id=principal.org_id,
             course_id=course_uuid,
         )
         sanitized: list[dict[str, Any]] = []
@@ -135,7 +133,6 @@ def build_mcp_server(
         fb_count = 1 if question_type == "fill_blank" else 0
 
         quiz_id = await generate_quiz(
-            org_id=principal.org_id,
             course_id=course_uuid,
             created_by=principal.user_id,
             topic_ids=[topic_uuid],
@@ -177,7 +174,6 @@ def build_mcp_server(
         """Return the topic list for an authorized course as JSON."""
         principal, course_uuid = _require_principal(deps, course_id)
         topics = await deps.topics_repo.list_topics(
-            org_id=principal.org_id,
             course_id=course_uuid,
         )
         return json.dumps({"course_id": str(course_uuid), "topics": topics})
@@ -224,5 +220,5 @@ def run_stdio_server(deps: MCPDependencies) -> None:
             "Cannot start MCP stdio server without an authenticated principal."
         )
     server = build_mcp_server(deps)
-    logger.info("starting_mcp_stdio_server org_id=%s", deps.principal.org_id)
+    logger.info("starting_mcp_stdio_server user_id=%s", deps.principal.user_id)
     server.run(transport="stdio")

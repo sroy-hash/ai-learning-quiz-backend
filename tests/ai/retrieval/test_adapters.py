@@ -22,16 +22,16 @@ async def test_llm_module_embedding_adapter_calls_embed_fn() -> None:
         *,
         model: str | None = None,
         caller: str | None = None,
-        org_id: str | None = None,
+        course_id: str | None = None,
     ) -> SimpleNamespace:
         calls.append(
-            {"texts": texts, "model": model, "caller": caller, "org_id": org_id}
+            {"texts": texts, "model": model, "caller": caller, "course_id": course_id}
         )
         return SimpleNamespace(vectors=[[0.25, 0.75]])
 
-    org_id = uuid4()
+    course_id = uuid4()
     adapter = LLMModuleEmbeddingAdapter(fake_embed, caller="retrieval_test")
-    vector = await adapter.embed_query("binary search", org_id=org_id)
+    vector = await adapter.embed_query("binary search", course_id=course_id)
 
     assert vector == [0.25, 0.75]
     assert calls == [
@@ -39,7 +39,7 @@ async def test_llm_module_embedding_adapter_calls_embed_fn() -> None:
             "texts": ["binary search"],
             "model": None,
             "caller": "retrieval_test",
-            "org_id": str(org_id),
+            "course_id": str(course_id),
         }
     ]
 
@@ -55,7 +55,7 @@ async def test_llm_module_judge_adapter_calls_chat_fn() -> None:
         response_model: type[RerankScoresOutput] | None = None,
         temperature: float = 0.0,
         caller: str | None = None,
-        org_id: str | None = None,
+        course_id: str | None = None,
     ) -> SimpleNamespace:
         calls.append(
             {
@@ -64,7 +64,7 @@ async def test_llm_module_judge_adapter_calls_chat_fn() -> None:
                 "response_model": response_model,
                 "temperature": temperature,
                 "caller": caller,
-                "org_id": org_id,
+                "course_id": course_id,
             }
         )
         parsed = RerankScoresOutput(
@@ -72,7 +72,7 @@ async def test_llm_module_judge_adapter_calls_chat_fn() -> None:
         )
         return SimpleNamespace(parsed=parsed, text="")
 
-    org_id = uuid4()
+    course_id = uuid4()
     adapter = LLMModuleJudgeAdapter(
         fake_chat,
         message_factory=lambda role, content: (role, content),
@@ -81,10 +81,10 @@ async def test_llm_module_judge_adapter_calls_chat_fn() -> None:
         system_prompt="sys",
         user_prompt="usr",
         response_model=RerankScoresOutput,
-        org_id=org_id,
+        course_id=course_id,
     )
 
     assert out.scores[0].relevance == 0.9
     assert calls[0]["temperature"] == 0.0
-    assert calls[0]["org_id"] == str(org_id)
+    assert calls[0]["course_id"] == str(course_id)
     assert calls[0]["messages"] == [("system", "sys"), ("user", "usr")]

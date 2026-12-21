@@ -43,8 +43,8 @@ class ChatMessage(BaseModel):
     content: str
 
 
-# Async retriever: takes (query, org_id, course_id) and returns best chunks.
-Retriever = Callable[[str, str, str], Awaitable[List[ContextChunk]]]
+# Async retriever: takes (query, course_id) and returns best chunks.
+Retriever = Callable[[str, str], Awaitable[List[ContextChunk]]]
 
 
 class TokenEvent(BaseModel):
@@ -92,7 +92,6 @@ class ConversationRepository(Protocol):
     async def get_history(
         self,
         *,
-        org_id: str,
         course_id: str,
         conversation_id: str,
     ) -> List[ChatMessage]: ...
@@ -100,7 +99,6 @@ class ConversationRepository(Protocol):
     async def get_summary(
         self,
         *,
-        org_id: str,
         course_id: str,
         conversation_id: str,
     ) -> Optional[str]: ...
@@ -108,7 +106,6 @@ class ConversationRepository(Protocol):
     async def save_turn(
         self,
         *,
-        org_id: str,
         course_id: str,
         conversation_id: str,
         user_message: str,

@@ -12,7 +12,6 @@ from app.ai.quiz.quality import LLMModuleQuizJudge, QuizSemanticJudgeProtocol
 
 
 async def generate_quiz(
-    org_id: UUID,
     course_id: UUID,
     created_by: UUID,
     topic_ids: list[UUID],
@@ -61,10 +60,9 @@ async def generate_quiz(
         and enable_semantic_validation
         and isinstance(llm, QuizLLMAdapter)
     ):
-        effective_judge = LLMModuleQuizJudge(org_id)
+        effective_judge = LLMModuleQuizJudge(course_id)
 
     initial_state: QuizState = {
-        "org_id": org_id,
         "course_id": course_id,
         "created_by": created_by,
         "topic_ids": topic_ids,
@@ -91,7 +89,7 @@ async def generate_quiz(
 
 async def regenerate_question(
     *,
-    org_id: UUID,
+    course_id: UUID,
     question,
     chunks,
     accepted_questions=None,
@@ -139,7 +137,7 @@ async def regenerate_question(
         and enable_semantic_validation
         and isinstance(llm, QuizLLMAdapter)
     ):
-        effective_judge = LLMModuleQuizJudge(org_id)
+        effective_judge = LLMModuleQuizJudge(course_id)
 
     is_mcq = isinstance(question, MCQQuestion)
     schema = select_quiz_schema(1 if is_mcq else 0, 0 if is_mcq else 1)

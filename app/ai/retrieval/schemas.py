@@ -62,18 +62,17 @@ class EmbeddingClientProtocol(Protocol):
         self,
         text: str,
         *,
-        org_id: UUID,
+        course_id: UUID,
         user_id: UUID | None = None,
     ) -> list[float]: ...
 
 
 class ChunkRepositoryProtocol(Protocol):
-    """Database search contract. org_id and course_id are always required."""
+    """Database search contract. course_id is always required."""
 
     async def keyword_search(
         self,
         *,
-        org_id: UUID,
         course_id: UUID,
         query: str,
         limit: int,
@@ -82,7 +81,6 @@ class ChunkRepositoryProtocol(Protocol):
     async def semantic_search(
         self,
         *,
-        org_id: UUID,
         course_id: UUID,
         query_embedding: Sequence[float],
         limit: int,

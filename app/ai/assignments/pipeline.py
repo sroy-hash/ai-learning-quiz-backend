@@ -49,8 +49,8 @@ MAX_REPAIR_ATTEMPTS = 2
 class AssignmentLLMAdapter:
     """Adapter routing assignment calls through the shared ``app.ai.llm.chat``."""
 
-    def __init__(self, org_id: UUID) -> None:
-        self.org_id = org_id
+    def __init__(self, course_id: UUID) -> None:
+        self.course_id = course_id
 
     async def generate_structured(
         self,
@@ -78,7 +78,7 @@ class AssignmentLLMAdapter:
             response_model=schema,
             temperature=0.0,
             caller=caller,
-            org_id=str(self.org_id),
+            course_id=str(self.course_id),
         )
         logger.info(
             "assignment_llm_call caller=%s schema=%s elapsed=%.2fs prompt_tokens=%d completion_tokens=%d",
@@ -137,7 +137,6 @@ def _build_draft_prompt(
 
 async def generate_assignment(
     *,
-    org_id: UUID,
     course_id: UUID,
     created_by: UUID,
     topic_ids: list[UUID],
@@ -165,7 +164,6 @@ async def generate_assignment(
         raise ValueError("Learning objectives failed guardrail validation.")
 
     chunks = await retriever.get_topic_chunks(
-        org_id=org_id,
         course_id=course_id,
         topic_ids=topic_ids,
     )
@@ -250,7 +248,6 @@ async def generate_assignment(
     assignment_id: UUID | None = None
     if repository is not None:
         assignment_id = await repository.save_assignment(
-            org_id=org_id,
             course_id=course_id,
             created_by=created_by,
             assignment=assignment,
@@ -261,7 +258,6 @@ async def generate_assignment(
 
 async def evaluate_assignment_submission(
     *,
-    org_id: UUID,
     course_id: UUID,
     assignment_id: UUID,
     submission_id: UUID,
@@ -334,7 +330,6 @@ async def evaluate_assignment_submission(
     feedback_id: UUID | None = None
     if repository is not None:
         feedback_id = await repository.save_evaluation_feedback(
-            org_id=org_id,
             course_id=course_id,
             assignment_id=assignment_id,
             submission_id=submission_id,

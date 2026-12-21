@@ -13,7 +13,6 @@ class DocumentForIngestion:
     this is just the shape we're asking them for."""
 
     document_id: str
-    org_id: str
     course_id: str
     file_path: str
 

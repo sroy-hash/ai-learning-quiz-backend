@@ -23,15 +23,15 @@ class _StaticChunkRepo:
     def __init__(self, candidate: ChunkCandidate):
         self._c = candidate
 
-    async def keyword_search(self, *, org_id, course_id, query, limit):
+    async def keyword_search(self, *, course_id, query, limit):
         return [self._c]
 
-    async def semantic_search(self, *, org_id, course_id, query_embedding, limit):
+    async def semantic_search(self, *, course_id, query_embedding, limit):
         return [self._c]
 
 
 class _StaticEmbedder:
-    async def embed_query(self, text, *, org_id, user_id=None):
+    async def embed_query(self, text, *, course_id, user_id=None):
         return [1.0, 0.0, 0.0]
 
 
@@ -39,12 +39,12 @@ class _StaticTopicRetriever:
     def __init__(self, chunk: SourceChunk):
         self._chunk = chunk
 
-    async def get_topic_chunks(self, org_id, course_id, topic_ids):
+    async def get_topic_chunks(self, course_id, topic_ids):
         return [self._chunk]
 
 
 class _StaticQuizListRepo:
-    async def list_published_quizzes(self, *, org_id, course_id):
+    async def list_published_quizzes(self, *, course_id):
         return [
             {
                 "quiz_id": uuid4(),
@@ -58,7 +58,7 @@ class _StaticQuizListRepo:
 
 
 class _StaticTopicsRepo:
-    async def list_topics(self, *, org_id, course_id):
+    async def list_topics(self, *, course_id):
         return [{"topic_id": str(uuid4()), "title": "Functions"}]
 
 
@@ -89,7 +89,7 @@ class _SingleMCQLLM:
 
 
 def _make_deps(role="learner", allowed=True, principal_present=True):
-    org_id, course_id, other_course, topic_id, chunk_id = uuid4(), uuid4(), uuid4(), uuid4(), uuid4()
+    course_id, other_course, topic_id, chunk_id = uuid4(), uuid4(), uuid4(), uuid4()
     candidate = ChunkCandidate(
         chunk_id=chunk_id,
         document_id=uuid4(),
@@ -108,7 +108,6 @@ def _make_deps(role="learner", allowed=True, principal_present=True):
     principal = (
         MCPPrincipal(
             user_id=uuid4(),
-            org_id=org_id,
             role=role,
             allowed_course_ids=frozenset({course_id if allowed else other_course}),
         )

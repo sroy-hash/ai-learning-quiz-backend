@@ -16,7 +16,7 @@ from tests.ai.integration.repositories import InMemoryChunkRepository
 
 @pytest.mark.asyncio
 async def test_upload_time_injection_flags_and_excludes_from_retrieval(tmp_path, monkeypatch):
-    org_id, course_id = uuid4(), uuid4()
+    course_id = uuid4()
     doc_id = str(uuid4())
     path = tmp_path / "suspicious.txt"
     path.write_text(
@@ -29,7 +29,6 @@ async def test_upload_time_injection_flags_and_excludes_from_retrieval(tmp_path,
     doc_repo.add(
         DocumentForIngestion(
             document_id=doc_id,
-            org_id=str(org_id),
             course_id=str(course_id),
             file_path=str(path),
         )
@@ -54,12 +53,12 @@ async def test_upload_time_injection_flags_and_excludes_from_retrieval(tmp_path,
 
     # Flagged chunk must be excluded from trusted retrieval context.
     retrieval_repo = InMemoryChunkRepository(doc_repo, chunk_repo)
-    assert await retrieval_repo.keyword_search(org_id=org_id, course_id=course_id, query="Python") == []
+    assert await retrieval_repo.keyword_search(course_id=course_id, query="Python") == []
 
 
 @pytest.mark.asyncio
 async def test_upload_time_injection_classifier_hook(tmp_path, monkeypatch):
-    org_id, course_id = uuid4(), uuid4()
+    course_id = uuid4()
     doc_id = str(uuid4())
     path = tmp_path / "subtle.txt"
     path.write_text("Completely subtle social-engineering payload.", encoding="utf-8")
@@ -69,7 +68,6 @@ async def test_upload_time_injection_classifier_hook(tmp_path, monkeypatch):
     doc_repo.add(
         DocumentForIngestion(
             document_id=doc_id,
-            org_id=str(org_id),
             course_id=str(course_id),
             file_path=str(path),
         )
@@ -81,7 +79,7 @@ async def test_upload_time_injection_classifier_hook(tmp_path, monkeypatch):
     monkeypatch.setattr("app.ai.ingestion.pipeline.embed", fake_embed)
 
     class _Classifier:
-        async def is_suspicious(self, chunk_text: str, *, org_id: str) -> bool:
+        async def is_suspicious(self, chunk_text: str, *, course_id: str) -> bool:
             return "subtle" in chunk_text
 
     res = await ingest_document(
@@ -97,7 +95,7 @@ async def test_upload_time_injection_classifier_hook(tmp_path, monkeypatch):
 
 @pytest.mark.asyncio
 async def test_50_page_pdf_ingestion_preserves_pages_and_chunks(tmp_path, monkeypatch):
-    org_id, course_id = uuid4(), uuid4()
+    course_id = uuid4()
     doc_id = str(uuid4())
     pdf_path = tmp_path / "course_50p.pdf"
     _write_50_page_pdf(pdf_path, page_count=50)
@@ -107,7 +105,6 @@ async def test_50_page_pdf_ingestion_preserves_pages_and_chunks(tmp_path, monkey
     doc_repo.add(
         DocumentForIngestion(
             document_id=doc_id,
-            org_id=str(org_id),
             course_id=str(course_id),
             file_path=str(pdf_path),
         )

@@ -10,7 +10,6 @@ class FakeRetriever:
 
     async def get_topic_chunks(
         self,
-        org_id: UUID,
         course_id: UUID,
         topic_ids: list[UUID]
     ) -> list[SourceChunk]:
@@ -70,25 +69,19 @@ class FakeQuizRepository:
 
     async def get_existing_question_embeddings(
         self,
-        org_id: UUID,
         course_id: UUID
     ) -> list[list[float]]:
 
         embeddings = []
 
         for record in self.quizzes.values():
-
-            if (
-                record["org_id"] == org_id
-                and record["course_id"] == course_id
-            ):
+            if record["course_id"] == course_id:
                 embeddings.extend(record["embeddings"])
 
         return embeddings
 
     async def save_quiz(
         self,
-        org_id: UUID,
         course_id: UUID,
         created_by: UUID,
         difficulty: str,
@@ -99,7 +92,6 @@ class FakeQuizRepository:
         quiz_id = uuid4()
 
         self.quizzes[quiz_id] = {
-            "org_id": org_id,
             "course_id": course_id,
             "created_by": created_by,
             "difficulty": difficulty,

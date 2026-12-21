@@ -23,7 +23,6 @@ class SQLPublishedQuizRepository:
     async def list_published_quizzes(
         self,
         *,
-        org_id: UUID,
         course_id: UUID,
     ) -> list[dict[str, Any]]:
         stmt = (
@@ -55,7 +54,6 @@ class SQLCourseTopicsRepository:
     async def list_topics(
         self,
         *,
-        org_id: UUID,
         course_id: UUID,
     ) -> list[dict[str, Any]]:
         stmt = (
@@ -79,7 +77,6 @@ class SQLTopicChunkRepository:
     async def get_chunks_for_topics(
         self,
         *,
-        org_id: UUID,
         course_id: UUID,
         topic_ids: Sequence[UUID],
     ) -> list[TopicChunkRecord]:
@@ -104,7 +101,6 @@ class SQLTopicChunkRepository:
             TopicChunkRecord(
                 chunk_id=chunk.id,
                 document_id=chunk.document_id,
-                org_id=org_id,
                 course_id=chunk.course_id,
                 topic_id=topic_id,
                 document_name=filename,

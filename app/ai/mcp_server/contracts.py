@@ -19,14 +19,13 @@ class MCPAuthorizationError(PermissionError):
 class MCPPrincipal(BaseModel):
     """Trusted authenticated principal injected by the server host/auth layer.
 
-    MCP tool callers never supply ``org_id`` or ``role`` directly — scoping is
-    derived strictly from this principal.
+    MCP tool callers never supply ``role`` or ``allowed_course_ids`` directly —
+    scoping is derived strictly from this principal.
     """
 
     model_config = ConfigDict(frozen=True)
 
     user_id: UUID
-    org_id: UUID
     role: Literal["super_admin", "admin", "trainer", "learner"]
     allowed_course_ids: frozenset[UUID]
 
@@ -49,7 +48,6 @@ class PublishedQuizRepositoryProtocol(Protocol):
     async def list_published_quizzes(
         self,
         *,
-        org_id: UUID,
         course_id: UUID,
     ) -> list[dict[str, Any]]: ...
 
@@ -60,7 +58,6 @@ class CourseTopicsRepositoryProtocol(Protocol):
     async def list_topics(
         self,
         *,
-        org_id: UUID,
         course_id: UUID,
     ) -> list[dict[str, Any]]: ...
 

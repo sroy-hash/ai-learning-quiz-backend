@@ -17,13 +17,13 @@ _EMBED_BATCH_SIZE = 64
 class UploadInjectionClassifierProtocol(Protocol):
     """Optional small-model classifier for upload-time prompt-injection checks."""
 
-    async def is_suspicious(self, chunk_text: str, *, org_id: str) -> bool: ...
+    async def is_suspicious(self, chunk_text: str, *, course_id: str) -> bool: ...
 
 
 async def _scan_chunks_for_injection(
     chunks: list[Chunk],
     *,
-    org_id: str,
+    course_id: str,
     classifier: UploadInjectionClassifierProtocol | None = None,
 ) -> tuple[list[Chunk], int, list[str]]:
     """Run deterministic rules + optional small-model check on every chunk."""
@@ -35,7 +35,7 @@ async def _scan_chunks_for_injection(
         flags = list(chunk.guardrail_flags)
         suspicious = detect_prompt_injection(chunk.text)
         if not suspicious and classifier is not None:
-            suspicious = await classifier.is_suspicious(chunk.text, org_id=org_id)
+            suspicious = await classifier.is_suspicious(chunk.text, course_id=course_id)
         if suspicious:
             if "prompt_injection_detected" not in flags:
                 flags.append("prompt_injection_detected")
@@ -86,11 +86,11 @@ async def ingest_document(
 
         chunks, flagged_count, warnings = await _scan_chunks_for_injection(
             chunks,
-            org_id=document.org_id,
+            course_id=document.course_id,
             classifier=injection_classifier,
         )
 
-        embedded = await _embed_chunks(chunks, caller="ingestion", org_id=document.org_id)
+        embedded = await _embed_chunks(chunks, caller="ingestion", course_id=document.course_id)
 
         await chunk_repo.delete_chunks_for_document(document_id)
         await chunk_repo.insert_chunks(embedded)
@@ -138,11 +138,11 @@ async def ingest_document(
         )
 
 
-async def _embed_chunks(chunks, *, caller: str, org_id: str) -> list[EmbeddedChunk]:
+async def _embed_chunks(chunks, *, caller: str, course_id: str) -> list[EmbeddedChunk]:
     embedded: list[EmbeddedChunk] = []
     for batch_start in range(0, len(chunks), _EMBED_BATCH_SIZE):
         batch = chunks[batch_start : batch_start + _EMBED_BATCH_SIZE]
-        result = await embed([c.text for c in batch], caller=caller, org_id=org_id)
+        result = await embed([c.text for c in batch], caller=caller, course_id=course_id)
         if len(result.vectors) != len(batch):
             raise ValueError(
                 f"Embedding count mismatch: expected {len(batch)}, got {len(result.vectors)}."

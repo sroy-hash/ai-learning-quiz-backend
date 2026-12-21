@@ -13,8 +13,8 @@ T = TypeVar("T", bound=BaseModel)
 
 class QuizLLMAdapter:
 
-    def __init__(self, org_id: UUID):
-        self.org_id = org_id
+    def __init__(self, course_id: UUID):
+        self.course_id = course_id
 
     async def generate_structured(
         self,
@@ -31,7 +31,7 @@ class QuizLLMAdapter:
             ],
             response_model=schema,
             caller="quiz_generation",
-            org_id=str(self.org_id)
+            course_id=str(self.course_id)
         )
         logger.info(
             "quiz_llm_call schema=%s elapsed=%.2fs prompt_tokens=%d completion_tokens=%d",
@@ -57,7 +57,7 @@ class QuizLLMAdapter:
         result = await embed(
             texts,
             caller="quiz_generation",
-            org_id=str(self.org_id)
+            course_id=str(self.course_id)
         )
 
         return result.vectors

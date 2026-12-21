@@ -20,7 +20,6 @@ class QuizRetriever(Protocol):
 
     async def get_topic_chunks(
         self,
-        org_id: UUID,
         course_id: UUID,
         topic_ids: list[UUID]
     ) -> list[SourceChunk]:
@@ -47,14 +46,12 @@ class QuizRepository(Protocol):
 
     async def get_existing_question_embeddings(
         self,
-        org_id: UUID,
         course_id: UUID
     ) -> list[list[float]]:
         ...
 
     async def save_quiz(
         self,
-        org_id: UUID,
         course_id: UUID,
         created_by: UUID,
         difficulty: str,

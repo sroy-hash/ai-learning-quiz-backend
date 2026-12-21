@@ -26,7 +26,6 @@ from app.ai.tutor.state import TutorState
 
 async def run_tutor(
     *,
-    org_id: str,
     course_id: str,
     question: str,
     retriever: Retriever,
@@ -40,7 +39,6 @@ async def run_tutor(
     summarize_overflow: bool = False,
 ) -> TutorResult:
     """Execute the full validated AI tutor workflow and return ``TutorResult``."""
-    validated_org_id = to_uuid_str(org_id, field_name="org_id")
     validated_course_id = to_uuid_str(course_id, field_name="course_id")
 
     graph = build_tutor_graph(
@@ -53,7 +51,6 @@ async def run_tutor(
     )
 
     initial_state: TutorState = {
-        "org_id": validated_org_id,
         "course_id": validated_course_id,
         "question": question,
         "conversation_id": conversation_id,
@@ -81,7 +78,6 @@ async def run_tutor(
 
 async def stream_tutor(
     *,
-    org_id: str,
     course_id: str,
     question: str,
     retriever: Retriever,
@@ -96,7 +92,6 @@ async def stream_tutor(
 ) -> AsyncIterator[TutorEvent]:
     """Yield buffered, validated tutor events: ``token``, ``citations``, ``done``."""
     result = await run_tutor(
-        org_id=org_id,
         course_id=course_id,
         question=question,
         retriever=retriever,

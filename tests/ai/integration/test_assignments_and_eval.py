@@ -28,12 +28,12 @@ class _InMemoryAssignmentRepo:
         self.assignments = {}
         self.feedback = {}
 
-    async def save_assignment(self, *, org_id, course_id, created_by, assignment, status="draft"):
+    async def save_assignment(self, *, course_id, created_by, assignment, status="draft"):
         aid = uuid4()
         self.assignments[aid] = {"status": status, "assignment": assignment}
         return aid
 
-    async def save_evaluation_feedback(self, *, org_id, course_id, assignment_id, submission_id, evaluation):
+    async def save_evaluation_feedback(self, *, course_id, assignment_id, submission_id, evaluation):
         fid = uuid4()
         self.feedback[fid] = {"assignment_id": assignment_id, "evaluation": evaluation}
         return fid
@@ -43,7 +43,7 @@ class _StaticTopicRetriever:
     def __init__(self, chunks):
         self._chunks = chunks
 
-    async def get_topic_chunks(self, org_id, course_id, topic_ids):
+    async def get_topic_chunks(self, course_id, topic_ids):
         return self._chunks
 
 
@@ -59,7 +59,7 @@ class _SequenceAssignmentLLM:
 
 @pytest.mark.asyncio
 async def test_assignment_generation_repair_and_rubric_evaluation():
-    org_id, course_id, topic_id, trainer_id = uuid4(), uuid4(), uuid4(), uuid4()
+    course_id, topic_id, trainer_id = uuid4(), uuid4(), uuid4()
     chunk_id = uuid4()
     chunk = SourceChunk(
         chunk_id=chunk_id,
@@ -95,7 +95,6 @@ async def test_assignment_generation_repair_and_rubric_evaluation():
     repo = _InMemoryAssignmentRepo()
 
     assignment, aid = await generate_assignment(
-        org_id=org_id,
         course_id=course_id,
         created_by=trainer_id,
         topic_ids=[topic_id],
@@ -125,7 +124,6 @@ async def test_assignment_generation_repair_and_rubric_evaluation():
 
     eval_llm = _SequenceAssignmentLLM([bad_eval, good_eval])
     evaluation, fid = await evaluate_assignment_submission(
-        org_id=org_id,
         course_id=course_id,
         assignment_id=aid,
         submission_id=uuid4(),
@@ -141,7 +139,6 @@ async def test_assignment_generation_repair_and_rubric_evaluation():
     # Prompt injection in submission is rejected before LLM call
     with pytest.raises(ValueError, match="guardrail"):
         await evaluate_assignment_submission(
-            org_id=org_id,
             course_id=course_id,
             assignment_id=aid,
             submission_id=uuid4(),

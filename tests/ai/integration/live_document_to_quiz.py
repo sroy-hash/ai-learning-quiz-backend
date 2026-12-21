@@ -19,7 +19,6 @@ from tests.ai.integration.repositories import InMemoryTopicRetriever
 
 async def main():
 
-    org_id = uuid4()
     course_id = uuid4()
     topic_id = uuid4()
     tutor_id = uuid4()
@@ -44,7 +43,6 @@ async def main():
         doc_repo.add(
             DocumentForIngestion(
                 document_id=document_id,
-                org_id=str(org_id),
                 course_id=str(course_id),
                 file_path=str(file_path),
             )
@@ -77,7 +75,7 @@ async def main():
         )
 
         chunks = await retriever.get_topic_chunks(
-            org_id, course_id, [topic_id]
+            course_id, [topic_id]
         )
 
         print("Retrieved chunks:", len(chunks))
@@ -85,7 +83,6 @@ async def main():
         print("\n3. Generating quiz using Ollama...")
 
         quiz_id = await generate_quiz(
-            org_id=org_id,
             course_id=course_id,
             created_by=tutor_id,
             topic_ids=[topic_id],
@@ -93,7 +90,7 @@ async def main():
             fill_blank_count=0,
             difficulty="easy",
             retriever=retriever,
-            llm=QuizLLMAdapter(org_id),
+            llm=QuizLLMAdapter(course_id),
             repository=quiz_repo,
         )
 

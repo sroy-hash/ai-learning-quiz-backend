@@ -15,7 +15,6 @@ from tests.ai.integration.repositories import InMemoryChunkRepository
 
 @pytest.mark.asyncio
 async def test_ingestion_ready_and_idempotent_reingestion(tmp_path, monkeypatch):
-    org_id = uuid4()
     course_id = uuid4()
     doc_id = str(uuid4())
 
@@ -27,7 +26,6 @@ async def test_ingestion_ready_and_idempotent_reingestion(tmp_path, monkeypatch)
     doc_repo.add(
         DocumentForIngestion(
             document_id=doc_id,
-            org_id=str(org_id),
             course_id=str(course_id),
             file_path=str(file_path),
         )
@@ -64,7 +62,6 @@ async def test_ingestion_ready_and_idempotent_reingestion(tmp_path, monkeypatch)
 
 @pytest.mark.asyncio
 async def test_failed_document_is_not_retrieved(tmp_path, monkeypatch):
-    org_id = uuid4()
     course_id = uuid4()
     doc_id = str(uuid4())
 
@@ -76,7 +73,6 @@ async def test_failed_document_is_not_retrieved(tmp_path, monkeypatch):
     doc_repo.add(
         DocumentForIngestion(
             document_id=doc_id,
-            org_id=str(org_id),
             course_id=str(course_id),
             file_path=str(bad_file),
         )
@@ -95,7 +91,7 @@ async def test_failed_document_is_not_retrieved(tmp_path, monkeypatch):
     retrieval_repo = InMemoryChunkRepository(doc_repo, chunk_repo)
     assert (
         await retrieval_repo.keyword_search(
-            org_id=org_id, course_id=course_id, query="empty"
+            course_id=course_id, query="empty"
         )
         == []
     )
@@ -103,7 +99,6 @@ async def test_failed_document_is_not_retrieved(tmp_path, monkeypatch):
 
 @pytest.mark.asyncio
 async def test_ingestion_fails_on_embedding_count_mismatch(tmp_path, monkeypatch):
-    org_id = uuid4()
     course_id = uuid4()
     doc_id = str(uuid4())
 
@@ -115,7 +110,6 @@ async def test_ingestion_fails_on_embedding_count_mismatch(tmp_path, monkeypatch
     doc_repo.add(
         DocumentForIngestion(
             document_id=doc_id,
-            org_id=str(org_id),
             course_id=str(course_id),
             file_path=str(file_path),
         )

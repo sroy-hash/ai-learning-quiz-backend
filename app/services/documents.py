@@ -133,31 +133,32 @@ async def search(
     """Debug endpoint backed by the canonical shared ``HybridRetriever``."""
     await require_course(session, user, course_id)
     try:
+        from app.ai.llm import embed
         from app.ai.retrieval.adapters import LLMModuleEmbeddingAdapter
-        from app.ai.retrieval.retriever import HybridRetriever
-        from app.ai.retrieval.schemas import RetrievalRequest, SearchMode
+        from app.ai.retrieval.repository import ChunkRepository as RetrievalChunkRepository
+        from app.ai.retrieval.service import HybridRetriever
     except (ImportError, AttributeError) as exc:
         raise LLMUnavailable("The AI retrieval pipeline is not available") from exc
 
     mode_map = {
-        "vector": SearchMode.DENSE,
-        "keyword": SearchMode.KEYWORD,
-        "hybrid": SearchMode.HYBRID,
+        "vector": "dense",
+        "keyword": "keyword",
+        "hybrid": "hybrid",
     }
-    search_mode = mode_map.get(body.mode, SearchMode.HYBRID)
+    search_mode = mode_map.get(body.mode, "hybrid")
 
     retriever = HybridRetriever(
-        repository=chunk_repo.ChunkRepository(session),
-        embedding_adapter=LLMModuleEmbeddingAdapter(),
-    )
-    req = RetrievalRequest(
-        course_id=course_id,
-        query=body.query,
-        mode=search_mode,
-        top_n=body.top_k,
+        chunk_repo=RetrievalChunkRepository(session),
+        embedding_client=LLMModuleEmbeddingAdapter(embed, caller="retrieval"),
     )
     try:
-        results = await retriever.retrieve(req)
+        results = await retriever.retrieve(
+            course_id=course_id,
+            query=body.query,
+            mode=search_mode,  # type: ignore[arg-type]
+            top_k=body.top_k,
+            user_id=user.user_id,
+        )
     except Exception as exc:
         raise LLMUnavailable("Retrieval failed; verify embedding provider configuration") from exc
 
@@ -166,7 +167,7 @@ async def search(
             chunk_id=r.chunk_id,
             document_id=r.document_id,
             content=r.content,
-            page_number=r.page_number,
+            page_number=r.page,
             score=float(r.score),
         )
         for r in results

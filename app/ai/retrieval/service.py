@@ -19,7 +19,7 @@ from app.ai.retrieval.schemas import (
 
 
 class HybridRetriever:
-    """Org- and course-scoped hybrid retriever for the tutor and search debug API."""
+    """Course-scoped hybrid retriever for the tutor and search debug API."""
 
     def __init__(
         self,
@@ -43,7 +43,6 @@ class HybridRetriever:
     async def retrieve(
         self,
         *,
-        org_id: UUID,
         course_id: UUID,
         query: str,
         mode: SearchMode = "hybrid",
@@ -53,7 +52,6 @@ class HybridRetriever:
     ) -> list[RetrievedChunk]:
         result = await self._pipeline.run(
             RetrievalRequest(
-                org_id=org_id,
                 course_id=course_id,
                 query=query,
                 mode=mode,

@@ -8,7 +8,6 @@ from tests.ai.quiz.test_quality import sample_chunk
 def test_initial_state():
 
     state: QuizState = {
-        "org_id": uuid4(),
         "course_id": uuid4(),
         "created_by": uuid4(),
         "topic_ids": [uuid4()],
@@ -26,7 +25,6 @@ def test_initial_state():
 def test_state_update():
 
     state: QuizState = {
-        "org_id": uuid4(),
         "course_id": uuid4(),
         "created_by": uuid4(),
         "topic_ids": [uuid4()],

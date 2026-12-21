@@ -2,28 +2,46 @@
 
 Branch: `full-integration`
 Recovery checkpoint: `safety/pre-full-integration-20261221` (`b3c7e1e`)
+Authoritative schema: `docs/project-reference/01_schema.sql` (v2 — single organisation: Nisum)
 
-## What Was Integrated
+## Summary
 
-1. **AI layer (`ai-integration` at `b3c7e1e`)** — Preserved unchanged in behavior: shared LLM module (`app/ai/llm/`), ingestion pipeline (`app/ai/ingestion/`), hybrid retrieval (`app/ai/retrieval/`), LangGraph quiz generation (`app/ai/quiz/`), assignment generation & grading (`app/ai/assignments/`), AI tutor (`app/ai/tutor/`), guardrails (`app/ai/guardrails/`), evaluation/RAGAS runner (`app/ai/evaluation/`), and MCP server (`app/ai/mcp_server/`).
-2. **Backend foundation (`origin/backend-sudeep`, merge commit `3e1c734`)** — Single FastAPI application (`app/main.py`), configuration, error handlers, rate limiting, security, routers, services, repositories, and Alembic setup. Conflicts in `.env.example` and `pyproject.toml` were resolved by keeping both AI and backend settings/dependencies.
-3. **Finalized single-organisation schema (`docs/project-reference/01_schema.sql` v2 — Nisum)** — All 25 ORM tables rewritten to match `01_schema.sql` verbatim with zero `organizations`/`memberships` tables and zero `org_id` columns. Replaced multi-tenant migrations `0001_accounts.py`–`0007_evaluation.py` with a single baseline migration `migrations/versions/0001_v2_single_org_schema.py`.
-4. **Document handling & content-hash deduplication** — Folded SHA-256 `content_hash` deduplication (`409 Conflict` per course) and `chunk_count`/`error_message` handling into `app/services/storage.py`, `app/repositories/documents.py`, and `app/services/documents.py` (without copying duplicate definitions from `origin/backend-krishna`'s Supabase helper).
-5. **Backend-to-AI wiring** —
-   - `app/services/documents.py:search()` wired to the shared `HybridRetriever` + `ChunkRepository`.
-   - `app/repositories/usage.py` maps all internal AI `caller` names strictly onto the 7 DB `usage_events.kind` values (`embedding`, `rerank`, `quiz_generation`, `assignment_generation`, `grading`, `tutor`, `evaluation`).
-   - `app/services/job_handlers.py` and `app/worker.py` implement one unified `ai_jobs` dispatcher covering all 5 job types (`ingest`, `quiz_generation`, `assignment_generation`, `grading`, `evaluation`) using `FOR UPDATE SKIP LOCKED`.
-   - `app/ai/mcp_server/backend_adapters.py` provides SQL repository adapters for the MCP server.
+- **Zero active `org_id` / `organization_id` / `organisation_id` / `organizations` / `memberships` references** remain anywhere in `app/` or `tests/` (verified via `git grep` and `inspect.signature` tests in `tests/test_single_org_and_isolation.py`).
+- All `org_id=course_id` compatibility workarounds were completely removed.
+- All obsolete `app/{api,repositories,schemas,services}/orgs.py` files were deleted.
+- **Security is preserved without multi-tenancy** via authenticated user identity (`user_id`), 4-role hierarchy (`super_admin`, `admin`, `trainer`, `learner`), course ownership/enrollment, topic-course foreign keys, resource ownership (attempts/submissions/conversations), `documents.status = 'ready'`, and answer-key / marking-criteria stripping for learners.
+- **Anurag's `01_schema.sql` (25 tables)** is the single source of truth; no extra tables or `org_id` columns were introduced.
 
-## Intentionally Preserved / Not Modified
+## `origin/backend-krishna` (Anurag) File-by-File Coverage Audit
 
-- `docs/project-reference/`, `demo_quiz.py`, `tests/ai/integration/live_fill_blank.py`, and `tests/ai/integration/live_multiple_questions.py` remain untracked and uncommitted.
-- Original branches (`ai-integration`, `origin/backend-sudeep`, `origin/backend-krishna`) were not modified or pushed.
-- `app/ai/` internal pipelines still accept an optional `org_id` parameter for backwards compatibility with the existing 240 AI unit/integration tests; backend callers pass `course_id` into that slot while all SQL queries filter strictly on `course_id` and `documents.status = 'ready'`.
+| File in `origin/backend-krishna` | Status in `full-integration` | Notes |
+|---|---|---|
+| `app/models/document.py` | **Integrated (superseded by canonical ORM)** | Folded into `app/models/content.py` (`Document`, `DocumentChunk`) matching `01_schema.sql` verbatim, including `content_hash`, `chunk_count`, and `failed_has_error`. |
+| `app/schemas/document.py` | **Integrated differently** | Unified in `app/schemas/documents.py` (`DocumentOut`, `DocumentUploadOut`, `ChunkOut`, `SearchRequest`, `SearchHit`). |
+| `app/api/documents.py` | **Integrated differently** | Unified in `app/api/documents.py` + `app/services/documents.py` (25 MB limit, PDF/DOCX/TXT/MD magic-byte validation, SHA-256 duplicate `409 Conflict`, retry, delete, chunk listing, `HybridRetriever` search). |
+| `app/core/config.py`, `app/core/__init__.py` | **Superseded** | Unified single `app/core/config.py` + `app/ai/llm/config.py`. |
+| `app/db/{base,session,dependencies,test_db,__init__}.py` | **Superseded** | Single canonical ORM base (`app/models/base.py`) and async session (`app/core/database.py`). |
+| `app/main.py` | **Superseded** | Single FastAPI app (`app/main.py`) mounting all `/api/v1` routers. |
+| `app/services/storage_service.py` | **Intentionally excluded (Supabase helper with duplicate defs)** | Local filesystem storage (`app/services/storage.py`) provides type/size/magic-byte validation, SHA-256 hashing, UUID filenames, and safe delete without duplicating functions. |
+| `app/services/document_status_service.py` | **Integrated differently** | Status transitions and bounded `error_message` handled by `app/ai/ingestion/pipeline.py` and `app/services/documents.py`. |
+| `app/services/{chunking_service,document_content_service,document_processing_service,document_processor}.py` | **Intentionally excluded** | Replaced by canonical `app/ai/ingestion/` pipeline (parsing, cleaning, PII masking, sentence-aware chunking, prompt-injection scan, batched embeddings) so documents are never processed by two competing pipelines. |
+| `app/workers/document_worker.py` | **Superseded** | Replaced by unified `ai_jobs` worker (`app/worker.py` + `app/services/job_handlers.py`) handling all 5 job types (`ingest`, `quiz_generation`, `assignment_generation`, `grading`, `evaluation`). |
+| `requirements.txt` | **Reconciled** | Merged into single `requirements.txt` matching `pyproject.toml` and `ai-dev`. |
+| `.gitignore` | **Preserved** | Existing `.gitignore` kept intact. |
 
-## Known Blockers / External Prerequisites
+## Verification Results
 
-- **PostgreSQL 16 + pgvector runtime:** No PostgreSQL container or cached `pgvector/pgvector:pg16` image was available in this environment, so live Alembic migration tests and the 10 DB-backed tests in `tests/test_schema.py` and `tests/test_{attempts,courses,documents,quizzes}.py` skip cleanly with `database not available` / `No migrated database`.
-- **Production embeddings:** `01_schema.sql` enforces `vector(1536)`. Local Ollama uses `nomic-embed-text` (768d) and must not be mixed with or padded into 1536d production columns.
-- **Small local model (`qwen2.5:1.5b`):** Previously documented live limitations remain (multi-MCQ `correct_index` shift, cloze `_____` omission / CPU timeouts on large batches, occasional language drift now caught by `validate_language_script()`).
-- **Conversation summaries:** `tutor_conversations` in `01_schema.sql` has no `summary` column; summarization stays transient unless a future migration adds it.
+- `python -m compileall -q app` — **passed (0 errors)**
+- `python -m pip check` — **passed (No broken requirements found)**
+- `python -m pytest tests/ -q -rs` — **296 passed, 11 skipped, 0 failed** (5.98s)
+- `git diff --check` — **clean**
+
+## Known Infrastructure Blockers
+
+- **PostgreSQL 16 + `pgvector`:** No `pgvector/pgvector:pg16` image or Postgres container is running in this local Docker environment (only `ollama/ollama:latest` and `python:3.12-slim` are cached locally). Therefore live `alembic upgrade head` and the 10 DB-backed tests in `tests/test_schema.py` and `tests/test_{attempts,courses,documents,quizzes}.py` skip cleanly.
+- **Production embeddings:** `01_schema.sql` requires `vector(1536)`. Local Ollama `nomic-embed-text` (768d) must not be mixed with or padded into 1536d production vectors.
+- **Live model limits (`qwen2.5:1.5b`):** Previously documented limitations remain honestly reported; run `tests/tutor/test_llm_connection.py` with `RUN_REAL_LLM_TESTS=1` or Azure OpenAI for live verification.
+
+## Safe Adoption Strategy for an Existing Database
+
+If a shared/staging database was already created directly from `docs/project-reference/01_schema.sql`, do **not** run `alembic upgrade head` blindly. First inspect the existing tables and constraints against `01_schema.sql`, take a backup, and only then manually stamp the baseline revision (`alembic stamp 0001_v2_single_org_schema`) if approved.

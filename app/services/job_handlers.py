@@ -54,7 +54,6 @@ def build_default_handlers(session_factory=None) -> dict[str, JobHandler]:
         if retriever is None or repository is None:
             raise RuntimeError("Quiz retriever/repository adapters must be injected by worker runtime.")
         quiz_id = await generate_quiz(
-            org_id=course_id,
             course_id=course_id,
             created_by=created_by or course_id,
             topic_ids=topic_ids,
@@ -79,7 +78,6 @@ def build_default_handlers(session_factory=None) -> dict[str, JobHandler]:
         if retriever is None:
             raise RuntimeError("Topic retriever adapter must be injected by worker runtime.")
         assignment, assignment_id = await generate_assignment(
-            org_id=course_id,
             course_id=course_id,
             created_by=created_by or course_id,
             topic_ids=topic_ids,
@@ -98,7 +96,6 @@ def build_default_handlers(session_factory=None) -> dict[str, JobHandler]:
         course_id = UUID(str(payload["course_id"]))
         llm = payload.get("_llm") or AssignmentLLMAdapter(course_id)
         evaluation, feedback_id = await evaluate_assignment_submission(
-            org_id=course_id,
             course_id=course_id,
             assignment_id=UUID(str(payload["assignment_id"])),
             submission_id=UUID(str(payload["submission_id"])),

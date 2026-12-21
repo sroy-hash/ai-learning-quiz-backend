@@ -158,7 +158,6 @@ async def send_message(
         answer_parts: list[str] = []
         collected_citations: list[dict] = []
         async for ev in stream_tutor(
-            org_id=str(convo.course_id),
             course_id=str(convo.course_id),
             question=body.content,
             history=history,

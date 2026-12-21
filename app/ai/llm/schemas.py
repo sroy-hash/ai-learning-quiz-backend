@@ -38,7 +38,7 @@ class UsageRecord(BaseModel):
     completion_tokens: int = 0
     duration_ms: int
     caller: str | None = None
-    org_id: str | None = None
+    course_id: str | None = None
     success: bool = True
     error: str | None = None
 

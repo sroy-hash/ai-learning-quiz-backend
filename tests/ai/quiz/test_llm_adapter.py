@@ -14,7 +14,7 @@ class SampleResponse(BaseModel):
 
 @pytest.mark.asyncio
 async def test_generate_structured(monkeypatch):
-    org_id = uuid4()
+    course_id = uuid4()
 
     mock_chat = AsyncMock(
         return_value=SimpleNamespace(
@@ -27,7 +27,7 @@ async def test_generate_structured(monkeypatch):
         mock_chat
     )
 
-    adapter = QuizLLMAdapter(org_id)
+    adapter = QuizLLMAdapter(course_id)
 
     result = await adapter.generate_structured(
         "Name a programming language",
@@ -41,7 +41,7 @@ async def test_generate_structured(monkeypatch):
 
     arguments = mock_chat.call_args.kwargs
 
-    assert arguments["org_id"] == str(org_id)
+    assert arguments["course_id"] == str(course_id)
     assert arguments["caller"] == "quiz_generation"
     assert arguments["response_model"] is SampleResponse
     assert arguments["messages"][0].role == "user"
@@ -52,7 +52,7 @@ async def test_generate_structured(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_embed(monkeypatch):
-    org_id = uuid4()
+    course_id = uuid4()
     vectors = [[0.1, 0.2, 0.3]]
 
     mock_embed = AsyncMock(
@@ -64,7 +64,7 @@ async def test_embed(monkeypatch):
         mock_embed
     )
 
-    adapter = QuizLLMAdapter(org_id)
+    adapter = QuizLLMAdapter(course_id)
 
     result = await adapter.embed(["Python"])
 
@@ -73,7 +73,7 @@ async def test_embed(monkeypatch):
     mock_embed.assert_awaited_once_with(
         ["Python"],
         caller="quiz_generation",
-        org_id=str(org_id)
+        course_id=str(course_id)
     )
 
 

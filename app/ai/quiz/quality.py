@@ -394,8 +394,8 @@ class QuizSemanticJudgeProtocol(Protocol):
 class LLMModuleQuizJudge:
     """Semantic answer/grounding judge backed by ``app.ai.llm.chat``."""
 
-    def __init__(self, org_id: UUID, *, caller: str = "quiz_judge") -> None:
-        self.org_id = org_id
+    def __init__(self, course_id: UUID, *, caller: str = "quiz_judge") -> None:
+        self.course_id = course_id
         self.caller = caller
 
     async def judge(
@@ -427,7 +427,7 @@ class LLMModuleQuizJudge:
             response_model=QuestionSemanticVerdict,
             temperature=0.0,
             caller=self.caller,
-            org_id=str(self.org_id),
+            course_id=str(self.course_id),
         )
         if result.parsed is None:
             raise ValueError("Quiz judge returned no structured verdict.")

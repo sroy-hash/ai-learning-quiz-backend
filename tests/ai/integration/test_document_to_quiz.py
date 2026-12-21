@@ -25,7 +25,6 @@ from tests.ai.integration.repositories import (
 @pytest.mark.asyncio
 async def test_document_to_quiz(tmp_path, monkeypatch):
 
-    org_id = uuid4()
     course_id = uuid4()
     topic_id = uuid4()
     document_id = str(uuid4())
@@ -46,7 +45,6 @@ async def test_document_to_quiz(tmp_path, monkeypatch):
     doc_repo.add(
         DocumentForIngestion(
             document_id=document_id,
-            org_id=str(org_id),
             course_id=str(course_id),
             file_path=str(file_path),
         )
@@ -83,7 +81,6 @@ async def test_document_to_quiz(tmp_path, monkeypatch):
     )
 
     chunks = await retriever.get_topic_chunks(
-        org_id,
         course_id,
         [topic_id],
     )
@@ -110,7 +107,6 @@ async def test_document_to_quiz(tmp_path, monkeypatch):
 
     # 7. Run actual quiz pipeline
     quiz_id = await generate_quiz(
-        org_id=org_id,
         course_id=course_id,
         created_by=tutor_id,
         topic_ids=[topic_id],
@@ -128,7 +124,6 @@ async def test_document_to_quiz(tmp_path, monkeypatch):
     record = quiz_repo.quizzes[quiz_id]
 
     assert record["status"] == "draft"
-    assert record["org_id"] == org_id
     assert record["course_id"] == course_id
     assert len(record["quiz"].questions) == 1
 
@@ -143,7 +138,6 @@ async def test_topic_retrieval_isolation(tmp_path):
 
     from app.ai.ingestion.types import EmbeddedChunk
 
-    org_id = uuid4()
     course_id = uuid4()
     topic_id = uuid4()
     document_id = str(uuid4())
@@ -154,7 +148,6 @@ async def test_topic_retrieval_isolation(tmp_path):
     doc_repo.add(
         DocumentForIngestion(
             document_id=document_id,
-            org_id=str(org_id),
             course_id=str(course_id),
             file_path=str(tmp_path / "python.txt"),
         )
@@ -182,25 +175,20 @@ async def test_topic_retrieval_isolation(tmp_path):
         {document_id: topic_id},
     )
 
-    # Correct organisation, course and topic
+    # Correct course and topic
     chunks = await retriever.get_topic_chunks(
-        org_id, course_id, [topic_id]
+        course_id, [topic_id]
     )
     assert len(chunks) == 1
 
-    # Wrong organisation
-    assert await retriever.get_topic_chunks(
-        uuid4(), course_id, [topic_id]
-    ) == []
-
     # Wrong course
     assert await retriever.get_topic_chunks(
-        org_id, uuid4(), [topic_id]
+        uuid4(), [topic_id]
     ) == []
 
     # Wrong topic
     assert await retriever.get_topic_chunks(
-        org_id, course_id, [uuid4()]
+        course_id, [uuid4()]
     ) == []
 
     # Document still processing
@@ -210,7 +198,7 @@ async def test_topic_retrieval_isolation(tmp_path):
     )
 
     assert await retriever.get_topic_chunks(
-        org_id, course_id, [topic_id]
+        course_id, [topic_id]
     ) == []
 
     # Failed document
@@ -220,5 +208,5 @@ async def test_topic_retrieval_isolation(tmp_path):
     )
 
     assert await retriever.get_topic_chunks(
-        org_id, course_id, [topic_id]
+        course_id, [topic_id]
     ) == []

@@ -33,16 +33,15 @@ from app.ai.tutor import (
 
 @pytest.mark.asyncio
 async def test_tutor_fails_safely_when_grounding_checker_missing():
-    org_id, course_id = str(uuid4()), str(uuid4())
+    course_id = str(uuid4())
 
-    async def retriever(q, o, c):
+    async def retriever(q, c):
         return [ContextChunk(chunk_id="c1", document_name="py.txt", content="def defines functions.")]
 
     async def llm(messages):
         return "def defines functions [1]."
 
     res = await run_tutor(
-        org_id=org_id,
         course_id=course_id,
         question="What does def do?",
         retriever=retriever,
@@ -57,9 +56,9 @@ async def test_tutor_fails_safely_when_grounding_checker_missing():
 
 @pytest.mark.asyncio
 async def test_tutor_fails_safely_when_grounding_checker_raises():
-    org_id, course_id = str(uuid4()), str(uuid4())
+    course_id = str(uuid4())
 
-    async def retriever(q, o, c):
+    async def retriever(q, c):
         return [ContextChunk(chunk_id="c1", document_name="py.txt", content="def defines functions.")]
 
     async def llm(messages):
@@ -69,7 +68,6 @@ async def test_tutor_fails_safely_when_grounding_checker_raises():
         raise RuntimeError("secret-provider-token-123")
 
     res = await run_tutor(
-        org_id=org_id,
         course_id=course_id,
         question="What does def do?",
         retriever=retriever,
@@ -93,7 +91,6 @@ async def test_generate_node_recovers_from_structured_output_error_only():
         content="def defines functions.",
     )
     state = {
-        "org_id": uuid4(),
         "course_id": uuid4(),
         "created_by": uuid4(),
         "topic_ids": [chunk.topic_id],
@@ -197,7 +194,7 @@ async def test_regenerate_question_rejects_duplicate_against_accepted_and_existi
             return [mapping[t] for t in texts]
 
     replaced = await regenerate_question(
-        org_id=uuid4(),
+        course_id=uuid4(),
         question=accepted,
         chunks=[chunk],
         accepted_questions=[accepted],
@@ -214,16 +211,16 @@ async def test_tutor_persists_grounded_and_guardrail_flags():
     saved = []
 
     class _Repo:
-        async def get_history(self, *, org_id, course_id, conversation_id):
+        async def get_history(self, *, course_id, conversation_id):
             return []
 
-        async def get_summary(self, *, org_id, course_id, conversation_id):
+        async def get_summary(self, *, course_id, conversation_id):
             return None
 
         async def save_turn(self, **kwargs):
             saved.append(kwargs)
 
-    async def retriever(q, o, c):
+    async def retriever(q, c):
         return [ContextChunk(chunk_id="c1", document_name="py.txt", content="def defines functions.")]
 
     async def llm(messages):
@@ -233,7 +230,6 @@ async def test_tutor_persists_grounded_and_guardrail_flags():
         return GroundingVerdict(supported=True)
 
     await run_tutor(
-        org_id=str(uuid4()),
         course_id=str(uuid4()),
         conversation_id="conv-persist",
         question="Email me at user@nisum.com: what does def do?",
@@ -255,7 +251,7 @@ async def test_tutor_masks_history_keeps_summary_non_system_and_logs_metadata_on
     caplog.set_level(logging.INFO)
     seen_gen_messages = []
 
-    async def retriever(q, o, c):
+    async def retriever(q, c):
         return [ContextChunk(chunk_id="c1", document_name="py.txt", content="def defines functions.")]
 
     async def llm(messages):
@@ -269,7 +265,6 @@ async def test_tutor_masks_history_keeps_summary_non_system_and_logs_metadata_on
         return GroundingVerdict(supported=True)
 
     await run_tutor(
-        org_id=str(uuid4()),
         course_id=str(uuid4()),
         question="Explain def for phone 555-123-4567",
         history=[ChatMessage(role="user", content="My email is secret@email.com")],
@@ -321,7 +316,6 @@ async def test_quiz_and_tutor_judges_receive_only_cited_chunks():
     )
     await validate_node(
         {
-            "org_id": uuid4(),
             "course_id": uuid4(),
             "created_by": uuid4(),
             "topic_ids": [chunk_a.topic_id],
@@ -340,7 +334,7 @@ async def test_quiz_and_tutor_judges_receive_only_cited_chunks():
 
     seen_tutor_chunks = []
 
-    async def retriever(q, o, c):
+    async def retriever(q, c):
         return [
             ContextChunk(chunk_id="cid-1", document_name="a.txt", content="A"),
             ContextChunk(chunk_id="cid-2", document_name="b.txt", content="B"),
@@ -354,7 +348,6 @@ async def test_quiz_and_tutor_judges_receive_only_cited_chunks():
         return GroundingVerdict(supported=True)
 
     await run_tutor(
-        org_id=str(uuid4()),
         course_id=str(uuid4()),
         question="Tell me B",
         retriever=retriever,

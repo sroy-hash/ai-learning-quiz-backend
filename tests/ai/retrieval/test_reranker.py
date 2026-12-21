@@ -21,7 +21,7 @@ from tests.ai.retrieval.fakes import (
 
 @pytest.mark.asyncio
 async def test_llm_judge_reranker_reorders_and_falls_back() -> None:
-    org_id = uuid4()
+    course_id = uuid4()
     first_id = uuid4()
     second_id = uuid4()
     repo = FakeChunkRepository(
@@ -43,13 +43,12 @@ async def test_llm_judge_reranker_reorders_and_falls_back() -> None:
                 ChunkRelevanceScore(index=1, relevance=0.95),
             ]
         ),
-        org_id=org_id,
+        course_id=course_id,
     )
     reranked = await run_retrieval_pipeline(
         chunk_repo=repo,
         embedding_client=emb,
-        org_id=org_id,
-        course_id=uuid4(),
+        course_id=course_id,
         query="tuples",
         reranker=reranker,
     )
@@ -58,13 +57,12 @@ async def test_llm_judge_reranker_reorders_and_falls_back() -> None:
 
     failing_reranker = LLMJudgeReranker(
         FakeJudgeClient(should_fail=True),
-        org_id=org_id,
+        course_id=course_id,
     )
     fallback = await run_retrieval_pipeline(
         chunk_repo=repo,
         embedding_client=emb,
-        org_id=org_id,
-        course_id=uuid4(),
+        course_id=course_id,
         query="tuples",
         reranker=failing_reranker,
     )
@@ -77,7 +75,7 @@ async def test_reranker_single_candidate_skips_judge_call() -> None:
         async def structured_output(self, **kwargs: object) -> RerankScoresOutput:
             raise AssertionError("judge should not be called for <= 1 candidate")
 
-    reranker = LLMJudgeReranker(_ExplodingJudge(), org_id=uuid4())
+    reranker = LLMJudgeReranker(_ExplodingJudge(), course_id=uuid4())
     candidates = reciprocal_rank_fusion([make_candidate(0.9)], [])
     result = await reranker.rerank("query", candidates, top_n=5)
     assert result == candidates

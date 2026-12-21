@@ -44,7 +44,6 @@ async def retrieve_node(
 ) -> dict[str, Any]:
 
     chunks = await retriever.get_topic_chunks(
-        org_id=state["org_id"],
         course_id=state["course_id"],
         topic_ids=state["topic_ids"]
     )
@@ -56,7 +55,6 @@ async def retrieve_node(
 
     existing_embeddings = (
         await repository.get_existing_question_embeddings(
-            org_id=state["org_id"],
             course_id=state["course_id"]
         )
     )
@@ -518,7 +516,6 @@ async def save_node(
             )
 
     quiz_id = await repository.save_quiz(
-        org_id=state["org_id"],
         course_id=state["course_id"],
         created_by=state["created_by"],
         difficulty=state["difficulty"],

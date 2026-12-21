@@ -50,7 +50,7 @@ class _StaticTopicRetriever:
     def __init__(self, chunks):
         self._chunks = chunks
 
-    async def get_topic_chunks(self, org_id, course_id, topic_ids):
+    async def get_topic_chunks(self, course_id, topic_ids):
         return self._chunks
 
 
@@ -139,7 +139,6 @@ async def test_bug1_semantic_judge_rejects_and_repairs_wrong_mcq_before_save():
 
     repo = FakeQuizRepository()
     qid = await generate_quiz(
-        org_id=uuid4(),
         course_id=uuid4(),
         created_by=uuid4(),
         topic_ids=[chunk.topic_id],
@@ -223,7 +222,6 @@ async def test_bug3_mixed_quiz_never_auto_inserts_blank_and_repairs_strictly():
     repo = FakeQuizRepository()
     with pytest.raises(ValueError, match="exactly one blank"):
         await generate_quiz(
-            org_id=uuid4(),
             course_id=uuid4(),
             created_by=uuid4(),
             topic_ids=[chunk.topic_id],
@@ -242,7 +240,7 @@ async def test_bug3_mixed_quiz_never_auto_inserts_blank_and_repairs_strictly():
 
 @pytest.mark.asyncio
 async def test_bug4_tutor_recovers_missing_citation_without_false_refusal():
-    org_id, course_id = str(uuid4()), str(uuid4())
+    course_id = str(uuid4())
     chunks = [
         ContextChunk(
             chunk_id="c-lists",
@@ -253,7 +251,7 @@ async def test_bug4_tutor_recovers_missing_citation_without_false_refusal():
     ]
     calls = []
 
-    async def retriever(q, o, c):
+    async def retriever(q, c):
         return chunks
 
     async def llm(messages):
@@ -267,7 +265,6 @@ async def test_bug4_tutor_recovers_missing_citation_without_false_refusal():
         return GroundingVerdict(supported=True, reason="Directly stated.")
 
     res = await run_tutor(
-        org_id=org_id,
         course_id=course_id,
         question="What is the difference between Python lists and tuples?",
         retriever=retriever,
@@ -280,11 +277,10 @@ async def test_bug4_tutor_recovers_missing_citation_without_false_refusal():
     assert res.citations[0].chunk_id == "c-lists"
 
     # Unanswerable question must still refuse with exact NOT_FOUND_MESSAGE.
-    async def empty_retriever(q, o, c):
+    async def empty_retriever(q, c):
         return []
 
     refused = await run_tutor(
-        org_id=org_id,
         course_id=course_id,
         question="Who won the 2022 FIFA World Cup?",
         retriever=empty_retriever,
@@ -353,7 +349,6 @@ async def test_bug5_assignment_recovers_from_truncated_json_with_compact_draft()
             )
 
     assignment, _ = await generate_assignment(
-        org_id=uuid4(),
         course_id=uuid4(),
         created_by=uuid4(),
         topic_ids=[chunk.topic_id],
@@ -412,19 +407,18 @@ async def test_default_generate_quiz_enables_semantic_judge_for_quiz_llm_adapter
     monkeypatch.setattr(QuizLLMAdapter, "generate_structured", fake_generate)
     monkeypatch.setattr(QuizLLMAdapter, "embed", fake_embed)
 
-    org_id = uuid4()
+    course_id = uuid4()
     repo = FakeQuizRepository()
     # Notice: NO semantic_judge flag passed — normal entry point!
     await generate_quiz(
-        org_id=org_id,
-        course_id=uuid4(),
+        course_id=course_id,
         created_by=uuid4(),
         topic_ids=[chunk.topic_id],
         mcq_count=1,
         fill_blank_count=0,
         difficulty="easy",
         retriever=_StaticTopicRetriever([chunk]),
-        llm=QuizLLMAdapter(org_id),
+        llm=QuizLLMAdapter(course_id),
         repository=repo,
     )
     assert len(judge_calls) == 1
@@ -447,7 +441,6 @@ async def test_save_node_refuses_inconsistent_mcq_even_if_validate_bypassed():
     )
     repo = FakeQuizRepository()
     state = {
-        "org_id": uuid4(),
         "course_id": uuid4(),
         "created_by": uuid4(),
         "topic_ids": [chunk.topic_id],
@@ -507,7 +500,6 @@ async def test_english_language_enforcement_rejects_chinese_drift_and_repairs():
 
     repo = FakeQuizRepository()
     qid = await generate_quiz(
-        org_id=uuid4(),
         course_id=uuid4(),
         created_by=uuid4(),
         topic_ids=[chunk.topic_id],

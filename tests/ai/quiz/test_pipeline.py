@@ -18,7 +18,6 @@ from tests.ai.quiz.test_quality import sample_chunk
 def sample_request():
 
     return {
-        "org_id": uuid4(),
         "course_id": uuid4(),
         "created_by": uuid4(),
         "topic_ids": [uuid4()],
@@ -70,7 +69,7 @@ def test_complete_quiz_pipeline():
     class FixedRetriever(FakeRetriever):
 
         async def get_topic_chunks(
-            self, org_id, course_id, topic_ids
+            self, course_id, topic_ids
         ):
             return [chunk]
 
@@ -116,7 +115,7 @@ def test_pipeline_exhausted_repairs():
     class FixedRetriever(FakeRetriever):
 
         async def get_topic_chunks(
-            self, org_id, course_id, topic_ids
+            self, course_id, topic_ids
         ):
             return [chunk]
 
@@ -163,7 +162,7 @@ def test_pipeline_successful_repair():
     class FixedRetriever(FakeRetriever):
 
         async def get_topic_chunks(
-            self, org_id, course_id, topic_ids
+            self, course_id, topic_ids
         ):
             return [chunk]
 

@@ -47,7 +47,7 @@ class _SequenceLLM:
 
 
 async def _ingest_sample(tmp_path, monkeypatch):
-    org_id, course_id, topic_id, tutor_id = uuid4(), uuid4(), uuid4(), uuid4()
+    course_id, topic_id, tutor_id = uuid4(), uuid4(), uuid4()
     doc_id = str(uuid4())
     file_path = tmp_path / "python_functions.txt"
     file_path.write_text(
@@ -58,7 +58,6 @@ async def _ingest_sample(tmp_path, monkeypatch):
     doc_repo.add(
         DocumentForIngestion(
             document_id=doc_id,
-            org_id=str(org_id),
             course_id=str(course_id),
             file_path=str(file_path),
         )
@@ -77,8 +76,8 @@ async def _ingest_sample(tmp_path, monkeypatch):
     )
     topic_repo = InMemoryTopicChunkRepository(doc_repo, chunk_repo, {doc_id: topic_id})
     retriever = TopicRetrieverAdapter(topic_repo)
-    chunks = await retriever.get_topic_chunks(org_id, course_id, [topic_id])
-    return org_id, course_id, topic_id, tutor_id, retriever, chunks[0]
+    chunks = await retriever.get_topic_chunks(course_id, [topic_id])
+    return course_id, topic_id, tutor_id, retriever, chunks[0]
 
 
 def test_select_quiz_schema():
@@ -119,7 +118,7 @@ def test_fill_blank_requires_exactly_one_blank():
 
 @pytest.mark.asyncio
 async def test_fill_blank_only_and_mixed_quiz_generation(tmp_path, monkeypatch):
-    org_id, course_id, topic_id, tutor_id, retriever, chunk = await _ingest_sample(
+    course_id, topic_id, tutor_id, retriever, chunk = await _ingest_sample(
         tmp_path, monkeypatch
     )
 
@@ -145,7 +144,6 @@ async def test_fill_blank_only_and_mixed_quiz_generation(tmp_path, monkeypatch):
     fb_llm = _SequenceLLM([{"questions": [fb_q]}])
     repo = FakeQuizRepository()
     fb_quiz_id = await generate_quiz(
-        org_id=org_id,
         course_id=course_id,
         created_by=tutor_id,
         topic_ids=[topic_id],
@@ -163,7 +161,6 @@ async def test_fill_blank_only_and_mixed_quiz_generation(tmp_path, monkeypatch):
     mixed_llm = _SequenceLLM([{"questions": [mcq_q, fb_q]}])
     mixed_repo = FakeQuizRepository()
     mixed_id = await generate_quiz(
-        org_id=org_id,
         course_id=course_id,
         created_by=tutor_id,
         topic_ids=[topic_id],
@@ -180,7 +177,7 @@ async def test_fill_blank_only_and_mixed_quiz_generation(tmp_path, monkeypatch):
 
 @pytest.mark.asyncio
 async def test_repair_uses_typed_schema_and_never_saves_invalid_output(tmp_path, monkeypatch):
-    org_id, course_id, topic_id, tutor_id, retriever, chunk = await _ingest_sample(
+    course_id, topic_id, tutor_id, retriever, chunk = await _ingest_sample(
         tmp_path, monkeypatch
     )
 
@@ -205,7 +202,6 @@ async def test_repair_uses_typed_schema_and_never_saves_invalid_output(tmp_path,
     llm = _SequenceLLM([{"questions": [bad_fb]}, {"questions": [good_fb]}])
     repo = FakeQuizRepository()
     quiz_id = await generate_quiz(
-        org_id=org_id,
         course_id=course_id,
         created_by=tutor_id,
         topic_ids=[topic_id],
@@ -227,7 +223,6 @@ async def test_repair_uses_typed_schema_and_never_saves_invalid_output(tmp_path,
     failing_repo = FakeQuizRepository()
     with pytest.raises(ValueError, match="maximum repair attempts"):
         await generate_quiz(
-            org_id=org_id,
             course_id=course_id,
             created_by=tutor_id,
             topic_ids=[topic_id],

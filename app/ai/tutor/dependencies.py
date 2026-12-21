@@ -35,7 +35,7 @@ def _load_real_llm() -> Tuple[Any, Any]:
 
 
 def make_llm(
-    org_id: str,
+    course_id: str,
     *,
     caller: str = "tutor",
     temperature: float = 0.0,
@@ -43,8 +43,8 @@ def make_llm(
 ) -> AnswerLLM:
     """Build the function the tutor uses to call the language model.
 
-    org_id and caller are passed on every call so the llm module can log
-    usage per organisation. Temperature 0 keeps answers stable and grounded.
+    course_id and caller are passed on every call so the llm module can log
+    usage per course. Temperature 0 keeps answers stable and grounded.
     """
 
     async def call(messages: List[Dict[str, str]]) -> str:
@@ -54,7 +54,7 @@ def make_llm(
                 [chat_message(role=m["role"], content=m["content"]) for m in messages],
                 temperature=temperature,
                 caller=caller,
-                org_id=org_id,
+                course_id=course_id,
             )
         except Exception as exc:
             raise LLMUnavailableError(
@@ -70,7 +70,7 @@ def make_llm(
 
 
 def make_grounding_checker(
-    org_id: str,
+    course_id: str,
     *,
     caller: str = "tutor_grounding",
     loader: Callable[[], Tuple[Any, Any]] = _load_real_llm,
@@ -111,7 +111,7 @@ def make_grounding_checker(
                 response_model=GroundingVerdict,
                 temperature=0.0,
                 caller=caller,
-                org_id=org_id,
+                course_id=course_id,
             )
         except Exception as exc:
             raise LLMUnavailableError(
@@ -136,7 +136,7 @@ def _load_real_stream_llm() -> Tuple[Any, Any]:
 
 
 def make_stream_llm(
-    org_id: str,
+    course_id: str,
     *,
     caller: str = "tutor_stream",
     temperature: float = 0.0,
@@ -156,7 +156,7 @@ def make_stream_llm(
                 [chat_message(role=m["role"], content=m["content"]) for m in messages],
                 temperature=temperature,
                 caller=caller,
-                org_id=org_id,
+                course_id=course_id,
             ):
                 yield chunk
         except Exception as exc:

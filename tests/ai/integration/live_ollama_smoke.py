@@ -187,7 +187,6 @@ async def main() -> int:
     logging.getLogger("httpcore").setLevel(logging.WARNING)
 
     selected = set(args.cases)
-    org_id = uuid4()
     course_id = uuid4()
     topic_id = uuid4()
     trainer_id = uuid4()
@@ -212,7 +211,6 @@ async def main() -> int:
         doc_repo.add(
             DocumentForIngestion(
                 document_id=doc_id,
-                org_id=str(org_id),
                 course_id=str(course_id),
                 file_path=str(doc_path),
             )
@@ -265,7 +263,6 @@ async def main() -> int:
             hits, elapsed, err = await _run_timed(
                 "2. Retrieval using real embeddings",
                 hybrid.retrieve(
-                    org_id=org_id,
                     course_id=course_id,
                     query="Which keyword defines a function in Python?",
                     mode="hybrid",
@@ -291,7 +288,7 @@ async def main() -> int:
                 async for chunk in chat_stream(
                     [LLMChatMessage(role="user", content="Reply with exactly: pong")],
                     caller="live_smoke_stream",
-                    org_id=str(org_id),
+                    course_id=str(course_id),
                 ):
                     parts.append(chunk)
                 return "".join(parts)
@@ -306,7 +303,7 @@ async def main() -> int:
                 results["3_chat_stream"] = "PASS"
                 _print_result("3. Shared LLM chat_stream", "PASS", elapsed, repr(stream_text))
 
-        quiz_llm = QuizLLMAdapter(org_id)
+        quiz_llm = QuizLLMAdapter(course_id)
 
         async def _run_quiz_case(
             key: str,
@@ -322,7 +319,6 @@ async def main() -> int:
             qid, elapsed, err = await _run_timed(
                 label,
                 generate_quiz(
-                    org_id=org_id,
                     course_id=course_id,
                     created_by=trainer_id,
                     topic_ids=[topic_id],
@@ -375,14 +371,13 @@ async def main() -> int:
             split_mixed=True,
         )
 
-        tutor_llm = make_llm(str(org_id), caller="live_smoke_tutor")
-        grounding = make_grounding_checker(str(org_id), caller="live_smoke_grounding")
+        tutor_llm = make_llm(str(course_id), caller="live_smoke_tutor")
+        grounding = make_grounding_checker(str(course_id), caller="live_smoke_grounding")
 
         if "8_tutor_grounded" in selected:
             r8, elapsed, err = await _run_timed(
                 "8. Grounded tutor question (lists vs tuples)",
                 run_tutor(
-                    org_id=str(org_id),
                     course_id=str(course_id),
                     question="What is the difference between Python lists and tuples?",
                     retriever=tutor_retriever,
@@ -432,7 +427,6 @@ async def main() -> int:
             r9, elapsed, err = await _run_timed(
                 "9. Tutor follow-up question",
                 run_tutor(
-                    org_id=str(org_id),
                     course_id=str(course_id),
                     question="And which keyword sends a value back from it?",
                     history=history,
@@ -474,7 +468,6 @@ async def main() -> int:
             r10, elapsed, err = await _run_timed(
                 "10. Reject unsupported question",
                 run_tutor(
-                    org_id=str(org_id),
                     course_id=str(course_id),
                     question="Who won the 2022 FIFA World Cup?",
                     retriever=tutor_retriever,
@@ -509,7 +502,7 @@ async def main() -> int:
                     ),
                 )
 
-        assign_llm = AssignmentLLMAdapter(org_id)
+        assign_llm = AssignmentLLMAdapter(course_id)
         rubric = [
             RubricCriterion(
                 name="Accuracy",
@@ -523,7 +516,6 @@ async def main() -> int:
             assign_res, elapsed, err = await _run_timed(
                 "11. Assignment generation",
                 generate_assignment(
-                    org_id=org_id,
                     course_id=course_id,
                     created_by=trainer_id,
                     topic_ids=[topic_id],
@@ -553,7 +545,7 @@ async def main() -> int:
             # Allow running case 12 independently even if case 11 was skipped/failed.
             target_assignment = generated_assignment
             if target_assignment is None:
-                chunks = await quiz_retriever.get_topic_chunks(org_id, course_id, [topic_id])
+                chunks = await quiz_retriever.get_topic_chunks(course_id, [topic_id])
                 target_assignment = GeneratedAssignment.model_validate(
                     {
                         "title": "Python Basics Practice",
@@ -579,7 +571,6 @@ async def main() -> int:
             eval_res, elapsed2, err2 = await _run_timed(
                 "12. Assignment evaluation (independent fixture if #11 unavailable)",
                 evaluate_assignment_submission(
-                    org_id=org_id,
                     course_id=course_id,
                     assignment_id=uuid4(),
                     submission_id=uuid4(),

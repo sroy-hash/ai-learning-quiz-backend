@@ -51,7 +51,6 @@ class RetrievalRequest(BaseModel):
 
     model_config = ConfigDict(frozen=True)
 
-    org_id: UUID
     course_id: UUID
     query: str
     mode: SearchMode = "hybrid"
@@ -121,7 +120,7 @@ def _candidates_to_chunks(
 
 
 class RetrievalPipeline:
-    """Six-stage org- and course-scoped hybrid retrieval pipeline."""
+    """Six-stage course-scoped hybrid retrieval pipeline."""
 
     def __init__(
         self,
@@ -149,7 +148,6 @@ class RetrievalPipeline:
         if request.mode == "keyword":
             kw_hits = list(
                 await self._chunk_repo.keyword_search(
-                    org_id=request.org_id,
                     course_id=request.course_id,
                     query=normalized_query,
                     limit=candidate_limit,
@@ -170,12 +168,11 @@ class RetrievalPipeline:
         if request.mode == "dense":
             query_vector = await self._embedding_client.embed_query(
                 normalized_query,
-                org_id=request.org_id,
+                course_id=request.course_id,
                 user_id=request.user_id,
             )
             sem_hits = list(
                 await self._chunk_repo.semantic_search(
-                    org_id=request.org_id,
                     course_id=request.course_id,
                     query_embedding=query_vector,
                     limit=candidate_limit,
@@ -195,18 +192,16 @@ class RetrievalPipeline:
 
         query_vector = await self._embedding_client.embed_query(
             normalized_query,
-            org_id=request.org_id,
+            course_id=request.course_id,
             user_id=request.user_id,
         )
         kw_hits, sem_hits = await asyncio.gather(
             self._chunk_repo.keyword_search(
-                org_id=request.org_id,
                 course_id=request.course_id,
                 query=normalized_query,
                 limit=candidate_limit,
             ),
             self._chunk_repo.semantic_search(
-                org_id=request.org_id,
                 course_id=request.course_id,
                 query_embedding=query_vector,
                 limit=candidate_limit,
@@ -295,7 +290,6 @@ class RetrievalPipeline:
         logger.info(
             "retrieval_pipeline_completed",
             extra={
-                "org_id": str(request.org_id),
                 "course_id": str(request.course_id),
                 "mode": request.mode,
                 "returned_chunks": metrics.returned_chunks,
@@ -317,7 +311,6 @@ async def run_retrieval_pipeline(
     *,
     chunk_repo: ChunkRepositoryProtocol,
     embedding_client: EmbeddingClientProtocol,
-    org_id: UUID,
     course_id: UUID,
     query: str,
     mode: SearchMode = "hybrid",
@@ -339,7 +332,6 @@ async def run_retrieval_pipeline(
         injection_guardrail=injection_guardrail,
     )
     request = RetrievalRequest(
-        org_id=org_id,
         course_id=course_id,
         query=query,
         mode=mode,

@@ -33,7 +33,6 @@ class InMemoryTopicRetriever:
 
     async def get_topic_chunks(
         self,
-        org_id: UUID,
         course_id: UUID,
         topic_ids: list[UUID],
     ) -> list[SourceChunk]:
@@ -41,9 +40,6 @@ class InMemoryTopicRetriever:
         results = []
 
         for document_id, document in self.doc_repo.documents.items():
-
-            if document.org_id != str(org_id):
-                continue
 
             if document.course_id != str(course_id):
                 continue
@@ -93,7 +89,6 @@ class InMemoryTopicChunkRepository:
     async def get_chunks_for_topics(
         self,
         *,
-        org_id: UUID,
         course_id: UUID,
         topic_ids: Sequence[UUID],
     ) -> list[TopicChunkRecord]:
@@ -101,7 +96,7 @@ class InMemoryTopicChunkRepository:
         records: list[TopicChunkRecord] = []
 
         for document_id, document in self.doc_repo.documents.items():
-            if document.org_id != str(org_id) or document.course_id != str(course_id):
+            if document.course_id != str(course_id):
                 continue
             topic_id = self.document_topics.get(document_id)
             if topic_id not in topic_set:
@@ -117,7 +112,6 @@ class InMemoryTopicChunkRepository:
                     TopicChunkRecord(
                         chunk_id=deterministic_chunk_id(document_id, chunk.chunk_index),
                         document_id=doc_uuid,
-                        org_id=UUID(document.org_id),
                         course_id=UUID(document.course_id),
                         topic_id=topic_id,
                         document_name=doc_name,
@@ -133,8 +127,8 @@ class InMemoryTopicChunkRepository:
 class InMemoryChunkRepository:
     """In-memory ``ChunkRepositoryProtocol`` backed by ingestion repos.
 
-    Enforces ``org_id``, ``course_id``, ``DocumentStatus.READY``, and strict
-    embedding dimension matching.
+    Enforces ``course_id``, ``DocumentStatus.READY``, excludes flagged
+    prompt-injection chunks, and enforces strict embedding dimension matching.
     """
 
     def __init__(
@@ -145,9 +139,9 @@ class InMemoryChunkRepository:
         self.doc_repo = doc_repo
         self.chunk_repo = chunk_repo
 
-    def _iter_ready_chunks(self, org_id: UUID, course_id: UUID):
+    def _iter_ready_chunks(self, course_id: UUID):
         for document_id, document in self.doc_repo.documents.items():
-            if document.org_id != str(org_id) or document.course_id != str(course_id):
+            if document.course_id != str(course_id):
                 continue
             if self.doc_repo.statuses.get(document_id) != DocumentStatus.READY:
                 continue
@@ -161,7 +155,6 @@ class InMemoryChunkRepository:
     async def keyword_search(
         self,
         *,
-        org_id: UUID,
         course_id: UUID,
         query: str,
         limit: int = 20,
@@ -171,7 +164,7 @@ class InMemoryChunkRepository:
             return []
 
         hits: list[ChunkCandidate] = []
-        for doc_uuid, doc_name, chunk_id, chunk in self._iter_ready_chunks(org_id, course_id):
+        for doc_uuid, doc_name, chunk_id, chunk in self._iter_ready_chunks(course_id):
             content_lower = chunk.text.casefold()
             matches = sum(1 for term in terms if term in content_lower)
             if matches == 0:
@@ -194,7 +187,6 @@ class InMemoryChunkRepository:
     async def semantic_search(
         self,
         *,
-        org_id: UUID,
         course_id: UUID,
         query_embedding: Sequence[float],
         limit: int = 20,
@@ -203,7 +195,7 @@ class InMemoryChunkRepository:
         expected_dim = validate_embedding_dimensions([query_list])
 
         hits: list[ChunkCandidate] = []
-        for doc_uuid, doc_name, chunk_id, chunk in self._iter_ready_chunks(org_id, course_id):
+        for doc_uuid, doc_name, chunk_id, chunk in self._iter_ready_chunks(course_id):
             validate_embedding_dimensions([chunk.embedding], expected_dim=expected_dim)
             score = cosine_similarity(query_list, chunk.embedding)
             hits.append(

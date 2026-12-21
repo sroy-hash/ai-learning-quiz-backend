@@ -32,7 +32,7 @@ def record_usage(
     completion_tokens: int = 0,
     duration_ms: int,
     caller: str | None = None,
-    org_id: str | None = None,
+    course_id: str | None = None,
     success: bool = True,
     error: str | None = None,
 ) -> UsageRecord:
@@ -44,7 +44,7 @@ def record_usage(
         completion_tokens=completion_tokens,
         duration_ms=duration_ms,
         caller=caller,
-        org_id=org_id,
+        course_id=course_id,
         success=success,
         error=error,
     )

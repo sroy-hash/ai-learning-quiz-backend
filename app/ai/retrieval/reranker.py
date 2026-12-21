@@ -30,7 +30,7 @@ class JudgeModelProtocol(Protocol):
         system_prompt: str,
         user_prompt: str,
         response_model: type[RerankScoresOutput],
-        org_id: UUID,
+        course_id: UUID,
         user_id: UUID | None = None,
     ) -> RerankScoresOutput: ...
 
@@ -42,11 +42,11 @@ class LLMJudgeReranker:
         self,
         judge_client: JudgeModelProtocol,
         *,
-        org_id: UUID,
+        course_id: UUID,
         user_id: UUID | None = None,
     ) -> None:
         self._judge_client = judge_client
-        self._org_id = org_id
+        self._course_id = course_id
         self._user_id = user_id
 
     async def rerank(
@@ -77,7 +77,7 @@ class LLMJudgeReranker:
                 system_prompt=system_prompt,
                 user_prompt=user_prompt,
                 response_model=RerankScoresOutput,
-                org_id=self._org_id,
+                course_id=self._course_id,
                 user_id=self._user_id,
             )
         except Exception:

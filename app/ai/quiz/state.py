@@ -8,7 +8,6 @@ from app.ai.quiz.schemas import GeneratedQuiz
 class QuizState(TypedDict):
 
     # Trainer request
-    org_id: UUID
     course_id: UUID
     created_by: UUID
     topic_ids: list[UUID]

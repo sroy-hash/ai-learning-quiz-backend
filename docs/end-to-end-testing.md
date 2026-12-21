@@ -8,11 +8,17 @@ docker exec -e JWT_SECRET=test-secret-of-at-least-32-characters-long ai-dev pyth
 docker exec -e JWT_SECRET=test-secret-of-at-least-32-characters-long ai-dev python -m pytest tests/ -q -rs
 ```
 
+## Latest Verified Result
+
+- `296 passed, 11 skipped, 0 failed` in 5.98s
+- `python -m compileall -q app`: 0 errors
+- `python -m pip check`: No broken requirements found
+- `git diff --check`: clean
+
 ## Coverage Categories
 
-- **Deterministic AI layer tests (`tests/ai/`, `tests/tutor/`):** Ingestion, retrieval (keyword/semantic/hybrid/RRF/topic adapter), quiz generation & repair & balance, assignment generation & grading guardrails, tutor pipeline & mandatory grounding & SSE event order, guardrails, evaluation dataset & RAGAS runner, and MCP server discovery/invocation.
-- **Deterministic backend integration tests (`tests/test_schema.py`, `tests/test_app.py`, `tests/test_auth_schemas.py`, `tests/test_full_integration_backend.py`):** 25-table v2 metadata parity, zero `org_id` columns, 1536d vector dimensions, normalized junction tables, OpenAPI route surface, single-org JWT + 4-role RBAC, `usage_events.kind` mapping, unified `ai_jobs` dispatcher, and MCP backend adapter importability.
-- **DB-backed tests (auto-skipped when PostgreSQL is unreachable):** 4 tests in `tests/test_schema.py` and 6 API lifecycle tests in `tests/test_{attempts,courses,documents,quizzes}.py` using `tests/b2_helpers.py`.
+- **Single-org & isolation regressions (`tests/test_single_org_and_isolation.py`):** Verifies zero `org_id` / `organization_id` / `organisation_id` parameters across 22 public AI/usage interfaces via `inspect.signature`, verifies cross-course/wrong-topic/unready chunk exclusion, and verifies `MCPPrincipal` role & course isolation.
+- **Deterministic AI layer tests (`tests/ai/`, `tests/tutor/`):** Ingestion, prompt-injection upload scan, hybrid retrieval/RRF/topic adapter, quiz generation/repair/balance/30-question batching, assignment generation & grading guardrails, tutor mandatory grounding/citations/SSE order/memory, evaluation dataset & RAGAS runner, and MCP discovery/invocation.
+- **Deterministic backend integration tests (`tests/test_schema.py`, `tests/test_app.py`, `tests/test_auth_schemas.py`, `tests/test_full_integration_backend.py`):** 25-table v2 metadata parity, zero `org_id` columns, 1536d vector columns, normalized junction tables, OpenAPI route surface, single-org JWT + 4-role RBAC, `usage_events.kind` mapping, unified `ai_jobs` dispatcher, and MCP SQL adapters.
+- **DB-backed tests (auto-skipped; no PostgreSQL container/image available locally):** 4 tests in `tests/test_schema.py` and 6 API lifecycle tests in `tests/test_{attempts,courses,documents,quizzes}.py`.
 - **Opt-in live model test (auto-skipped without `RUN_REAL_LLM_TESTS=1`):** `tests/tutor/test_llm_connection.py:90`.
-
-To execute the skipped DB-backed tests in CI or locally, start PostgreSQL 16 with `pgvector`, set `DATABASE_URL`, run `alembic upgrade head`, and re-run `pytest tests/ -q -rs`.

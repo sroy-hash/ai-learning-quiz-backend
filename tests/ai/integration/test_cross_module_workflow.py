@@ -44,7 +44,7 @@ from tests.ai.quiz.fakes import FakeQuizRepository
 
 @pytest.mark.asyncio
 async def test_single_ingest_feeds_quiz_tutor_and_assignments(tmp_path, monkeypatch):
-    org_id, course_id, topic_id, trainer_id = uuid4(), uuid4(), uuid4(), uuid4()
+    course_id, topic_id, trainer_id = uuid4(), uuid4(), uuid4()
     document_id = str(uuid4())
 
     doc_path = tmp_path / "rag_basics.txt"
@@ -58,7 +58,6 @@ async def test_single_ingest_feeds_quiz_tutor_and_assignments(tmp_path, monkeypa
     doc_repo.add(
         DocumentForIngestion(
             document_id=document_id,
-            org_id=str(org_id),
             course_id=str(course_id),
             file_path=str(doc_path),
         )
@@ -82,7 +81,7 @@ async def test_single_ingest_feeds_quiz_tutor_and_assignments(tmp_path, monkeypa
         doc_repo, chunk_repo, {document_id: topic_id}
     )
     topic_retriever = TopicRetrieverAdapter(topic_repo)
-    topic_chunks = await topic_retriever.get_topic_chunks(org_id, course_id, [topic_id])
+    topic_chunks = await topic_retriever.get_topic_chunks(course_id, [topic_id])
     assert len(topic_chunks) == 1
     shared_chunk_id = topic_chunks[0].chunk_id
 
@@ -153,17 +152,17 @@ async def test_single_ingest_feeds_quiz_tutor_and_assignments(tmp_path, monkeypa
     mixed_repo = FakeQuizRepository()
 
     mcq_id = await generate_quiz(
-        org_id=org_id, course_id=course_id, created_by=trainer_id,
+        course_id=course_id, created_by=trainer_id,
         topic_ids=[topic_id], mcq_count=1, fill_blank_count=0,
         difficulty="easy", retriever=topic_retriever, llm=quiz_llm, repository=mcq_repo,
     )
     fb_id = await generate_quiz(
-        org_id=org_id, course_id=course_id, created_by=trainer_id,
+        course_id=course_id, created_by=trainer_id,
         topic_ids=[topic_id], mcq_count=0, fill_blank_count=1,
         difficulty="easy", retriever=topic_retriever, llm=quiz_llm, repository=fb_repo,
     )
     mixed_id = await generate_quiz(
-        org_id=org_id, course_id=course_id, created_by=trainer_id,
+        course_id=course_id, created_by=trainer_id,
         topic_ids=[topic_id], mcq_count=1, fill_blank_count=1,
         difficulty="medium", retriever=topic_retriever, llm=quiz_llm,
         repository=mixed_repo, split_mixed_batches=True,
@@ -186,7 +185,6 @@ async def test_single_ingest_feeds_quiz_tutor_and_assignments(tmp_path, monkeypa
         return GroundingVerdict(supported=True, reason="Grounded in chunk 1.")
 
     tutor_res = await run_tutor(
-        org_id=str(org_id),
         course_id=str(course_id),
         question="How does RAG combine search methods?",
         retriever=tutor_retriever,
@@ -194,7 +192,6 @@ async def test_single_ingest_feeds_quiz_tutor_and_assignments(tmp_path, monkeypa
         grounding_checker=grounding,
     )
     followup_res = await run_tutor(
-        org_id=str(org_id),
         course_id=str(course_id),
         question="Why does it use that?",
         history=[
@@ -244,13 +241,13 @@ async def test_single_ingest_feeds_quiz_tutor_and_assignments(tmp_path, monkeypa
             )
 
     assignment, _ = await generate_assignment(
-        org_id=org_id, course_id=course_id, created_by=trainer_id,
+        course_id=course_id, created_by=trainer_id,
         topic_ids=[topic_id], task_count=1, difficulty="medium",
         learning_objectives=["Explain RRF in RAG."],
         retriever=topic_retriever, llm=_AssignLLM(), rubric=rubric,
     )
     evaluation, _ = await evaluate_assignment_submission(
-        org_id=org_id, course_id=course_id, assignment_id=uuid4(),
+        course_id=course_id, assignment_id=uuid4(),
         submission_id=uuid4(), assignment=assignment,
         submission_text="RAG combines keyword and semantic search with Reciprocal Rank Fusion.",
         llm=_AssignLLM(),

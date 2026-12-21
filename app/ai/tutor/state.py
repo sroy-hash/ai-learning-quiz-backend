@@ -8,7 +8,6 @@ from app.ai.tutor.schemas import ChatMessage, Citation, ContextChunk, TutorEvent
 
 class TutorState(TypedDict):
     # Request context
-    org_id: str
     course_id: str
     question: str
     conversation_id: NotRequired[Optional[str]]

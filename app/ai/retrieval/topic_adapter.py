@@ -1,8 +1,8 @@
-"""Topic-scoped retrieval adapter contract for quiz generation.
+"""Topic-scoped retrieval adapter contract for quiz and assignment generation.
 
 Unlike the tutor's natural-language ``HybridRetriever.retrieve()`` consumer,
-quiz generation needs chunks scoped by ``(org_id, course_id, topic_ids)`` using
-genuine document-to-topic metadata and ``status = 'ready'`` filtering.
+quiz and assignment generation need chunks scoped by ``(course_id, topic_ids)``
+using genuine document-to-topic metadata and ``status = 'ready'`` filtering.
 Do NOT pass topic UUIDs as natural-language search queries.
 """
 from __future__ import annotations
@@ -23,7 +23,6 @@ class TopicChunkRecord(BaseModel):
 
     chunk_id: UUID
     document_id: UUID
-    org_id: UUID
     course_id: UUID
     topic_id: UUID
     document_name: str
@@ -35,14 +34,13 @@ class TopicChunkRecord(BaseModel):
 class TopicChunkRepositoryProtocol(Protocol):
     """Backend repository contract for topic-scoped chunk lookup.
 
-    Implementations MUST enforce ``org_id``, ``course_id``, ``topic_ids``, and
+    Implementations MUST enforce ``course_id``, ``topic_ids``, and
     ready-document filtering.
     """
 
     async def get_chunks_for_topics(
         self,
         *,
-        org_id: UUID,
         course_id: UUID,
         topic_ids: Sequence[UUID],
     ) -> Sequence[TopicChunkRecord]: ...
@@ -56,7 +54,6 @@ class TopicRetrieverAdapter:
 
     async def get_topic_chunks(
         self,
-        org_id: UUID,
         course_id: UUID,
         topic_ids: list[UUID],
     ) -> list[SourceChunk]:
@@ -65,7 +62,6 @@ class TopicRetrieverAdapter:
 
         topic_set = set(topic_ids)
         records = await self._repository.get_chunks_for_topics(
-            org_id=org_id,
             course_id=course_id,
             topic_ids=topic_ids,
         )
@@ -79,8 +75,7 @@ class TopicRetrieverAdapter:
                 content=r.content,
             )
             for r in records
-            if r.org_id == org_id
-            and r.course_id == course_id
+            if r.course_id == course_id
             and r.topic_id in topic_set
             and r.document_status == "ready"
         ]

@@ -14,7 +14,6 @@ from tests.ai.retrieval.fakes import (
 
 @pytest.mark.asyncio
 async def test_hybrid_retriever_enforces_scope_and_threshold() -> None:
-    org_id = uuid4()
     course_id = uuid4()
     shared_id = uuid4()
     low_dense_id = uuid4()
@@ -34,15 +33,14 @@ async def test_hybrid_retriever_enforces_scope_and_threshold() -> None:
     )
 
     results = await retriever.retrieve(
-        org_id=org_id,
         course_id=course_id,
         query="difference between list and tuple",
     )
 
     assert len(results) == 2
     assert results[0].chunk_id == shared_id
-    assert repo.seen_scopes == [(org_id, course_id), (org_id, course_id)]
-    assert emb.calls == [("difference between list and tuple", org_id)]
+    assert repo.seen_scopes == [course_id, course_id]
+    assert emb.calls == [("difference between list and tuple", course_id)]
 
 
 @pytest.mark.asyncio
@@ -52,7 +50,6 @@ async def test_keyword_mode_skips_embedding_call() -> None:
     retriever = HybridRetriever(chunk_repo=repo, embedding_client=emb)
 
     results = await retriever.retrieve(
-        org_id=uuid4(),
         course_id=uuid4(),
         query="tuples",
         mode="keyword",
@@ -76,7 +73,6 @@ async def test_dense_mode_filters_by_min_dense_score() -> None:
     )
 
     results = await retriever.retrieve(
-        org_id=uuid4(),
         course_id=uuid4(),
         query="tuples",
         mode="dense",
@@ -94,7 +90,6 @@ async def test_empty_query_returns_empty_without_calls() -> None:
     retriever = HybridRetriever(chunk_repo=repo, embedding_client=emb)
 
     results = await retriever.retrieve(
-        org_id=uuid4(),
         course_id=uuid4(),
         query="   ",
     )

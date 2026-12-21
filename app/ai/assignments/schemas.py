@@ -114,7 +114,6 @@ class AssignmentRepository(Protocol):
     async def save_assignment(
         self,
         *,
-        org_id: UUID,
         course_id: UUID,
         created_by: UUID,
         assignment: GeneratedAssignment,
@@ -124,7 +123,6 @@ class AssignmentRepository(Protocol):
     async def save_evaluation_feedback(
         self,
         *,
-        org_id: UUID,
         course_id: UUID,
         assignment_id: UUID,
         submission_id: UUID,

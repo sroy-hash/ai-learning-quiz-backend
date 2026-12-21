@@ -60,20 +60,20 @@ def plug_in(monkeypatch, adapter):
 def test_tutor_reaches_the_real_chat_function(monkeypatch, records):
     adapter = FakeAdapter()
     plug_in(monkeypatch, adapter)
-    answer = asyncio.run(make_llm("org-demo")(MESSAGES))
+    answer = asyncio.run(make_llm("course-demo")(MESSAGES))
     assert answer == "gather runs coroutines [1]"
     assert [m.role for m in adapter.seen[0]["messages"]] == ["system", "user"]
     assert adapter.seen[0]["temperature"] == 0.0
 
 
-def test_usage_is_logged_for_the_right_organisation(monkeypatch, records):
+def test_usage_is_logged_for_the_right_course(monkeypatch, records):
     plug_in(monkeypatch, FakeAdapter())
-    asyncio.run(make_llm("org-demo")(MESSAGES))
+    asyncio.run(make_llm("course-demo")(MESSAGES))
     assert len(records) == 1
     record = records[0]
     assert record.call_type == "chat"
     assert record.caller == "tutor"
-    assert record.org_id == "org-demo"
+    assert record.course_id == "course-demo"
     assert record.prompt_tokens == 11
     assert record.success is True
 
@@ -81,10 +81,10 @@ def test_usage_is_logged_for_the_right_organisation(monkeypatch, records):
 def test_provider_failure_is_clean_and_still_logged(monkeypatch, records):
     plug_in(monkeypatch, FakeAdapter(error=RuntimeError("boom")))
     with pytest.raises(LLMUnavailableError):
-        asyncio.run(make_llm("org-demo")(MESSAGES))
+        asyncio.run(make_llm("course-demo")(MESSAGES))
     assert len(records) == 1
     assert records[0].success is False
-    assert records[0].org_id == "org-demo"
+    assert records[0].course_id == "course-demo"
 
 
 @pytest.mark.skipif(

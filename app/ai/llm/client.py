@@ -103,7 +103,7 @@ async def chat(
 
     caller: str | None = None,
 
-    org_id: str | None = None,
+    course_id: str | None = None,
 
 ) -> ChatResult:
 
@@ -137,7 +137,7 @@ async def chat(
 
             caller=caller,
 
-            org_id=org_id,
+            course_id=course_id,
 
             success=False,
 
@@ -165,7 +165,7 @@ async def chat(
 
         caller=caller,
 
-        org_id=org_id,
+        course_id=course_id,
 
     )
 
@@ -178,7 +178,7 @@ async def chat_stream(
     model: str | None = None,
     temperature: float = 0.0,
     caller: str | None = None,
-    org_id: str | None = None,
+    course_id: str | None = None,
 ) -> AsyncIterator[str]:
     """Stream raw text chunks directly from the configured LLM provider.
 
@@ -203,7 +203,7 @@ async def chat_stream(
             model=model,
             duration_ms=int((time.perf_counter() - start) * 1000),
             caller=caller,
-            org_id=org_id,
+            course_id=course_id,
             success=False,
             error=type(exc).__name__,
         )
@@ -214,7 +214,7 @@ async def chat_stream(
         model=model,
         duration_ms=int((time.perf_counter() - start) * 1000),
         caller=caller,
-        org_id=org_id,
+        course_id=course_id,
     )
 
 
@@ -228,7 +228,7 @@ async def embed(
 
     caller: str | None = None,
 
-    org_id: str | None = None,
+    course_id: str | None = None,
 
 ) -> EmbeddingResult:
 
@@ -252,7 +252,7 @@ async def embed(
 
             caller=caller,
 
-            org_id=org_id,
+            course_id=course_id,
 
             success=False,
 
@@ -274,7 +274,7 @@ async def embed(
 
         caller=caller,
 
-        org_id=org_id,
+        course_id=course_id,
 
     )
 

@@ -31,14 +31,14 @@ class LLMModuleEmbeddingAdapter:
         self,
         text: str,
         *,
-        org_id: UUID,
+        course_id: UUID,
         user_id: UUID | None = None,
     ) -> list[float]:
         result = await self._embed_fn(
             [text],
             model=self._model,
             caller=self._caller,
-            org_id=str(org_id),
+            course_id=str(course_id),
         )
         return list(result.vectors[0])
 
@@ -65,7 +65,7 @@ class LLMModuleJudgeAdapter:
         system_prompt: str,
         user_prompt: str,
         response_model: type[RerankScoresOutput],
-        org_id: UUID,
+        course_id: UUID,
         user_id: UUID | None = None,
     ) -> RerankScoresOutput:
         messages = [
@@ -78,7 +78,7 @@ class LLMModuleJudgeAdapter:
             response_model=response_model,
             temperature=0.0,
             caller=self._caller,
-            org_id=str(org_id),
+            course_id=str(course_id),
         )
         if isinstance(result.parsed, response_model):
             return result.parsed
@@ -117,13 +117,10 @@ class HybridTutorRetrieverAdapter:
     async def __call__(
         self,
         query: str,
-        org_id: str,
         course_id: str,
     ) -> list[ContextChunk]:
-        org_uuid = parse_uuid(org_id, field_name="org_id")
         course_uuid = parse_uuid(course_id, field_name="course_id")
         retrieved = await self._retriever.retrieve(
-            org_id=org_uuid,
             course_id=course_uuid,
             query=query,
             mode=self._mode,

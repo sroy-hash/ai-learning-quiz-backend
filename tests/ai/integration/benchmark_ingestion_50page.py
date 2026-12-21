@@ -80,7 +80,6 @@ async def main() -> None:
         doc_repo.add(
             DocumentForIngestion(
                 document_id=doc_id,
-                org_id=str(uuid4()),
                 course_id=str(uuid4()),
                 file_path=str(pdf_path),
             )

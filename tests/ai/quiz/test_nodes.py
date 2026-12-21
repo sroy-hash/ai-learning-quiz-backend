@@ -30,7 +30,6 @@ from tests.ai.quiz.fakes import (
 def sample_state() -> QuizState:
 
     return {
-        "org_id": uuid4(),
         "course_id": uuid4(),
         "created_by": uuid4(),
         "topic_ids": [uuid4()],
@@ -707,7 +706,7 @@ def test_save_node_success():
 
     assert quiz_id in repository.quizzes
     assert repository.quizzes[quiz_id]["status"] == "draft"
-    assert repository.quizzes[quiz_id]["org_id"] == state["org_id"]
+    assert repository.quizzes[quiz_id]["course_id"] == state["course_id"]
     assert repository.quizzes[quiz_id]["course_id"] == state["course_id"]
 
 
