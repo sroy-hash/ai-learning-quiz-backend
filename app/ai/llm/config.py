@@ -13,6 +13,8 @@ class LLMSettings(BaseSettings):
    # --- Provider selection -------------------------------------------------
    # Matches the AI Team Guide's shared settings table.
    llm_provider: str = "azure_openai"
+   embedding_provider: str | None = None  # defaults to llm_provider if unset
+   judge_provider: str | None = None      # defaults to llm_provider if unset
    # --- Model names (these are *model* names used in prompts/logging; for
    # Azure OpenAI the actual routing uses *deployment* names, below) --------
    chat_model: str = "gpt-4o-mini"
@@ -33,6 +35,14 @@ class LLMSettings(BaseSettings):
    azure_openai_api_version: str = "2024-10-21"
    azure_openai_chat_deployment: str = ""
    azure_openai_embedding_deployment: str = ""
+   # --- OpenAI specifics ----------------------------------------------------
+   openai_api_key: str = ""
+   openai_base_url: str = ""
+   # --- Anthropic specifics -------------------------------------------------
+   anthropic_api_key: str = ""
+   anthropic_base_url: str = "https://api.anthropic.com"
+   anthropic_api_version: str = "2023-06-01"
+   anthropic_max_tokens: int = 2048
    # --- Ollama specifics ------------------------------------------------
    # Ollama runs locally (or on a team server); there's no API key, just
    # the URL of the running Ollama instance.
@@ -43,5 +53,11 @@ class LLMSettings(BaseSettings):
    @property
    def effective_judge_model(self) -> str:
        return self.judge_model or self.chat_model
+   @property
+   def effective_embedding_provider(self) -> str:
+       return self.embedding_provider or self.llm_provider
+   @property
+   def effective_judge_provider(self) -> str:
+       return self.judge_provider or self.llm_provider
 
 settings = LLMSettings()

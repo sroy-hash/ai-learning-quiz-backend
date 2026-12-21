@@ -25,6 +25,7 @@ async def generate_quiz(
     repository: QuizRepository,
     language: str = "en",
     split_mixed_batches: bool = False,
+    generation_batch_size: int | None = None,
     semantic_judge: QuizSemanticJudgeProtocol | None = None,
     enable_semantic_validation: bool = True,
 ) -> UUID:
@@ -79,6 +80,7 @@ async def generate_quiz(
         llm=llm,
         repository=repository,
         split_mixed_batches=split_mixed_batches,
+        generation_batch_size=generation_batch_size,
         semantic_judge=effective_judge,
     )
 

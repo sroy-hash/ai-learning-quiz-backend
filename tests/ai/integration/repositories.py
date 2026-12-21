@@ -154,6 +154,8 @@ class InMemoryChunkRepository:
             doc_uuid = UUID(document_id)
             doc_name = Path(document.file_path).name
             for chunk in self.chunk_repo.chunks_by_document.get(document_id, []):
+                if "prompt_injection_detected" in getattr(chunk, "guardrail_flags", ()):
+                    continue
                 yield doc_uuid, doc_name, deterministic_chunk_id(document_id, chunk.chunk_index), chunk
 
     async def keyword_search(

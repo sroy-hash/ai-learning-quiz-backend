@@ -1,14 +1,53 @@
 from __future__ import annotations
 
+from typing import Protocol
+
+from app.ai.guardrails.text import detect_prompt_injection
 from app.ai.llm import embed
 
 from .chunking import chunk_pages
 from .cleaning import clean_pages
 from .parsing import ParsingError, parse_document
 from .repository import ChunkRepository, DocumentRepository
-from .types import DocumentStatus, EmbeddedChunk, IngestResult
+from .types import Chunk, DocumentStatus, EmbeddedChunk, IngestResult
 
 _EMBED_BATCH_SIZE = 64
+
+
+class UploadInjectionClassifierProtocol(Protocol):
+    """Optional small-model classifier for upload-time prompt-injection checks."""
+
+    async def is_suspicious(self, chunk_text: str, *, org_id: str) -> bool: ...
+
+
+async def _scan_chunks_for_injection(
+    chunks: list[Chunk],
+    *,
+    org_id: str,
+    classifier: UploadInjectionClassifierProtocol | None = None,
+) -> tuple[list[Chunk], int, list[str]]:
+    """Run deterministic rules + optional small-model check on every chunk."""
+    scanned: list[Chunk] = []
+    flagged_count = 0
+    warnings: list[str] = []
+
+    for chunk in chunks:
+        flags = list(chunk.guardrail_flags)
+        suspicious = detect_prompt_injection(chunk.text)
+        if not suspicious and classifier is not None:
+            suspicious = await classifier.is_suspicious(chunk.text, org_id=org_id)
+        if suspicious:
+            if "prompt_injection_detected" not in flags:
+                flags.append("prompt_injection_detected")
+            flagged_count += 1
+        scanned.append(chunk.model_copy(update={"guardrail_flags": flags}))
+
+    if flagged_count:
+        warnings.append(
+            f"Detected potential prompt injection in {flagged_count} chunk(s); "
+            "flagged chunks must be excluded from trusted retrieval context."
+        )
+    return scanned, flagged_count, warnings
 
 
 async def ingest_document(
@@ -18,15 +57,15 @@ async def ingest_document(
     chunk_repo: ChunkRepository,
     chunk_tokens: int,
     chunk_overlap: int,
+    injection_classifier: UploadInjectionClassifierProtocol | None = None,
 ) -> IngestResult:
     """
     The entry point the Worker calls for an ingest job (matches the guide's
     interface table: Ingest(document_id) -> chunk_count | error).
 
-    chunk_tokens / chunk_overlap are passed in explicitly (from
-    app.ai.llm.config.settings, normally) rather than imported directly
-    here, so this function stays easy to unit-test with different values
-    without touching global settings.
+    Runs parsing, cleaning (including PII masking), sentence-aware chunking,
+    upload-time prompt-injection scanning, batched embeddings, and idempotent
+    delete-then-insert storage.
     """
     await doc_repo.set_document_status(document_id, DocumentStatus.PROCESSING)
 
@@ -45,6 +84,12 @@ async def ingest_document(
         if not chunks:
             raise ParsingError("Parsing succeeded but produced no chunks (empty document).")
 
+        chunks, flagged_count, warnings = await _scan_chunks_for_injection(
+            chunks,
+            org_id=document.org_id,
+            classifier=injection_classifier,
+        )
+
         embedded = await _embed_chunks(chunks, caller="ingestion", org_id=document.org_id)
 
         await chunk_repo.delete_chunks_for_document(document_id)
@@ -55,25 +100,42 @@ async def ingest_document(
             document_id=document_id,
             status=DocumentStatus.READY,
             chunk_count=len(embedded),
+            flagged_chunk_count=flagged_count,
+            warnings=warnings,
         )
 
     except ParsingError as exc:
-        # Not retried: the file itself is the problem, not a transient one.
         message = str(exc)
         await doc_repo.set_document_status(
             document_id, DocumentStatus.FAILED, error_message=message
         )
-        return IngestResult(document_id=document_id, status=DocumentStatus.FAILED, error_message=message)
+        return IngestResult(
+            document_id=document_id,
+            status=DocumentStatus.FAILED,
+            error_message=message,
+        )
 
-    except Exception as exc:
-        # Anything else (e.g. embed() exhausted its own retries and still
-        # failed) — fail cleanly rather than leaving the document stuck on
-        # "processing" forever.
+    except ValueError as exc:
         message = f"Ingestion failed: {exc}"
         await doc_repo.set_document_status(
             document_id, DocumentStatus.FAILED, error_message=message
         )
-        return IngestResult(document_id=document_id, status=DocumentStatus.FAILED, error_message=message)
+        return IngestResult(
+            document_id=document_id,
+            status=DocumentStatus.FAILED,
+            error_message=message,
+        )
+
+    except Exception as exc:
+        message = f"Ingestion failed ({type(exc).__name__})."
+        await doc_repo.set_document_status(
+            document_id, DocumentStatus.FAILED, error_message=message
+        )
+        return IngestResult(
+            document_id=document_id,
+            status=DocumentStatus.FAILED,
+            error_message=message,
+        )
 
 
 async def _embed_chunks(chunks, *, caller: str, org_id: str) -> list[EmbeddedChunk]:

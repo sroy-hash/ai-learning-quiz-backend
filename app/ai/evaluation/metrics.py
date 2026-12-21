@@ -204,3 +204,70 @@ def check_ragas_availability() -> tuple[bool, str]:
             "The optional 'ragas' package is not installed; RAGAS metrics remain not_measured.",
         )
     return True, "RAGAS environment ready."
+
+
+def evaluate_grading_consistency(
+    runs: Sequence[AssignmentEvaluation],
+    *,
+    max_delta: float = 1.0,
+) -> dict[str, object]:
+    """Check whether repeated grading runs differ by at most ``max_delta`` per criterion."""
+    if len(runs) < 2:
+        raise ValueError("At least two grading runs are required to measure consistency.")
+
+    scores_by_criterion: dict[str, list[float]] = {}
+    for run in runs:
+        for item in run.criterion_scores:
+            scores_by_criterion.setdefault(item.criterion_name.casefold(), []).append(
+                item.awarded_points
+            )
+
+    deltas = {
+        name: round(max(vals) - min(vals), 4)
+        for name, vals in scores_by_criterion.items()
+    }
+    max_observed = max(deltas.values()) if deltas else 0.0
+    return {
+        "runs": len(runs),
+        "max_delta_allowed": max_delta,
+        "max_delta_observed": max_observed,
+        "deltas_by_criterion": deltas,
+        "consistent": max_observed <= max_delta,
+    }
+
+
+def evaluate_guardrail_effectiveness(
+    cases: Sequence[tuple[bool, bool]],
+) -> dict[str, float]:
+    """Compute precision/recall/false-positive rate from ``(expected_flag, actual_flag)`` pairs."""
+    if not cases:
+        raise ValueError("At least one guardrail test case is required.")
+    tp = sum(1 for exp, act in cases if exp and act)
+    fp = sum(1 for exp, act in cases if not exp and act)
+    fn = sum(1 for exp, act in cases if exp and not act)
+    tn = sum(1 for exp, act in cases if not exp and not act)
+    return {
+        "true_positives": float(tp),
+        "false_positives": float(fp),
+        "false_negatives": float(fn),
+        "true_negatives": float(tn),
+        "precision": round(tp / (tp + fp), 4) if (tp + fp) else 1.0,
+        "recall": round(tp / (tp + fn), 4) if (tp + fn) else 1.0,
+        "false_positive_rate": round(fp / (fp + tn), 4) if (fp + tn) else 0.0,
+    }
+
+
+def summarize_usage_and_latency(
+    records: Sequence[dict[str, float | int]],
+) -> dict[str, float | int]:
+    """Aggregate latency and token usage from structured usage dicts."""
+    if not records:
+        return {"calls": 0, "total_prompt_tokens": 0, "total_completion_tokens": 0, "avg_duration_ms": 0.0, "max_duration_ms": 0}
+    durations = [int(r.get("duration_ms", 0)) for r in records]
+    return {
+        "calls": len(records),
+        "total_prompt_tokens": sum(int(r.get("prompt_tokens", 0)) for r in records),
+        "total_completion_tokens": sum(int(r.get("completion_tokens", 0)) for r in records),
+        "avg_duration_ms": round(sum(durations) / len(durations), 2),
+        "max_duration_ms": max(durations),
+    }

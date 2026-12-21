@@ -32,6 +32,7 @@ class Chunk(BaseModel):
     text: str
     token_count: int
     chunk_index: int  # position within the document, for stable ordering
+    guardrail_flags: list[str] = []
 
 
 class EmbeddedChunk(Chunk):
@@ -44,4 +45,6 @@ class IngestResult(BaseModel):
     document_id: str
     status: DocumentStatus
     chunk_count: int = 0
+    flagged_chunk_count: int = 0
+    warnings: list[str] = []
     error_message: str | None = None

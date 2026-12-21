@@ -54,6 +54,7 @@ def build_quiz_graph(
     repository: QuizRepository,
     *,
     split_mixed_batches: bool = False,
+    generation_batch_size: int | None = None,
     semantic_judge: QuizSemanticJudgeProtocol | None = None,
 ):
 
@@ -69,6 +70,7 @@ def build_quiz_graph(
             state,
             llm,
             split_mixed_batches=split_mixed_batches,
+            generation_batch_size=generation_batch_size,
         )
 
     async def validate(state: QuizState):

@@ -75,6 +75,7 @@ async def generate_node(
     llm: LLMClient,
     *,
     split_mixed_batches: bool = False,
+    generation_batch_size: int | None = None,
 ) -> dict[str, Any]:
 
     mcq_count = state["mcq_count"]
@@ -97,32 +98,50 @@ async def generate_node(
         assert last_err is not None
         raise last_err
 
-    if split_mixed_batches and mcq_count > 0 and fill_blank_count > 0:
-        mcq_prompt = build_quiz_prompt(
-            chunks=state["chunks"],
-            mcq_count=mcq_count,
-            fill_blank_count=0,
-            difficulty=state["difficulty"],
-            language=language,
-        )
-        fb_prompt = build_quiz_prompt(
-            chunks=state["chunks"],
-            mcq_count=0,
-            fill_blank_count=fill_blank_count,
-            difficulty=state["difficulty"],
-            language=language,
-        )
-        mcq_batch = await _call_with_format_retry(
-            mcq_prompt,
-            select_quiz_schema(mcq_count=mcq_count, fill_blank_count=0),
-        )
-        fb_batch = await _call_with_format_retry(
-            fb_prompt,
-            select_quiz_schema(mcq_count=0, fill_blank_count=fill_blank_count),
-        )
+    async def _generate_typed_batches(total_mcq: int, total_fb: int) -> list:
+        questions: list = []
+        if total_mcq > 0:
+            step = generation_batch_size or total_mcq
+            remaining = total_mcq
+            while remaining > 0:
+                size = min(step, remaining)
+                prompt = build_quiz_prompt(
+                    chunks=state["chunks"],
+                    mcq_count=size,
+                    fill_blank_count=0,
+                    difficulty=state["difficulty"],
+                    language=language,
+                )
+                batch = await _call_with_format_retry(
+                    prompt, select_quiz_schema(mcq_count=size, fill_blank_count=0)
+                )
+                questions.extend(batch.questions)
+                remaining -= size
+        if total_fb > 0:
+            step = generation_batch_size or total_fb
+            remaining = total_fb
+            while remaining > 0:
+                size = min(step, remaining)
+                prompt = build_quiz_prompt(
+                    chunks=state["chunks"],
+                    mcq_count=0,
+                    fill_blank_count=size,
+                    difficulty=state["difficulty"],
+                    language=language,
+                )
+                batch = await _call_with_format_retry(
+                    prompt, select_quiz_schema(mcq_count=0, fill_blank_count=size)
+                )
+                questions.extend(batch.questions)
+                remaining -= size
+        return questions
+
+    if (split_mixed_batches and mcq_count > 0 and fill_blank_count > 0) or (
+        generation_batch_size is not None and (mcq_count + fill_blank_count) > generation_batch_size
+    ):
         return {
             "generated_quiz": GeneratedQuiz(
-                questions=list(mcq_batch.questions) + list(fb_batch.questions)
+                questions=await _generate_typed_batches(mcq_count, fill_blank_count)
             )
         }
 

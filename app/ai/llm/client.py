@@ -5,11 +5,10 @@ from collections.abc import AsyncIterator
 
 from pydantic import BaseModel
 
+from .adapters.anthropic_adapter import AnthropicAdapter
 from .adapters.azure_openai import AzureOpenAIAdapter
-
 from .adapters.ollama import OllamaAdapter
-
-from .adapters.stubs import AnthropicAdapter, OpenAIAdapter
+from .adapters.openai_adapter import OpenAIAdapter
 
 from .base import LLMAdapter
 
@@ -32,31 +31,33 @@ _ADAPTERS: dict[str, type[LLMAdapter]] = {
 }
 
 _adapter_instance: LLMAdapter | None = None
+_embedding_adapter_instance: LLMAdapter | None = None
 
 
-def _get_adapter() -> LLMAdapter:
+def _build_adapter(provider: str) -> LLMAdapter:
+    try:
+        adapter_cls = _ADAPTERS[provider]
+    except KeyError:
+        raise ValueError(
+            f"Unknown LLM_PROVIDER={provider!r}. Valid options: {list(_ADAPTERS)}"
+        )
+    return adapter_cls()
 
-    global _adapter_instance
 
-    if _adapter_instance is None:
+def _get_adapter(provider: str | None = None) -> LLMAdapter:
+    global _adapter_instance, _embedding_adapter_instance
 
-        provider = settings.llm_provider
+    if provider is None or provider == settings.llm_provider:
+        if _adapter_instance is None:
+            _adapter_instance = _build_adapter(settings.llm_provider)
+        return _adapter_instance
 
-        try:
+    if provider == settings.effective_embedding_provider:
+        if _embedding_adapter_instance is None:
+            _embedding_adapter_instance = _build_adapter(provider)
+        return _embedding_adapter_instance
 
-            adapter_cls = _ADAPTERS[provider]
-
-        except KeyError:
-
-            raise ValueError(
-
-                f"Unknown LLM_PROVIDER={provider!r}. Valid options: {list(_ADAPTERS)}"
-
-            )
-
-        _adapter_instance = adapter_cls()
-
-    return _adapter_instance
+    return _build_adapter(provider)
 
 
 def _deployment_for(model: str) -> str:
@@ -231,7 +232,7 @@ async def embed(
 
 ) -> EmbeddingResult:
 
-    adapter = _get_adapter()
+    adapter = _get_adapter(settings.effective_embedding_provider)
 
     model = model or settings.embedding_model
 
