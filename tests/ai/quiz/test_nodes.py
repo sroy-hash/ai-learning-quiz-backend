@@ -5,7 +5,7 @@ from uuid import uuid4
 from pydantic import ValidationError
 
 from app.ai.quiz.nodes import generate_node
-from app.ai.quiz.schemas import GeneratedQuiz
+from app.ai.quiz.schemas import GeneratedQuiz, GeneratedMCQQuiz
 
 from tests.ai.quiz.fakes import FakeLLMClient
 from tests.ai.quiz.test_quality import sample_chunk
@@ -189,7 +189,7 @@ def test_generate_node_passes_prompt():
 
     assert str(chunk.chunk_id) in llm.received_prompt
 
-    assert llm.received_schema is GeneratedQuiz
+    assert llm.received_schema is GeneratedMCQQuiz
 
 
 def test_validate_node_valid_question():
