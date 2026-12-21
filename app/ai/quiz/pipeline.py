@@ -7,6 +7,7 @@ from app.ai.quiz.dependencies import (
     LLMClient,
     QuizRepository
 )
+from app.ai.quiz.quality import QuizSemanticJudgeProtocol
 
 
 async def generate_quiz(
@@ -22,6 +23,7 @@ async def generate_quiz(
     llm: LLMClient,
     repository: QuizRepository,
     split_mixed_batches: bool = False,
+    semantic_judge: QuizSemanticJudgeProtocol | None = None,
 ) -> UUID:
 
     # Validate request
@@ -65,6 +67,7 @@ async def generate_quiz(
         llm=llm,
         repository=repository,
         split_mixed_batches=split_mixed_batches,
+        semantic_judge=semantic_judge,
     )
 
     final_state = await graph.ainvoke(initial_state)

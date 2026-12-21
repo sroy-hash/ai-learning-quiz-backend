@@ -16,6 +16,90 @@ from app.ai.quiz.schemas import GeneratedQuiz
 _BLANK_RE = re.compile(r"_{3,}")
 
 
+def _option_in_text(option: str, text: str) -> bool:
+    escaped = re.escape(option)
+    return re.search(rf"(?<!\w){escaped}(?!\w)", text, re.IGNORECASE) is not None
+
+
+def _quoted_option_in_text(option: str, text: str) -> bool:
+    escaped = re.escape(option)
+    return re.search(rf"['\"`]{escaped}['\"`]", text, re.IGNORECASE) is not None
+
+
+def validate_mcq_explanation_consistency(question: MCQQuestion) -> list[str]:
+    """Deterministically detect obvious MCQ ``correct_index`` / explanation mismatches.
+
+    Catches the real failure mode where a model selects option index 2 ('class')
+    while writing an explanation stating the answer is 'import'. This complements
+    (and does not replace) model-based semantic source verification.
+    """
+    explanation = question.explanation.strip()
+    if not explanation:
+        return []
+
+    selected = question.options[question.correct_index].strip()
+    if not selected:
+        return []
+
+    selected_cf = selected.casefold()
+    # If the explanation explicitly names the selected option, assume no obvious mismatch.
+    if _option_in_text(selected, explanation):
+        return []
+
+    quoted_others = [
+        opt.strip()
+        for idx, opt in enumerate(question.options)
+        if idx != question.correct_index
+        and opt.strip()
+        and opt.strip().casefold() != selected_cf
+        and _quoted_option_in_text(opt.strip(), explanation)
+    ]
+    if len(quoted_others) == 1:
+        return [
+            f"Selected answer {selected!r} (correct_index={question.correct_index}) "
+            f"conflicts with explanation, which names {quoted_others[0]!r}."
+        ]
+
+    # Check unquoted exact option phrase matches (e.g. "sends a value back").
+    # Only triggers when the selected option is absent from the explanation and
+    # exactly one other multi-word or explicit-cue option appears verbatim.
+    unquoted_multiword_others = [
+        opt.strip()
+        for idx, opt in enumerate(question.options)
+        if idx != question.correct_index
+        and opt.strip()
+        and opt.strip().casefold() != selected_cf
+        and len(opt.strip().split()) >= 2
+        and _option_in_text(opt.strip(), explanation)
+    ]
+    if len(unquoted_multiword_others) == 1:
+        return [
+            f"Selected answer {selected!r} (correct_index={question.correct_index}) "
+            f"conflicts with explanation, which names {unquoted_multiword_others[0]!r}."
+        ]
+
+    # Fallback: check for explicit "is <option>" phrasing.
+    explicit_others = [
+        opt.strip()
+        for idx, opt in enumerate(question.options)
+        if idx != question.correct_index
+        and opt.strip()
+        and opt.strip().casefold() != selected_cf
+        and re.search(
+            rf"\b(?:answer|keyword|option|correct)\s+(?:is|:)\s*['\"`]?{re.escape(opt.strip())}['\"`]?(?!\w)",
+            explanation,
+            re.IGNORECASE,
+        )
+    ]
+    if len(explicit_others) == 1:
+        return [
+            f"Selected answer {selected!r} (correct_index={question.correct_index}) "
+            f"conflicts with explanation, which names {explicit_others[0]!r}."
+        ]
+
+    return []
+
+
 def validate_question_quality(
     question: MCQQuestion | FillBlankQuestion
 ) -> list[str]:
@@ -38,6 +122,8 @@ def validate_question_quality(
             errors.append(
                 "MCQ options must be distinct."
             )
+        else:
+            errors.extend(validate_mcq_explanation_consistency(question))
 
     elif isinstance(question, FillBlankQuestion):
 

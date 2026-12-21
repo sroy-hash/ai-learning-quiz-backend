@@ -1,6 +1,7 @@
 """LangGraph node implementations for the AI tutor."""
 from __future__ import annotations
 
+import logging
 import re
 from typing import Any, List, Optional, Tuple
 
@@ -30,6 +31,7 @@ from app.ai.tutor.schemas import (
 from app.ai.tutor.state import TutorState
 
 MAX_REGENERATION_ATTEMPTS = 1
+logger = logging.getLogger(__name__)
 _CITATION_REF_RE = re.compile(r"\[(\d+)\]")
 _BLOCKED_MESSAGE = (
     "I cannot fulfill this request. Please ask a question about your course material."
@@ -194,6 +196,12 @@ async def retrieve_node(
 ) -> dict[str, Any]:
     query = state.get("rewritten_query") or state["sanitized_question"]
     chunks = await retriever(query, state["org_id"], state["course_id"])
+    logger.info(
+        "tutor_retrieve query=%r hits=%d chunk_ids=%s",
+        query,
+        len(chunks),
+        [c.chunk_id for c in chunks],
+    )
     if not chunks:
         return {
             "chunks": [],
@@ -242,14 +250,17 @@ async def generate_node(
         if prior_reason:
             feedback_parts.append("Grounding feedback: " + prior_reason)
         if feedback_parts:
+            valid_refs = ", ".join(f"[{i}]" for i in range(1, len(chunks) + 1))
             messages.append(
                 {
                     "role": "user",
                     "content": (
                         "Your previous answer failed verification ("
                         + " | ".join(feedback_parts)
-                        + "). Regenerate using ONLY supported facts from "
-                        "<course_material> with exact valid [n] citations, or "
+                        + "). Rewrite your answer using ONLY facts from "
+                        "<course_material>. End EVERY factual sentence with a "
+                        f"valid source number ({valid_refs}), e.g. \"... [1].\" "
+                        f"Only if the sources truly do not contain the answer, "
                         f"reply with exactly: {NOT_FOUND_MESSAGE}"
                     ),
                 }
@@ -257,6 +268,11 @@ async def generate_node(
             attempts += 1
 
     answer = (await llm(messages)).strip()
+    logger.info(
+        "tutor_generate attempt=%d answer_preview=%r",
+        attempts,
+        answer[:240],
+    )
     return {
         "answer": answer,
         "regeneration_attempts": attempts,
@@ -304,6 +320,11 @@ async def validate_and_ground_node(
             state["sanitized_question"],
             answer,
             chunks,
+        )
+        logger.info(
+            "tutor_grounding_check supported=%s reason=%r",
+            verdict.supported,
+            verdict.reason,
         )
         if not verdict.supported:
             return {

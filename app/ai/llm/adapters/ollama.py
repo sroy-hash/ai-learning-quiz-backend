@@ -103,12 +103,24 @@ class OllamaAdapter(LLMAdapter):
         duration_ms = int((time.perf_counter() - start) * 1000)
 
         text = resp["message"]["content"]
+        done_reason = resp.get("done_reason")
 
         parsed = None
 
         if response_model is not None:
-
-            parsed = response_model.model_validate(json.loads(text))
+            if done_reason == "length":
+                raise ValueError(
+                    f"Ollama structured output truncated at token limit "
+                    f"(done_reason='length', eval_count={resp.get('eval_count', 0)}, "
+                    f"num_predict={settings.ollama_num_predict})."
+                )
+            try:
+                payload = json.loads(text)
+            except json.JSONDecodeError as exc:
+                raise ValueError(
+                    f"Ollama returned invalid JSON for {response_model.__name__}: {exc}"
+                ) from exc
+            parsed = response_model.model_validate(payload)
 
         return ChatResult(
 

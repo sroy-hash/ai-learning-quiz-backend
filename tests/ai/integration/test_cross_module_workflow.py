@@ -216,8 +216,6 @@ async def test_single_ingest_feeds_quiz_tutor_and_assignments(tmp_path, monkeypa
                     {
                         "title": "RAG Search Fusion",
                         "instructions": "Explain how RAG combines retrieval signals.",
-                        "difficulty": "medium",
-                        "learning_objectives": ["Explain RRF in RAG."],
                         "tasks": [
                             {
                                 "title": "Describe RRF",
@@ -227,7 +225,6 @@ async def test_single_ingest_feeds_quiz_tutor_and_assignments(tmp_path, monkeypa
                                 "source_chunk_ids": [str(shared_chunk_id)],
                             }
                         ],
-                        "rubric": [r.model_dump() for r in rubric],
                     }
                 )
             return schema.model_validate(

@@ -5,6 +5,7 @@ from app.ai.assignments.pipeline import (
     generate_assignment,
 )
 from app.ai.assignments.schemas import (
+    AssignmentDraft,
     AssignmentEvaluation,
     AssignmentLLMClient,
     AssignmentRepository,
@@ -12,6 +13,7 @@ from app.ai.assignments.schemas import (
     CriterionEvaluation,
     GeneratedAssignment,
     RubricCriterion,
+    RubricDraft,
 )
 from app.ai.assignments.validation import (
     validate_assignment,
@@ -19,6 +21,7 @@ from app.ai.assignments.validation import (
 )
 
 __all__ = [
+    "AssignmentDraft",
     "AssignmentEvaluation",
     "AssignmentLLMAdapter",
     "AssignmentLLMClient",
@@ -28,6 +31,7 @@ __all__ = [
     "GeneratedAssignment",
     "MAX_REPAIR_ATTEMPTS",
     "RubricCriterion",
+    "RubricDraft",
     "evaluate_assignment_submission",
     "generate_assignment",
     "validate_assignment",

@@ -9,6 +9,7 @@ from app.ai.quiz.dependencies import (
     LLMClient,
     QuizRepository
 )
+from app.ai.quiz.quality import QuizSemanticJudgeProtocol
 
 from app.ai.quiz.nodes import (
     retrieve_node,
@@ -53,6 +54,7 @@ def build_quiz_graph(
     repository: QuizRepository,
     *,
     split_mixed_batches: bool = False,
+    semantic_judge: QuizSemanticJudgeProtocol | None = None,
 ):
 
     # Bind dependencies to individual nodes
@@ -70,7 +72,11 @@ def build_quiz_graph(
         )
 
     async def validate(state: QuizState):
-        return await validate_node(state, llm)
+        return await validate_node(
+            state,
+            llm,
+            semantic_judge=semantic_judge,
+        )
 
     async def repair(state: QuizState):
         return await repair_node(state, llm)

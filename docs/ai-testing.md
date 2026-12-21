@@ -88,8 +88,22 @@ Documented RAGAS targets:
 | 11 | Assignment generation | **FAIL** | 69.7s | `JSONDecodeError` (unterminated string truncated at `OLLAMA_NUM_PREDICT=768`) |
 | 12 | Assignment evaluation | **NOT RUN** | — | Skipped because case 11 failed to produce a valid assignment |
 
-### Honest `qwen2.5:1.5b` Findings
-1. **Off-by-one `correct_index`:** Even when explanation text names the right option, the small model can pick the wrong integer index. Use `LLMModuleQuizJudge` with a stronger model (e.g., `gpt-4o-mini`) in production/staging.
-2. **Self-judging false negatives:** Using `qwen2.5:1.5b` as its own grounding checker caused a valid list/tuple answer to fall back to `NOT_FOUND_MESSAGE`.
-3. **CPU latency & output truncation:** Multi-question generation and assignments require generous timeouts and `OLLAMA_NUM_PREDICT >= 1024` (or a larger/faster model).
+### Live Bug-Fix Verification (`qwen2.5:1.5b` + `nomic-embed-text`, CPU, `OLLAMA_NUM_PREDICT=1024`, `--timeout 150`)
+
+Ran targeted rerun after fixes (`--cases 8_tutor_grounded 11_assignment_generation 12_assignment_evaluation 7_mixed_quiz_split_batches 6_three_fill_blanks 5_three_mcqs`):
+
+| Case | Result | Time | Root Cause / Verified Behavior |
+|---|---|---|---|
+| `5_three_mcqs` | **FAIL (factual +1 index shift)** | 44.6s | Structurally valid JSON, but `qwen2.5:1.5b` shifted `correct_index` by **+1** on Q2 (`return` → idx 2 `"loads a module"`, expected 1 `"sends a value back"`) and Q3 (`class` → idx 3 `"iterates over a sequence"`, expected 2 `"defines a class"`). Deterministic `validate_mcq_explanation_consistency()` was upgraded to catch unquoted multi-word option mismatches (like Q2), and `LLMModuleQuizJudge` is wired into `validate_node` for semantic checks. |
+| `6_three_fill_blanks` | **FAIL (timeout)** | 150.0s | Even with fill-blank-only prompt (zero MCQ rules), `qwen2.5:1.5b` under-generated (`received 1` of `3`) and omitted `_____` (`found 0`), exhausting 150s CPU budget across repair retries (`23–32s` per call). Validation stayed strict (no auto-inserted blanks). |
+| `7_mixed_quiz_split_batches` | **FAIL (timeout)** | 150.0s | MCQ batch succeeded (`34.8s`); fill-blank batch omitted `_____` (`15.1s`); repair call #1 generated `934` completion tokens (`96.6s`) exceeding the remaining budget. |
+| `8_tutor_grounded` | **PASS** | 53.0s | **BUG 4 FIXED.** Root cause was missing `[n]` citations (not the grounding judge). After adding inline citation example and valid source IDs in regeneration feedback, attempt 1 cited `[1] [2]`, passed grounding (`supported=True`), and emitted `["token", "citations", "done"]`. |
+| `11_assignment_generation` | **FAIL (timeout)** | 150.0s | Root cause of original `JSONDecodeError` was token truncation (`done_reason='length', eval_count=1024, num_predict=1024`), now caught cleanly in `OllamaAdapter.chat()`. Even with compact `AssignmentDraft` staged schema, nested JSON generation on CPU with `qwen2.5:1.5b` exceeded 150s. |
+| `12_assignment_evaluation` | **PASS** | 17.1s / 107.4s | **2-for-2 live PASS** (independent fixture): `10.0 / 10.0`, exact rubric match, clear rationale. |
+
+### Honest `qwen2.5:1.5b` Findings & Recommendation
+1. **Consistent off-by-one `correct_index`:** Observed across multiple runs (`import`: `2` vs `3`; `return`: `2` vs `1`; `class`: `3` vs `2`) even with explicit `0=options[0]...` prompt rules. **Recommended alternative:** Azure OpenAI `gpt-4o-mini` (already documented default) or, for local development, a stronger 7B–8B model (e.g., `qwen2.5:7b-instruct` or `llama3.1:8b`) after user approval.
+2. **Cloze placeholder non-compliance:** `qwen2.5:1.5b` frequently omits `_____` even under strict type-specific prompts and repairs (`found 0`). Never weaken validation or auto-insert blanks.
+3. **CPU latency & runaway generation:** Small-model JSON generation on CPU runs `~10 t/s` with occasional `900+` token repair loops. `OLLAMA_NUM_PREDICT` (default `1024`) and explicit `done_reason='length'` detection prevent silent truncation and hung Ollama slots.
 4. **Prior runaway loop discovered:** Without `num_predict`, an earlier cancelled Ollama generation ran past 8,100 tokens blocking slot 0 until container restart.
+5. **Language drift on small model:** On one `4_one_mcq` rerun (`44.8s`), `qwen2.5:1.5b` emitted a valid question in Chinese for English source material (options remained English, `correct_index=0` correct).

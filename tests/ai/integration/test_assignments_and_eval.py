@@ -76,8 +76,6 @@ async def test_assignment_generation_repair_and_rubric_evaluation():
     bad_assignment = {
         "title": "Data Structures",
         "instructions": "Explain lists and tuples.",
-        "difficulty": "easy",
-        "learning_objectives": ["Differentiate lists and tuples."],
         "tasks": [
             {
                 "title": "Compare",
@@ -87,7 +85,6 @@ async def test_assignment_generation_repair_and_rubric_evaluation():
                 "source_chunk_ids": [str(uuid4())],  # unknown chunk -> triggers repair
             }
         ],
-        "rubric": [r.model_dump() for r in rubric],
     }
     good_assignment = {
         **bad_assignment,

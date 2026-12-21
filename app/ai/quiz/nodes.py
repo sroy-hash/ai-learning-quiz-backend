@@ -1,8 +1,14 @@
+import logging
+import time
 from typing import Any
 
 from app.ai.quiz.state import QuizState
 from app.ai.quiz.dependencies import LLMClient
-from app.ai.quiz.prompts import build_quiz_prompt
+from app.ai.quiz.prompts import (
+    build_missing_questions_prompt,
+    build_quiz_prompt,
+    build_repair_prompt,
+)
 from app.ai.quiz.schemas import (
     GeneratedQuiz,
     MCQQuestion,
@@ -16,6 +22,7 @@ from app.ai.quiz.dependencies import (
 )
 
 from app.ai.quiz.quality import (
+    QuizSemanticJudgeProtocol,
     validate_question_quality,
     validate_question_sources,
     validate_question_counts,
@@ -25,10 +32,7 @@ from app.ai.quiz.quality import (
 
 from pydantic import ValidationError
 
-from app.ai.quiz.prompts import (
-    build_missing_questions_prompt,
-    build_repair_prompt,
-)
+logger = logging.getLogger(__name__)
 
 
 async def retrieve_node(
@@ -126,7 +130,9 @@ async def generate_node(
 
 async def validate_node(
     state: QuizState,
-    llm: LLMClient
+    llm: LLMClient,
+    *,
+    semantic_judge: QuizSemanticJudgeProtocol | None = None,
 ) -> dict[str, Any]:
 
     quiz = state["generated_quiz"]
@@ -141,7 +147,7 @@ async def validate_node(
         fill_blank_count=state["fill_blank_count"]
     )
 
-    # Step 2: Validate individual questions
+    # Step 2: Validate individual questions (deterministic + optional semantic judge)
     for index, question in enumerate(quiz.questions):
 
         errors = validate_question_quality(question)
@@ -153,8 +159,36 @@ async def validate_node(
             )
         )
 
+        if not errors and semantic_judge is not None:
+            t0 = time.perf_counter()
+            verdict = await semantic_judge.judge(question, chunks)
+            logger.info(
+                "quiz_semantic_judge index=%d supported=%s correct=%s elapsed=%.2fs reason=%s",
+                index,
+                verdict.supported_by_source,
+                verdict.answer_is_correct,
+                time.perf_counter() - t0,
+                verdict.reason,
+            )
+            if not verdict.supported_by_source:
+                errors.append(
+                    f"Question is not supported by source material: {verdict.reason}"
+                )
+            if not verdict.answer_is_correct:
+                errors.append(
+                    f"Marked answer is incorrect according to source material: {verdict.reason}"
+                )
+
         if errors:
             rejected_questions[index] = errors
+
+    if rejected_questions or count_errors:
+        logger.info(
+            "quiz_validate_issues attempt=%d count_errors=%s rejected=%s",
+            state.get("repair_attempts", 0),
+            count_errors,
+            rejected_questions,
+        )
 
     # Step 3: Generate question embeddings
     texts = [
@@ -232,6 +266,13 @@ async def repair_node(
 
     if state["repair_attempts"] >= MAX_REPAIR_ATTEMPTS:
         raise ValueError("Maximum repair attempts reached.")
+
+    logger.info(
+        "quiz_repair_start attempt=%d rejected=%d count_errors=%s",
+        state["repair_attempts"] + 1,
+        len(state["rejected_questions"]),
+        state["count_errors"],
+    )
 
     quiz = state["generated_quiz"]
     questions = list(quiz.questions)

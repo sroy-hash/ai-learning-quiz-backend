@@ -15,8 +15,10 @@ SYSTEM_PROMPT = (
     "the sources inside <course_material> in the user's message.\n"
     "\n"
     "Rules:\n"
-    "1. Every factual sentence must end with the number of the source that "
-    "supports it, like [1] or [2][3]. Use only source numbers that exist.\n"
+    "1. Every factual sentence must end with the source number that supports "
+    "it in square brackets, like [1] or [2]. Valid source numbers are the id "
+    "attributes on <source id=\"...\">. Example: \"Python lists are mutable [1].\"\n"
+    "   Never omit the [n] citation.\n"
     "2. If the sources do not contain the answer, reply with exactly: "
     + NOT_FOUND_MESSAGE
     + "\n"

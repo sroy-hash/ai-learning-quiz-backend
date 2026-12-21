@@ -49,6 +49,24 @@ class GeneratedAssignment(BaseModel):
     rubric: list[RubricCriterion] = Field(min_length=1)
 
 
+class AssignmentDraft(BaseModel):
+    """Compact LLM-facing assignment draft without echoing the supplied rubric."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    title: str = Field(min_length=1)
+    instructions: str = Field(min_length=1)
+    tasks: list[AssignmentTask] = Field(min_length=1)
+
+
+class RubricDraft(BaseModel):
+    """Compact LLM-facing rubric draft used only when caller omits a rubric."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    rubric: list[RubricCriterion] = Field(min_length=1)
+
+
 class CriterionEvaluation(BaseModel):
     """AI-suggested score and rationale for one rubric criterion."""
 
