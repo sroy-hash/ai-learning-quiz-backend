@@ -23,6 +23,7 @@ class TutorState(TypedDict):
     rewritten_query: NotRequired[str]
     refused: NotRequired[bool]
     blocked_reason: NotRequired[Optional[str]]
+    guardrail_flags: NotRequired[List[str]]
 
     # Retrieval + generation
     chunks: NotRequired[List[ContextChunk]]

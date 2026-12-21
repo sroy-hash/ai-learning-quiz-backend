@@ -3,12 +3,9 @@ from __future__ import annotations
 import re
 from collections import Counter
 
-from .types import RawPage
+from app.ai.guardrails.text import mask_pii
 
-_EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
-_PHONE_RE = re.compile(
-    r"(?:\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}\b"
-)
+from .types import RawPage
 
 
 def clean_pages(pages: list[RawPage]) -> list[RawPage]:
@@ -98,6 +95,4 @@ def _collapse_blank_lines(text: str) -> str:
 
 
 def _mask_personal_data(text: str) -> str:
-    text = _EMAIL_RE.sub("[EMAIL]", text)
-    text = _PHONE_RE.sub("[PHONE]", text)
-    return text
+    return mask_pii(text)

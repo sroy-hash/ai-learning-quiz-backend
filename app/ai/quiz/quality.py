@@ -432,3 +432,33 @@ class LLMModuleQuizJudge:
         if result.parsed is None:
             raise ValueError("Quiz judge returned no structured verdict.")
         return QuestionSemanticVerdict.model_validate(result.parsed)
+
+
+def check_mcq_balance(
+    quiz: GeneratedQuiz,
+    *,
+    max_length_ratio: float = 1.15,
+) -> dict[str, object]:
+    """Report MCQ answer-position distribution and option-length skew flags.
+
+    Advisory check reflecting the AI Team Guide rule (option lengths within
+    ~15% and balanced A–D positions). Does not reject small quizzes outright.
+    """
+    position_counts = {0: 0, 1: 0, 2: 0, 3: 0}
+    length_skew_indices: list[int] = []
+
+    for idx, question in enumerate(quiz.questions):
+        if not isinstance(question, MCQQuestion):
+            continue
+        position_counts[question.correct_index] += 1
+        lengths = [len(opt.strip()) for opt in question.options]
+        min_len = min(lengths)
+        max_len = max(lengths)
+        if min_len > 0 and (max_len / min_len) > max_length_ratio:
+            length_skew_indices.append(idx)
+
+    return {
+        "correct_index_distribution": position_counts,
+        "option_length_skew_indices": length_skew_indices,
+        "max_length_ratio": max_length_ratio,
+    }

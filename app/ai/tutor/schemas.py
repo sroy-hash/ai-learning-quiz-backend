@@ -129,6 +129,7 @@ class TutorResult(BaseModel):
     summary: Optional[str] = None
     refused: bool = False
     blocked_reason: Optional[str] = None
+    guardrail_flags: List[str] = Field(default_factory=list)
     grounding_ok: bool = True
     regeneration_attempts: int = 0
     delivery_mode: Literal["buffered_validated"] = "buffered_validated"

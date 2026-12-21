@@ -71,6 +71,7 @@ async def run_tutor(
         summary=final_state.get("memory_summary"),
         refused=bool(final_state.get("refused", False)),
         blocked_reason=final_state.get("blocked_reason"),
+        guardrail_flags=list(final_state.get("guardrail_flags", [])),
         grounding_ok=bool(final_state.get("grounding_ok", True)),
         regeneration_attempts=int(final_state.get("regeneration_attempts", 0)),
     )

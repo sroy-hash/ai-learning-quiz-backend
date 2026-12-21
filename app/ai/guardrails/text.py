@@ -16,6 +16,7 @@ _EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
 _PHONE_RE = re.compile(
     r"(?<!\w)(?:\+?\d{1,3}[\s.-]?)?(?:\(\d{3}\)|\d{3})[\s.-]?\d{3}[\s.-]?\d{4}(?!\w)"
 )
+_CARD_RE = re.compile(r"(?<!\d)(?:\d{4}[\s-]?){3}\d{1,7}(?!\d)")
 
 PROMPT_INJECTION_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(
@@ -53,8 +54,9 @@ def detect_abusive_input(text: str) -> bool:
 
 
 def mask_pii(text: str) -> str:
-    """Mask obvious email addresses and phone numbers before LLM/retrieval calls."""
+    """Mask obvious emails, phone numbers, and card-like numbers."""
     masked = _EMAIL_RE.sub("[EMAIL]", text)
+    masked = _CARD_RE.sub("[CARD]", masked)
     masked = _PHONE_RE.sub("[PHONE]", masked)
     return masked
 

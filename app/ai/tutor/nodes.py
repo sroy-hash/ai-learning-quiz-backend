@@ -8,6 +8,7 @@ from typing import Any, List, Optional, Tuple
 from app.ai.guardrails.text import (
     detect_abusive_input,
     detect_prompt_injection,
+    mask_pii,
     sanitize_user_input,
 )
 from app.ai.tutor.dependencies import AnswerLLM, GroundingChecker
@@ -64,52 +65,67 @@ def extract_and_validate_citations(
 
 
 async def guardrail_node(state: TutorState) -> dict[str, Any]:
+    flags: List[str] = []
     try:
         cleaned = sanitize_user_input(state["question"])
     except ValueError as exc:
+        flags.append("input_too_long")
         return {
             "sanitized_question": "",
             "refused": True,
             "blocked_reason": str(exc),
+            "guardrail_flags": flags,
             "answer": _BLOCKED_MESSAGE,
             "citations": [],
             "grounding_ok": True,
         }
 
     if not cleaned:
+        flags.append("empty_question")
         return {
             "sanitized_question": "",
             "refused": True,
             "blocked_reason": "empty_question",
+            "guardrail_flags": flags,
             "answer": _EMPTY_QUESTION_MESSAGE,
             "citations": [],
             "grounding_ok": True,
         }
 
     if detect_prompt_injection(cleaned):
+        flags.append("prompt_injection")
         return {
             "sanitized_question": cleaned,
             "refused": True,
             "blocked_reason": "prompt_injection",
+            "guardrail_flags": flags,
             "answer": _BLOCKED_MESSAGE,
             "citations": [],
             "grounding_ok": True,
         }
 
     if detect_abusive_input(cleaned):
+        flags.append("abusive_input")
         return {
             "sanitized_question": cleaned,
             "refused": True,
             "blocked_reason": "abusive_input",
+            "guardrail_flags": flags,
             "answer": _BLOCKED_MESSAGE,
             "citations": [],
             "grounding_ok": True,
         }
 
+    masked = mask_pii(cleaned)
+    if masked != cleaned:
+        flags.append("pii_masked")
+        cleaned = masked
+
     return {
         "sanitized_question": cleaned,
         "refused": False,
         "blocked_reason": None,
+        "guardrail_flags": flags,
     }
 
 
