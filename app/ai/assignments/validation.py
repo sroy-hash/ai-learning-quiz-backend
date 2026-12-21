@@ -9,6 +9,7 @@ from app.ai.assignments.schemas import (
     RubricCriterion,
 )
 from app.ai.quiz.dependencies import SourceChunk
+from app.ai.quiz.quality import validate_language_script
 
 
 def validate_assignment(
@@ -18,6 +19,7 @@ def validate_assignment(
     expected_task_count: int,
     expected_difficulty: str,
     supplied_rubric: list[RubricCriterion] | None = None,
+    language: str = "en",
 ) -> list[str]:
     """Validate task counts, difficulty, source chunk grounding, and rubric shape."""
     errors: list[str] = []
@@ -63,6 +65,15 @@ def validate_assignment(
         actual_map = {c.name.strip().casefold(): c.max_points for c in assignment.rubric}
         if expected_map != actual_map:
             errors.append("Generated assignment rubric does not match supplied rubric.")
+
+    source_text = "\n".join(c.content for c in chunks)
+    all_text = " ".join(
+        [assignment.title, assignment.instructions]
+        + [t.title + " " + t.prompt + " " + " ".join(t.expected_solution_points) for t in assignment.tasks]
+    )
+    errors.extend(
+        validate_language_script(all_text, language=language, source_text=source_text)
+    )
 
     return errors
 

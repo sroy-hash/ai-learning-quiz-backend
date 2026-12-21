@@ -15,6 +15,52 @@ from app.ai.quiz.schemas import GeneratedQuiz
 
 _BLANK_RE = re.compile(r"_{3,}")
 
+# Unexpected non-Latin script ranges used to detect language drift on English requests.
+_NON_LATIN_SCRIPTS: dict[str, re.Pattern[str]] = {
+    "cjk": re.compile(r"[\u4e00-\u9fff]"),
+    "kana": re.compile(r"[\u3040-\u30ff]"),
+    "hangul": re.compile(r"[\uac00-\ud7af]"),
+    "cyrillic": re.compile(r"[\u0400-\u04ff]"),
+    "arabic": re.compile(r"[\u0600-\u06ff]"),
+}
+
+_LANGUAGE_NAMES: dict[str, str] = {
+    "en": "English",
+    "english": "English",
+}
+
+
+def normalize_language(language: str | None) -> str:
+    """Return canonical language display name (defaults to ``'English'``)."""
+    raw = (language or "en").strip()
+    if not raw:
+        return "English"
+    return _LANGUAGE_NAMES.get(raw.casefold(), raw)
+
+
+def validate_language_script(
+    text: str,
+    *,
+    language: str = "en",
+    source_text: str = "",
+) -> list[str]:
+    """Reject unexpected non-Latin script drift when English output is requested.
+
+    Allows characters that genuinely appear in ``source_text`` so courses that
+    teach foreign vocabulary in English do not trigger false positives.
+    """
+    lang_name = normalize_language(language)
+    if lang_name != "English" or not text:
+        return []
+
+    errors: list[str] = []
+    for script_name, pattern in _NON_LATIN_SCRIPTS.items():
+        if pattern.search(text) and not pattern.search(source_text):
+            errors.append(
+                f"Output contains unexpected {script_name.upper()} script for requested language '{lang_name}'."
+            )
+    return errors
+
 
 def _option_in_text(option: str, text: str) -> bool:
     escaped = re.escape(option)

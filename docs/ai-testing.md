@@ -37,6 +37,27 @@ docker exec -e RUN_REAL_LLM_TESTS=1 \
             ai-dev python -m pytest tests/tutor/test_llm_connection.py -q -rs
 ```
 
+### Opt-in provider-independent live smoke suite (Ollama OR Azure OpenAI)
+```bash
+# Local Ollama
+docker exec -e LLM_PROVIDER=ollama \
+            -e OLLAMA_HOST=http://ai-ollama:11434 \
+            -e CHAT_MODEL=qwen2.5:1.5b \
+            -e EMBEDDING_MODEL=nomic-embed-text \
+            -e OLLAMA_NUM_PREDICT=1024 \
+            ai-dev python -u -m tests.ai.integration.live_provider_smoke
+
+# Azure OpenAI (exits 2 [BLOCKED] if required env vars are absent)
+docker exec -e LLM_PROVIDER=azure_openai \
+            -e CHAT_MODEL=gpt-4o-mini \
+            -e EMBEDDING_MODEL=text-embedding-3-small \
+            -e AZURE_OPENAI_ENDPOINT=... \
+            -e AZURE_OPENAI_API_KEY=... \
+            -e AZURE_OPENAI_CHAT_DEPLOYMENT=... \
+            -e AZURE_OPENAI_EMBEDDING_DEPLOYMENT=... \
+            ai-dev python -u -m tests.ai.integration.live_provider_smoke
+```
+
 ### Opt-in live Ollama smoke suite (unbuffered)
 ```bash
 docker exec -e LLM_PROVIDER=ollama \
@@ -67,9 +88,10 @@ Documented RAGAS targets:
 
 ### Deterministic Suite (`ai-dev`, Python 3.12.16)
 - `python -m compileall -q app/ai`: **PASS**
-- `python -m pytest tests/ -q -rs`: **137 passed, 1 skipped** (0 failed, 0 warnings)
+- `python -m pytest tests/ -q -rs`: **158 passed, 1 skipped** (0 failed, 0 warnings)
 - Skipped test explanation:
   - `tests/tutor/test_llm_connection.py:90` — `"Calls the real model. Run manually with RUN_REAL_LLM_TESTS=1."` (intentional opt-in live test).
+- Includes `tests/ai/test_azure_openai_adapter.py` (all 9 updated structured output schemas + truncation/JSON errors + `embed()` + `chat_stream()`) and `tests/ai/quiz/test_bug_regressions.py` (default semantic validation, `save_node` guard, language drift rejection).
 
 ### Live Ollama Smoke Suite (`qwen2.5:1.5b` + `nomic-embed-text`, CPU, `OLLAMA_NUM_PREDICT=768`, `LIVE_CASE_TIMEOUT_SECONDS=120`)
 

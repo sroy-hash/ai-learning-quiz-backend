@@ -7,7 +7,8 @@ from app.ai.quiz.dependencies import (
     LLMClient,
     QuizRepository
 )
-from app.ai.quiz.quality import QuizSemanticJudgeProtocol
+from app.ai.quiz.llm_adapter import QuizLLMAdapter
+from app.ai.quiz.quality import LLMModuleQuizJudge, QuizSemanticJudgeProtocol
 
 
 async def generate_quiz(
@@ -22,8 +23,10 @@ async def generate_quiz(
     retriever: QuizRetriever,
     llm: LLMClient,
     repository: QuizRepository,
+    language: str = "en",
     split_mixed_batches: bool = False,
     semantic_judge: QuizSemanticJudgeProtocol | None = None,
+    enable_semantic_validation: bool = True,
 ) -> UUID:
 
     # Validate request
@@ -51,6 +54,14 @@ async def generate_quiz(
     # even when LangGraph is unavailable locally
     from app.ai.quiz.graph import build_quiz_graph
 
+    effective_judge = semantic_judge
+    if (
+        effective_judge is None
+        and enable_semantic_validation
+        and isinstance(llm, QuizLLMAdapter)
+    ):
+        effective_judge = LLMModuleQuizJudge(org_id)
+
     initial_state: QuizState = {
         "org_id": org_id,
         "course_id": course_id,
@@ -59,6 +70,7 @@ async def generate_quiz(
         "mcq_count": mcq_count,
         "fill_blank_count": fill_blank_count,
         "difficulty": difficulty,
+        "language": language,
         "repair_attempts": 0
     }
 
@@ -67,7 +79,7 @@ async def generate_quiz(
         llm=llm,
         repository=repository,
         split_mixed_batches=split_mixed_batches,
-        semantic_judge=semantic_judge,
+        semantic_judge=effective_judge,
     )
 
     final_state = await graph.ainvoke(initial_state)

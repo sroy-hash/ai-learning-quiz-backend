@@ -15,6 +15,7 @@ class QuizState(TypedDict):
     mcq_count: int
     fill_blank_count: int
     difficulty: str
+    language: NotRequired[str]
 
     # Retrieved learning material
     chunks: NotRequired[list[SourceChunk]]

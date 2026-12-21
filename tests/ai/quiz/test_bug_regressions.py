@@ -364,3 +364,157 @@ async def test_bug5_assignment_recovers_from_truncated_json_with_compact_draft()
     assert seen_schemas == [AssignmentDraft, AssignmentDraft]
     assert assignment.rubric == rubric
     assert assignment.difficulty == "easy"
+
+
+# --- Default semantic validation, save_node guard & language enforcement ------
+
+@pytest.mark.asyncio
+async def test_default_generate_quiz_enables_semantic_judge_for_quiz_llm_adapter(monkeypatch):
+    from app.ai.quiz.llm_adapter import QuizLLMAdapter
+    from app.ai.quiz.quality import LLMModuleQuizJudge
+
+    chunk = _chunk()
+    judge_calls = []
+
+    async def fake_judge(self, question, chunks):
+        judge_calls.append(question.text)
+        return QuestionSemanticVerdict(
+            supported_by_source=True,
+            answer_is_correct=True,
+            reason="Verified.",
+        )
+
+    monkeypatch.setattr(LLMModuleQuizJudge, "judge", fake_judge)
+
+    async def fake_generate(self, prompt, schema):
+        return schema.model_validate(
+            {
+                "questions": [
+                    {
+                        "type": "mcq",
+                        "text": "Which keyword loads a module?",
+                        "options": ["def", "return", "class", "import"],
+                        "correct_index": 3,
+                        "explanation": "The import keyword loads an external module.",
+                        "topic_id": str(chunk.topic_id),
+                        "source_chunk_ids": [str(chunk.chunk_id)],
+                    }
+                ]
+            }
+        )
+
+    async def fake_embed(self, texts):
+        return [[1.0, 0.0, 0.0] for _ in texts]
+
+    monkeypatch.setattr(QuizLLMAdapter, "generate_structured", fake_generate)
+    monkeypatch.setattr(QuizLLMAdapter, "embed", fake_embed)
+
+    org_id = uuid4()
+    repo = FakeQuizRepository()
+    # Notice: NO semantic_judge flag passed — normal entry point!
+    await generate_quiz(
+        org_id=org_id,
+        course_id=uuid4(),
+        created_by=uuid4(),
+        topic_ids=[chunk.topic_id],
+        mcq_count=1,
+        fill_blank_count=0,
+        difficulty="easy",
+        retriever=_StaticTopicRetriever([chunk]),
+        llm=QuizLLMAdapter(org_id),
+        repository=repo,
+    )
+    assert len(judge_calls) == 1
+
+
+@pytest.mark.asyncio
+async def test_save_node_refuses_inconsistent_mcq_even_if_validate_bypassed():
+    from app.ai.quiz.nodes import save_node
+    from app.ai.quiz.schemas import GeneratedQuiz
+
+    chunk = _chunk()
+    bad_mcq = MCQQuestion(
+        type="mcq",
+        text="Which keyword loads an external module?",
+        options=["def", "return", "class", "import"],
+        correct_index=2,  # "class", conflicts with explanation naming 'import'
+        explanation="The keyword is 'import'.",
+        topic_id=chunk.topic_id,
+        source_chunk_ids=[chunk.chunk_id],
+    )
+    repo = FakeQuizRepository()
+    state = {
+        "org_id": uuid4(),
+        "course_id": uuid4(),
+        "created_by": uuid4(),
+        "topic_ids": [chunk.topic_id],
+        "mcq_count": 1,
+        "fill_blank_count": 0,
+        "difficulty": "easy",
+        "generated_quiz": GeneratedQuiz(questions=[bad_mcq]),
+        "embeddings": [[1.0, 0.0, 0.0]],
+        "accepted_indices": [0],
+        "rejected_questions": {},
+        "count_errors": [],
+        "repair_attempts": 0,
+    }
+    with pytest.raises(ValueError, match="failed final validation"):
+        await save_node(state, repo)
+    assert repo.quizzes == {}
+
+
+@pytest.mark.asyncio
+async def test_english_language_enforcement_rejects_chinese_drift_and_repairs():
+    from app.ai.quiz.quality import validate_language_script
+
+    assert validate_language_script("Python的基本语法中，哪个关键字定义函数？", language="en")
+    # Allowed if the exact non-Latin script genuinely appears in the source material.
+    assert validate_language_script("Translate 你好", language="en", source_text="你好 means hello") == []
+
+    chunk = _chunk("The def keyword defines a function in Python.")
+    chinese_q = {
+        "type": "mcq",
+        "text": "Python的基本语法中，以下哪个关键字用于定义一个函数？",
+        "options": ["def", "return", "class", "import"],
+        "correct_index": 0,
+        "explanation": "在Python中，定义一个函数使用的关键字是'def'。",
+        "topic_id": str(chunk.topic_id),
+        "source_chunk_ids": [str(chunk.chunk_id)],
+    }
+    english_q = {
+        "type": "mcq",
+        "text": "Which keyword defines a function in Python?",
+        "options": ["def", "return", "class", "import"],
+        "correct_index": 0,
+        "explanation": "In Python, the 'def' keyword defines a function.",
+        "topic_id": str(chunk.topic_id),
+        "source_chunk_ids": [str(chunk.chunk_id)],
+    }
+
+    class _LangRepairLLM:
+        def __init__(self):
+            self.calls = 0
+
+        async def generate_structured(self, prompt, schema):
+            self.calls += 1
+            return schema.model_validate({"questions": [chinese_q if self.calls == 1 else english_q]})
+
+        async def embed(self, texts):
+            return [[1.0, 0.0, 0.0] for _ in texts]
+
+    repo = FakeQuizRepository()
+    qid = await generate_quiz(
+        org_id=uuid4(),
+        course_id=uuid4(),
+        created_by=uuid4(),
+        topic_ids=[chunk.topic_id],
+        mcq_count=1,
+        fill_blank_count=0,
+        difficulty="easy",
+        language="en",
+        retriever=_StaticTopicRetriever([chunk]),
+        llm=_LangRepairLLM(),
+        repository=repo,
+    )
+    saved = repo.quizzes[qid]["quiz"].questions[0]
+    assert "Which keyword defines" in saved.text

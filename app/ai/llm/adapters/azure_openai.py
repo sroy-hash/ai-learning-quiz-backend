@@ -138,12 +138,23 @@ class AzureOpenAIAdapter(LLMAdapter):
         duration_ms = int((time.perf_counter() - start) * 1000)
 
         choice_text = resp.choices[0].message.content or ""
+        finish_reason = resp.choices[0].finish_reason
 
         parsed = None
 
         if response_model is not None:
-
-            parsed = response_model.model_validate(json.loads(choice_text))
+            if finish_reason == "length":
+                raise ValueError(
+                    f"Azure OpenAI structured output truncated at token limit "
+                    f"(finish_reason='length', model={model!r})."
+                )
+            try:
+                payload = json.loads(choice_text)
+            except json.JSONDecodeError as exc:
+                raise ValueError(
+                    f"Azure OpenAI returned invalid JSON for {response_model.__name__}: {exc}"
+                ) from exc
+            parsed = response_model.model_validate(payload)
 
         return ChatResult(
 

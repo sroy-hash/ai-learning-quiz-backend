@@ -45,7 +45,7 @@ from app.ai.quiz.dependencies import SourceChunk
 from app.ai.quiz.llm_adapter import QuizLLMAdapter
 from app.ai.quiz.pipeline import generate_quiz
 from app.ai.quiz.quality import (
-    LLMModuleQuizJudge,
+    validate_language_script,
     validate_mcq_explanation_consistency,
 )
 from app.ai.quiz.schemas import FillBlankQuestion, MCQQuestion
@@ -135,6 +135,7 @@ def _check_question_facts(q: MCQQuestion | FillBlankQuestion) -> list[str]:
                 issues.append(
                     f"Factual mismatch for '{cue}': accepted={answers_l!r}, expected={expected!r}."
                 )
+    issues.extend(validate_language_script(" ".join([q.text, q.explanation]), language="en"))
     return issues
 
 
@@ -171,9 +172,9 @@ async def main() -> int:
     )
     parser.add_argument("--debug", action="store_true", help="Enable AI debug logging")
     parser.add_argument(
-        "--with-quiz-judge",
+        "--skip-semantic-judge",
         action="store_true",
-        help="Enable LLMModuleQuizJudge during quiz validation",
+        help="Disable default LLMModuleQuizJudge (debug only)",
     )
     args = parser.parse_args()
 
@@ -306,7 +307,6 @@ async def main() -> int:
                 _print_result("3. Shared LLM chat_stream", "PASS", elapsed, repr(stream_text))
 
         quiz_llm = QuizLLMAdapter(org_id)
-        quiz_judge = LLMModuleQuizJudge(org_id) if args.with_quiz_judge else None
 
         async def _run_quiz_case(
             key: str,
@@ -329,11 +329,12 @@ async def main() -> int:
                     mcq_count=mcq,
                     fill_blank_count=fb,
                     difficulty="easy",
+                    language="en",
                     retriever=quiz_retriever,
                     llm=quiz_llm,
                     repository=repo,
                     split_mixed_batches=split_mixed,
-                    semantic_judge=quiz_judge,
+                    enable_semantic_validation=not args.skip_semantic_judge,
                 ),
                 args.timeout,
             )

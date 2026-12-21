@@ -23,6 +23,7 @@ from app.ai.quiz.dependencies import (
 
 from app.ai.quiz.quality import (
     QuizSemanticJudgeProtocol,
+    validate_language_script,
     validate_question_quality,
     validate_question_sources,
     validate_question_counts,
@@ -74,6 +75,7 @@ async def generate_node(
 
     mcq_count = state["mcq_count"]
     fill_blank_count = state["fill_blank_count"]
+    language = state.get("language", "en")
 
     if split_mixed_batches and mcq_count > 0 and fill_blank_count > 0:
         mcq_prompt = build_quiz_prompt(
@@ -81,12 +83,14 @@ async def generate_node(
             mcq_count=mcq_count,
             fill_blank_count=0,
             difficulty=state["difficulty"],
+            language=language,
         )
         fb_prompt = build_quiz_prompt(
             chunks=state["chunks"],
             mcq_count=0,
             fill_blank_count=fill_blank_count,
             difficulty=state["difficulty"],
+            language=language,
         )
         mcq_batch = await llm.generate_structured(
             prompt=mcq_prompt,
@@ -106,7 +110,8 @@ async def generate_node(
         chunks=state["chunks"],
         mcq_count=mcq_count,
         fill_blank_count=fill_blank_count,
-        difficulty=state["difficulty"]
+        difficulty=state["difficulty"],
+        language=language,
     )
 
     schema = select_quiz_schema(
@@ -137,6 +142,8 @@ async def validate_node(
 
     quiz = state["generated_quiz"]
     chunks = state["chunks"]
+    language = state.get("language", "en")
+    source_text = "\n".join(c.content for c in chunks)
 
     rejected_questions = {}
 
@@ -147,7 +154,7 @@ async def validate_node(
         fill_blank_count=state["fill_blank_count"]
     )
 
-    # Step 2: Validate individual questions (deterministic + optional semantic judge)
+    # Step 2: Validate individual questions (deterministic + language + optional semantic judge)
     for index, question in enumerate(quiz.questions):
 
         errors = validate_question_quality(question)
@@ -156,6 +163,19 @@ async def validate_node(
             validate_question_sources(
                 question,
                 chunks
+            )
+        )
+
+        text_parts = [question.text, question.explanation]
+        if isinstance(question, MCQQuestion):
+            text_parts.extend(question.options)
+        else:
+            text_parts.extend(question.accepted_answers)
+        errors.extend(
+            validate_language_script(
+                " ".join(text_parts),
+                language=language,
+                source_text=source_text,
             )
         )
 
@@ -292,7 +312,8 @@ async def repair_node(
             errors=errors,
             chunks=state["chunks"],
             accepted_questions=accepted_questions,
-            difficulty=state["difficulty"]
+            difficulty=state["difficulty"],
+            language=state.get("language", "en"),
         )
 
         replacement_schema = (
@@ -369,7 +390,8 @@ async def repair_node(
             mcq_count=missing_mcqs,
             fill_blank_count=missing_fill_blanks,
             difficulty=state["difficulty"],
-            existing_questions=questions
+            existing_questions=questions,
+            language=state.get("language", "en"),
         )
 
         missing_schema = select_quiz_schema(
@@ -442,6 +464,14 @@ async def save_node(
         raise ValueError(
             "Not all questions have passed validation."
         )
+
+    # Defense-in-depth: never persist a question with structural/answer mismatches.
+    for index, question in enumerate(quiz.questions):
+        final_errors = validate_question_quality(question)
+        if final_errors:
+            raise ValueError(
+                f"Cannot save quiz: question {index} failed final validation: {final_errors}"
+            )
 
     quiz_id = await repository.save_quiz(
         org_id=state["org_id"],
