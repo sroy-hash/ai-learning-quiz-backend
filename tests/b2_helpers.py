@@ -28,32 +28,30 @@ def _run(statements: list[tuple[str, dict]]) -> None:
     asyncio.run(go())
 
 
-_created: list[uuid.UUID] = []
+_created_users: list[uuid.UUID] = []
 
 
 def make_org() -> dict:
-    """A new organisation with a trainer and two learners; returns ids and auth headers."""
-    org = uuid.uuid4()
-    rows = [("INSERT INTO organizations (id, name, slug) VALUES (:i, 'T', :s)", {"i": org, "s": org.hex})]
-    out: dict = {"org": org}
+    """Create a trainer and two learners in the single-org v2 schema; return ids and auth headers."""
+    rows: list[tuple[str, dict]] = []
+    out: dict = {}
+    user_ids: list[uuid.UUID] = []
     for name, role in (("trainer", "trainer"), ("learner", "learner"), ("learner2", "learner")):
         uid = uuid.uuid4()
+        user_ids.append(uid)
         rows.append(
             (
-                "INSERT INTO users (id, email, password_hash, full_name) VALUES (:i, :e, 'x', 'T')",
-                {"i": uid, "e": f"{uid.hex}@example.com"},
+                "INSERT INTO users (id, email, password_hash, full_name, role) VALUES (:i, :e, 'x', 'T', :r)",
+                {"i": uid, "e": f"{uid.hex}@example.com", "r": role},
             )
         )
-        rows.append(
-            ("INSERT INTO memberships (org_id, user_id, role) VALUES (:o, :u, :r)", {"o": org, "u": uid, "r": role})
-        )
         out[f"{name}_id"] = uid
-        out[name] = {"Authorization": f"Bearer {create_access_token(uid, org, role)}"}
+        out[name] = {"Authorization": f"Bearer {create_access_token(uid, role)}"}
     try:
         _run(rows)
     except Exception as exc:  # noqa: BLE001
         pytest.skip(f"No migrated database: {exc.__class__.__name__}")
-    _created.append(org)
+    _created_users.extend(user_ids)
     return out
 
 
@@ -66,8 +64,9 @@ def client(tmp_path, monkeypatch):
     from app.core.database import engine
 
     asyncio.run(engine.dispose(close=False))  # each TestClient has its own event loop
-    while _created:  # leave the database as we found it; courses and content cascade
-        _run([("DELETE FROM organizations WHERE id = :i", {"i": _created.pop()})])
+    while _created_users:
+        uid = _created_users.pop()
+        _run([("DELETE FROM users WHERE id = :i", {"i": uid})])
 
 
 def make_course(client: TestClient, ctx: dict, enroll: bool = True) -> str:
@@ -84,8 +83,8 @@ def make_quiz(course_id: str, ctx: dict) -> str:
     _run(
         [
             (
-                "INSERT INTO quizzes (id, org_id, course_id, title, created_by) VALUES (:i, :o, :c, 'Q', :u)",
-                {"i": quiz, "o": ctx["org"], "c": course_id, "u": ctx["trainer_id"]},
+                "INSERT INTO quizzes (id, course_id, title, created_by) VALUES (:i, :c, 'Q', :u)",
+                {"i": quiz, "c": course_id, "u": ctx["trainer_id"]},
             )
         ]
     )

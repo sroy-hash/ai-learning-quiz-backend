@@ -1,3 +1,4 @@
+"""Single-org v2 PostgreSQL + pgvector chunk search repository (``01_schema.sql``)."""
 from __future__ import annotations
 
 from collections.abc import Sequence
@@ -13,7 +14,7 @@ if TYPE_CHECKING:
 
 
 class ChunkRepository:
-    """Org- and course-scoped PostgreSQL + pgvector chunk search repository."""
+    """Course-scoped PostgreSQL + pgvector chunk search repository aligned with ``01_schema.sql``."""
 
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
@@ -21,7 +22,7 @@ class ChunkRepository:
     async def keyword_search(
         self,
         *,
-        org_id: UUID,
+        org_id: UUID | None = None,  # Accepted for backwards compatibility; ignored in single-org v2 schema
         course_id: UUID,
         query: str,
         limit: int = 20,
@@ -38,9 +39,8 @@ class ChunkRepository:
             FROM document_chunks dc
             JOIN documents d
               ON d.id = dc.document_id
-             AND d.org_id = dc.org_id
-            WHERE dc.org_id = :org_id
-              AND dc.course_id = :course_id
+             AND d.course_id = dc.course_id
+            WHERE dc.course_id = :course_id
               AND d.status = 'ready'
               AND dc.tsv @@ plainto_tsquery('english', :query)
             ORDER BY score DESC
@@ -50,7 +50,6 @@ class ChunkRepository:
         result = await self._session.execute(
             sql,
             {
-                "org_id": org_id,
                 "course_id": course_id,
                 "query": query,
                 "limit": limit,
@@ -71,7 +70,7 @@ class ChunkRepository:
     async def semantic_search(
         self,
         *,
-        org_id: UUID,
+        org_id: UUID | None = None,  # Accepted for backwards compatibility; ignored in single-org v2 schema
         course_id: UUID,
         query_embedding: Sequence[float],
         limit: int = 20,
@@ -89,9 +88,8 @@ class ChunkRepository:
             FROM document_chunks dc
             JOIN documents d
               ON d.id = dc.document_id
-             AND d.org_id = dc.org_id
-            WHERE dc.org_id = :org_id
-              AND dc.course_id = :course_id
+             AND d.course_id = dc.course_id
+            WHERE dc.course_id = :course_id
               AND d.status = 'ready'
             ORDER BY dc.embedding <=> CAST(:embedding AS vector) ASC
             LIMIT :limit
@@ -100,7 +98,6 @@ class ChunkRepository:
         result = await self._session.execute(
             sql,
             {
-                "org_id": org_id,
                 "course_id": course_id,
                 "embedding": vector_literal,
                 "limit": limit,

@@ -1,4 +1,4 @@
-"""Password hashing (Argon2), opaque-token hashing and JWT access tokens."""
+"""Password hashing (Argon2), opaque-token hashing, and JWT access tokens (single-org v2)."""
 
 import hashlib
 import secrets
@@ -35,11 +35,10 @@ def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-def create_access_token(user_id: UUID, org_id: UUID, role: str) -> str:
+def create_access_token(user_id: UUID, role: str) -> str:
     now = datetime.now(UTC)
     payload: dict[str, Any] = {
         "sub": str(user_id),
-        "org_id": str(org_id),
         "role": role,
         "iat": now,
         "exp": now + timedelta(minutes=settings.access_token_minutes),
@@ -50,5 +49,8 @@ def create_access_token(user_id: UUID, org_id: UUID, role: str) -> str:
 def decode_access_token(token: str) -> dict[str, Any]:
     """Raises jwt.PyJWTError when the token is expired or invalid."""
     return jwt.decode(
-        token, settings.jwt_secret, algorithms=[settings.jwt_algorithm], options={"require": ["exp", "sub"]}
+        token,
+        settings.jwt_secret,
+        algorithms=[settings.jwt_algorithm],
+        options={"require": ["exp", "sub", "role"]},
     )

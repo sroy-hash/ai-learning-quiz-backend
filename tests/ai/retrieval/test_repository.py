@@ -35,10 +35,10 @@ async def test_chunk_repository_keyword_and_semantic_search() -> None:
     assert len(kw_hits) == 1
     assert kw_hits[0].chunk_id == chunk_id
     assert kw_hits[0].document_name == "syllabus.pdf"
-    assert "dc.org_id = :org_id" in session.executed[0][0]
     assert "dc.course_id = :course_id" in session.executed[0][0]
+    assert "d.status = 'ready'" in session.executed[0][0]
+    assert "org_id" not in session.executed[0][0]
     assert session.executed[0][1] == {
-        "org_id": org_id,
         "course_id": course_id,
         "query": "binary search",
         "limit": 10,
@@ -52,7 +52,8 @@ async def test_chunk_repository_keyword_and_semantic_search() -> None:
     )
     assert len(sem_hits) == 1
     assert sem_hits[0].score == 0.75
-    assert "dc.org_id = :org_id" in session.executed[1][0]
     assert "dc.course_id = :course_id" in session.executed[1][0]
+    assert "d.status = 'ready'" in session.executed[1][0]
+    assert "org_id" not in session.executed[1][0]
     assert session.executed[1][1]["embedding"] == "[0.50000000,-0.25000000]"
     assert session.executed[1][1]["limit"] == 5

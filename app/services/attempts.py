@@ -1,7 +1,4 @@
-"""Attempts and marking: business rules and ownership checks. Owner: B2.
-
-Calls repositories; never writes SQL. Tenant methods receive org_id from the token.
-"""
+"""Attempts and marking: business rules and ownership checks aligned to ``01_schema.sql`` v2."""
 
 import random
 from datetime import UTC, datetime, timedelta
@@ -35,12 +32,12 @@ def _public(q: Question) -> dict:
 
 
 async def _ordered(session: AsyncSession, attempt: Attempt) -> list[Question]:
-    by_id = {str(q.id): q for q in await quiz_repo.list_questions(session, attempt.org_id, attempt.quiz_id)}
+    by_id = {str(q.id): q for q in await quiz_repo.list_questions(session, attempt.quiz_id)}
     return [by_id[i] for i in attempt.question_order if i in by_id]
 
 
 def _is_late(attempt: Attempt, quiz: Quiz) -> bool:
-    """Past the due date or the time limit. Computed, because the schema has no late column (open issue 11)."""
+    """Past the due date or the time limit."""
     end = attempt.submitted_at
     if end is None:
         return False
@@ -58,23 +55,23 @@ def _summary(attempt: Attempt, quiz: Quiz) -> AttemptSummary:
         status=attempt.status,
         started_at=attempt.started_at,
         submitted_at=attempt.submitted_at,
-        score=attempt.score,
-        max_score=attempt.max_score,
+        score=float(attempt.score) if attempt.score is not None else None,
+        max_score=float(attempt.max_score) if attempt.max_score is not None else None,
         is_late=_is_late(attempt, quiz),
     )
 
 
 async def start(session: AsyncSession, user: CurrentUser, quiz_id: UUID) -> AttemptStart:
-    quiz = await require_quiz(session, user, quiz_id, lock="share")
+    quiz = await require_quiz(session, quiz_id, lock="share")
     await require_course(session, user, quiz.course_id)
     if quiz.status != "published":
         raise NotFound("Quiz not found")
     if quiz.due_at and datetime.now(UTC) > quiz.due_at:
         raise Conflict("The due date for this quiz has passed")
-    questions = await quiz_repo.list_questions(session, user.org_id, quiz_id)
+    questions = await quiz_repo.list_questions(session, quiz_id)
     random.shuffle(questions)
     attempt = Attempt(
-        org_id=user.org_id, quiz_id=quiz_id, user_id=user.user_id, question_order=[str(q.id) for q in questions]
+        quiz_id=quiz_id, user_id=user.user_id, question_order=[str(q.id) for q in questions]
     )
     session.add(attempt)
     try:
@@ -83,7 +80,7 @@ async def start(session: AsyncSession, user: CurrentUser, quiz_id: UUID) -> Atte
         await session.rollback()
         raise Conflict("You have already attempted this quiz") from exc
     await session.refresh(attempt)
-    result = AttemptStart(
+    result_out = AttemptStart(
         id=attempt.id,
         quiz_id=quiz_id,
         started_at=attempt.started_at,
@@ -92,15 +89,15 @@ async def start(session: AsyncSession, user: CurrentUser, quiz_id: UUID) -> Atte
         questions=[AttemptQuestion(**_public(q)) for q in questions],
     )
     await session.commit()
-    return result
+    return result_out
 
 
 async def _require_own_open(session: AsyncSession, user: CurrentUser, attempt_id: UUID) -> Attempt:
     """Row lock: a save or a second submit waits, then sees 'submitted'."""
-    attempt = await repo.get_attempt(session, user.org_id, attempt_id, lock=True)
+    attempt = await repo.get_attempt(session, attempt_id, lock=True)
     if attempt is None or attempt.user_id != user.user_id:
         raise NotFound("Attempt not found")
-    quiz = await require_quiz(session, user, attempt.quiz_id)
+    quiz = await require_quiz(session, attempt.quiz_id)
     await require_course(session, user, quiz.course_id)  # un-enrolled learners lose access
     if attempt.status != "in_progress":
         raise Conflict("This attempt has already been submitted")
@@ -110,7 +107,7 @@ async def _require_own_open(session: AsyncSession, user: CurrentUser, attempt_id
 async def save_answers(session: AsyncSession, user: CurrentUser, attempt_id: UUID, body: AnswerSave) -> None:
     attempt = await _require_own_open(session, user, attempt_id)
     questions = {q.id: q for q in await _ordered(session, attempt)}
-    existing = await repo.answers(session, user.org_id, attempt_id)
+    existing = await repo.answers(session, attempt_id)
     for item in body.answers:
         q = questions.get(item.question_id)
         if q is None:
@@ -121,7 +118,12 @@ async def save_answers(session: AsyncSession, user: CurrentUser, attempt_id: UUI
         if q.id in existing:
             existing[q.id].answer = value
         else:
-            existing[q.id] = AttemptAnswer(org_id=user.org_id, attempt_id=attempt_id, question_id=q.id, answer=value)
+            existing[q.id] = AttemptAnswer(
+                attempt_id=attempt_id,
+                question_id=q.id,
+                quiz_id=attempt.quiz_id,
+                answer=value,
+            )
             session.add(existing[q.id])
     await session.commit()
 
@@ -139,7 +141,7 @@ def is_correct(question: Question, answer: dict) -> bool:
 async def submit(session: AsyncSession, user: CurrentUser, attempt_id: UUID) -> AttemptResult:
     """Marking happens here, on the server, from saved answers. Late work is accepted and flagged."""
     attempt = await _require_own_open(session, user, attempt_id)
-    saved = await repo.answers(session, user.org_id, attempt_id)
+    saved = await repo.answers(session, attempt_id)
     score, maximum = Decimal(0), Decimal(0)
     for q in await _ordered(session, attempt):
         maximum += q.points
@@ -155,11 +157,11 @@ async def submit(session: AsyncSession, user: CurrentUser, attempt_id: UUID) -> 
 
 
 async def result(session: AsyncSession, user: CurrentUser, attempt_id: UUID) -> AttemptResult:
-    attempt = await repo.get_attempt(session, user.org_id, attempt_id)
+    attempt = await repo.get_attempt(session, attempt_id)
     if attempt is None or (user.role == "learner" and attempt.user_id != user.user_id):
         raise NotFound("Attempt not found")
-    quiz = await require_quiz(session, user, attempt.quiz_id)
-    saved = await repo.answers(session, user.org_id, attempt_id)
+    quiz = await require_quiz(session, attempt.quiz_id)
+    saved = await repo.answers(session, attempt_id)
     submitted = attempt.status == "submitted"
     items = []
     for q in await _ordered(session, attempt):
@@ -185,9 +187,9 @@ async def _page(session: AsyncSession, stmt, p: PageParams) -> Page[AttemptSumma
 
 
 async def for_quiz(session: AsyncSession, user: CurrentUser, quiz_id: UUID, p: PageParams) -> Page[AttemptSummary]:
-    await require_quiz(session, user, quiz_id)
-    return await _page(session, repo.summaries_query(user.org_id, quiz_id=quiz_id), p)
+    await require_quiz(session, quiz_id)
+    return await _page(session, repo.summaries_query(quiz_id=quiz_id), p)
 
 
 async def mine(session: AsyncSession, user: CurrentUser, p: PageParams) -> Page[AttemptSummary]:
-    return await _page(session, repo.summaries_query(user.org_id, user_id=user.user_id), p)
+    return await _page(session, repo.summaries_query(user_id=user.user_id), p)

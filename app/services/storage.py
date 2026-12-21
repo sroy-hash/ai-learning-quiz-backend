@@ -1,7 +1,8 @@
 """Upload storage under UPLOAD_DIR: server-side type and size checks (25 MB, PDF/DOCX/TXT/MD),
-generated file names, never the user's file name. Owner: B2.
+SHA-256 content hashing, generated file names, never the user's file name.
 """
 
+import hashlib
 import io
 import uuid
 import zipfile
@@ -37,8 +38,11 @@ def _content_matches(suffix: str, data: bytes) -> bool:
     return b"\x00" not in data
 
 
-async def save(file: UploadFile, org_id: uuid.UUID) -> tuple[str, str, int]:
-    """Validate and store an upload under a generated name. Returns (path, mime_type, size)."""
+async def save(file: UploadFile, course_id: uuid.UUID) -> tuple[str, str, int, str]:
+    """Validate and store an upload under a generated name.
+
+    Returns ``(path, mime_type, size_bytes, content_hash_sha256)``.
+    """
     suffix = Path(file.filename or "").suffix.lower()
     if suffix not in MIME_TYPES:
         raise UnsupportedFileType("Upload must be PDF, DOCX, TXT or MD")
@@ -47,11 +51,12 @@ async def save(file: UploadFile, org_id: uuid.UUID) -> tuple[str, str, int]:
         raise FileTooLarge("Upload is over the size limit")
     if not data or not _content_matches(suffix, data):
         raise UnsupportedFileType("File is empty or its content does not match its extension")
-    folder = Path(settings.upload_dir) / str(org_id)
+    content_hash = hashlib.sha256(data).hexdigest()
+    folder = Path(settings.upload_dir) / str(course_id)
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / f"{uuid.uuid4().hex}{suffix}"
     path.write_bytes(data)
-    return str(path), MIME_TYPES[suffix], len(data)
+    return str(path), MIME_TYPES[suffix], len(data), content_hash
 
 
 def delete(path: str) -> None:

@@ -1,14 +1,108 @@
-"""Evaluation: HTTP layer only (no database access, no business rules).
+"""Evaluation cases and run endpoints (``/api/v1``)."""
 
-Owner: B3
-Responsibility: Evaluation case endpoints, trigger a run, list runs
-Endpoints (Backend Team Guide, API specification):
-  GET /courses/{course_id}/eval-cases (A,T)
-  POST /courses/{course_id}/eval-cases (A,T)
-  POST /courses/{course_id}/evaluations (A)
-  GET /evaluations (A)
-"""
+from uuid import UUID
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends, status
+from pydantic import BaseModel, Field
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.database import get_session
+from app.core.dependencies import CurrentUser, require_role
+from app.repositories import evaluation as repo
+from app.repositories import jobs as job_repo
 
 router = APIRouter(prefix="", tags=["evaluation"])
+
+
+class EvalCaseCreate(BaseModel):
+    question: str = Field(min_length=1)
+    reference_answer: str = Field(min_length=1)
+    reference_context: str | None = None
+
+
+class EvaluationRunRequest(BaseModel):
+    config: dict = Field(default_factory=dict)
+
+
+@router.get("/courses/{course_id}/eval-cases")
+async def list_eval_cases(
+    course_id: UUID,
+    user: CurrentUser = Depends(require_role("trainer")),
+    session: AsyncSession = Depends(get_session),
+) -> list[dict]:
+    rows = await repo.list_eval_cases(session, course_id)
+    return [
+        {
+            "id": str(r.id),
+            "course_id": str(r.course_id),
+            "question": r.question,
+            "reference_answer": r.reference_answer,
+            "reference_context": r.reference_context,
+        }
+        for r in rows
+    ]
+
+
+@router.post("/courses/{course_id}/eval-cases", status_code=status.HTTP_201_CREATED)
+async def create_eval_case(
+    course_id: UUID,
+    body: EvalCaseCreate,
+    user: CurrentUser = Depends(require_role("trainer")),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    row = await repo.create_eval_case(
+        session,
+        course_id=course_id,
+        question=body.question,
+        reference_answer=body.reference_answer,
+        reference_context=body.reference_context,
+        created_by=user.user_id,
+    )
+    await session.commit()
+    return {"id": str(row.id), "course_id": str(row.course_id), "question": row.question}
+
+
+@router.post("/courses/{course_id}/evaluations", status_code=status.HTTP_202_ACCEPTED)
+async def trigger_evaluation_run(
+    course_id: UUID,
+    body: EvaluationRunRequest = EvaluationRunRequest(),
+    user: CurrentUser = Depends(require_role("admin")),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    job = await job_repo.enqueue_job(
+        session,
+        job_type="evaluation",
+        course_id=course_id,
+        created_by=user.user_id,
+        payload={"course_id": str(course_id), "config": body.config},
+    )
+    run = await repo.create_evaluation_run(
+        session,
+        course_id=course_id,
+        job_id=job.id,
+        config=body.config,
+        created_by=user.user_id,
+    )
+    await session.commit()
+    return {"job_id": str(job.id), "evaluation_run_id": str(run.id), "status": run.status}
+
+
+@router.get("/evaluations")
+async def list_evaluation_runs(
+    course_id: UUID | None = None,
+    user: CurrentUser = Depends(require_role("admin")),
+    session: AsyncSession = Depends(get_session),
+) -> list[dict]:
+    rows = await repo.list_evaluation_runs(session, course_id=course_id)
+    return [
+        {
+            "id": str(r.id),
+            "course_id": str(r.course_id) if r.course_id else None,
+            "job_id": str(r.job_id) if r.job_id else None,
+            "status": r.status,
+            "config": r.config,
+            "metrics": r.metrics,
+            "created_at": r.created_at.isoformat() if r.created_at else None,
+        }
+        for r in rows
+    ]

@@ -1,4 +1,111 @@
-"""Assignments and submissions: database queries. Owner: B3.
+"""Assignments, criteria, submissions, and scores repository (``01_schema.sql`` v2)."""
 
-Every query on a tenant table takes org_id as a required argument.
-"""
+from decimal import Decimal
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.assignments import (
+    Assignment,
+    AssignmentCriterion,
+    Submission,
+    SubmissionScore,
+)
+
+
+async def create_assignment(
+    session: AsyncSession,
+    *,
+    course_id: UUID,
+    title: str,
+    instructions: str,
+    tasks: list[dict[str, Any]],
+    criteria: list[dict[str, Any]],
+    model_answer: str | None = None,
+    created_by: UUID | None = None,
+    due_at=None,
+) -> Assignment:
+    assignment = Assignment(
+        course_id=course_id,
+        title=title,
+        instructions=instructions,
+        tasks=tasks,
+        model_answer=model_answer,
+        status="draft",
+        due_at=due_at,
+        created_by=created_by,
+    )
+    session.add(assignment)
+    await session.flush()
+
+    for pos, crit in enumerate(criteria, start=1):
+        session.add(
+            AssignmentCriterion(
+                assignment_id=assignment.id,
+                position=pos,
+                name=crit["name"],
+                description=crit.get("description"),
+                max_marks=Decimal(str(crit["max_marks"])),
+            )
+        )
+    await session.flush()
+    await session.refresh(assignment)
+    return assignment
+
+
+async def get_assignment(session: AsyncSession, assignment_id: UUID) -> Assignment | None:
+    return (await session.execute(select(Assignment).where(Assignment.id == assignment_id))).scalar_one_or_none()
+
+
+async def list_assignments(
+    session: AsyncSession,
+    *,
+    course_id: UUID,
+    published_only: bool = False,
+) -> list[Assignment]:
+    stmt = select(Assignment).where(Assignment.course_id == course_id)
+    if published_only:
+        stmt = stmt.where(Assignment.status == "published")
+    return list((await session.execute(stmt.order_by(Assignment.created_at.desc()))).scalars().all())
+
+
+async def list_criteria(session: AsyncSession, assignment_id: UUID) -> list[AssignmentCriterion]:
+    stmt = (
+        select(AssignmentCriterion)
+        .where(AssignmentCriterion.assignment_id == assignment_id)
+        .order_by(AssignmentCriterion.position.asc())
+    )
+    return list((await session.execute(stmt)).scalars().all())
+
+
+async def get_submission(session: AsyncSession, submission_id: UUID) -> Submission | None:
+    return (await session.execute(select(Submission).where(Submission.id == submission_id))).scalar_one_or_none()
+
+
+async def get_user_submission(
+    session: AsyncSession,
+    *,
+    assignment_id: UUID,
+    user_id: UUID,
+) -> Submission | None:
+    stmt = select(Submission).where(
+        Submission.assignment_id == assignment_id,
+        Submission.user_id == user_id,
+    )
+    return (await session.execute(stmt)).scalar_one_or_none()
+
+
+async def list_submissions(session: AsyncSession, assignment_id: UUID) -> list[Submission]:
+    stmt = (
+        select(Submission)
+        .where(Submission.assignment_id == assignment_id)
+        .order_by(Submission.submitted_at.desc())
+    )
+    return list((await session.execute(stmt)).scalars().all())
+
+
+async def list_submission_scores(session: AsyncSession, submission_id: UUID) -> list[SubmissionScore]:
+    stmt = select(SubmissionScore).where(SubmissionScore.submission_id == submission_id)
+    return list((await session.execute(stmt)).scalars().all())

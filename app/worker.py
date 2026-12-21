@@ -1,124 +1,77 @@
-
-"""
-Background worker for processing AI jobs.
-
-Responsibilities:
-- Claim queued jobs safely.
-- Dispatch jobs to AI integration handlers.
-- Update job status and results.
-- Retry failed jobs up to 3 times.
-- Recover jobs stuck in the running state.
-
-The worker does not implement AI algorithms.
-"""
+"""Single unified background worker for ``ai_jobs`` (single-org v2, ``01_schema.sql``)."""
 
 import asyncio
 import logging
-import signal
+import os
+import socket
 
-from app.services.jobs import (
-    claim_next_job,
-    complete_job,
-    fail_job,
-    recover_stuck_jobs,
-)
+from app.core.database import SessionLocal
+from app.repositories import jobs as job_repo
 from app.services.job_handlers import dispatch_job
 
 logger = logging.getLogger(__name__)
 
 POLL_INTERVAL = 3
-MAX_RETRIES = 3
 RECOVERY_INTERVAL = 60
 
 
-async def process_job(job):
-    """Process one claimed job."""
-
-    job_id = job.id
-
-    logger.info(
-        "Processing job %s of type %s",
-        job_id,
-        job.type,
-    )
-
+async def process_job(job_id, job_type: str, payload: dict, created_by) -> None:
+    """Execute one claimed job WITHOUT holding an open DB transaction during LLM calls."""
     try:
-        # Delegate actual AI work to the integration handler.
         result = await dispatch_job(
-            job_type=job.type,
-            payload=job.payload,
-            org_id=job.org_id,
+            job_type=job_type,
+            payload=payload,
+            created_by=created_by,
         )
-
-        # Mark job as successfully completed.
-        await complete_job(
-            job_id=job_id,
-            result=result,
-        )
-
-        logger.info("Job %s completed successfully", job_id)
-
+        async with SessionLocal() as session:
+            await job_repo.complete_job(session, job_id, result=result)
+            await session.commit()
+        logger.info("job_succeeded id=%s type=%s", job_id, job_type)
     except Exception as exc:
-        logger.exception("Job %s failed", job_id)
-
-        # Retry or permanently fail based on attempt count.
-        await fail_job(
-            job_id=job_id,
-            error=str(exc),
-            max_retries=MAX_RETRIES,
-        )
+        logger.warning("job_failed id=%s type=%s error_type=%s", job_id, job_type, type(exc).__name__)
+        async with SessionLocal() as session:
+            await job_repo.fail_job(session, job_id, error=f"Job failed ({type(exc).__name__}).")
+            await session.commit()
 
 
-async def run_worker():
-    """Main background worker loop."""
-
-    logger.info("AI background worker started")
-
-    last_recovery = 0
+async def run_worker(worker_id: str | None = None) -> None:
+    wid = worker_id or f"{socket.gethostname()}-{os.getpid()}"
+    logger.info("worker_started worker_id=%s", wid)
+    last_recovery = 0.0
 
     while True:
         try:
-            # Periodically recover jobs stuck for over 10 minutes.
-            loop = asyncio.get_running_loop()
-            now = loop.time()
-
+            now = asyncio.get_running_loop().time()
             if now - last_recovery >= RECOVERY_INTERVAL:
-                await recover_stuck_jobs(
-                    timeout_minutes=10,
-                )
+                async with SessionLocal() as session:
+                    recovered = await job_repo.recover_stuck_jobs(session, timeout_minutes=10)
+                    await session.commit()
+                if recovered:
+                    logger.info("recovered_stuck_jobs count=%d", recovered)
                 last_recovery = now
 
-            # Claim the oldest available queued job.
-            job = await claim_next_job()
+            async with SessionLocal() as session:
+                job = await job_repo.claim_next_job(session, worker_id=wid)
+                if job is None:
+                    await session.rollback()
+                    job_tuple = None
+                else:
+                    job_tuple = (job.id, job.type, dict(job.payload), job.created_by)
+                    await session.commit()
 
-            if job is None:
+            if job_tuple is None:
                 await asyncio.sleep(POLL_INTERVAL)
                 continue
 
-            await process_job(job)
-
+            await process_job(*job_tuple)
         except asyncio.CancelledError:
-            logger.info("Worker shutdown requested")
+            logger.info("worker_shutdown worker_id=%s", wid)
             raise
-
         except Exception:
-            logger.exception("Unexpected worker error")
+            logger.exception("worker_loop_error")
             await asyncio.sleep(POLL_INTERVAL)
 
 
-async def main():
-    """Worker entry point."""
-
-    await run_worker()
-
-
 if __name__ == "__main__":
-    logging.basicConfig(
-        level=logging.INFO,
-        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
-    )
-
-    try:
-        asyncio.run(main())
-    except KeyboardInterrupt:
-        logger.info("Worker stopped")
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    asyncio.run(run_worker())

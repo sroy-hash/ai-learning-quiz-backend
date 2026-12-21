@@ -1,18 +1,245 @@
-"""Assignments and submissions: HTTP layer only (no database access, no business rules).
+"""Assignments & rubric grading endpoints (``/api/v1``)."""
 
-Owner: B3
-Responsibility: Assignment CRUD, generation request, submissions, trainer grading
-Endpoints (Backend Team Guide, API specification):
-  POST /courses/{course_id}/assignments/generate (A,T)
-  GET /courses/{course_id}/assignments (A,T,L)
-  GET /assignments/{assignment_id} (A,T,L)
-  PUT /assignments/{assignment_id} (A,T)
-  POST /assignments/{assignment_id}/publish (A,T)
-  POST /assignments/{assignment_id}/submissions (L)
-  GET /assignments/{assignment_id}/submissions (A,T)
-  PATCH /submissions/{submission_id}/grade (A,T)
-"""
+from datetime import UTC, datetime
+from decimal import Decimal
+from uuid import UUID
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends, status
+from pydantic import BaseModel, Field
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.database import get_session
+from app.core.dependencies import CurrentUser, get_current_user, require_role
+from app.core.errors import Conflict, Forbidden, NotFound
+from app.models.assignments import Submission, SubmissionScore
+from app.repositories import assignments as repo
+from app.repositories import jobs as job_repo
 
 router = APIRouter(prefix="", tags=["assignments"])
+
+
+class AssignmentGenerateRequest(BaseModel):
+    topic_ids: list[UUID] = Field(min_length=1)
+    task_count: int = Field(default=1, ge=1, le=10)
+    difficulty: str = Field(default="medium", pattern="^(easy|medium|hard)$")
+    learning_objectives: list[str] = Field(min_length=1)
+
+
+class SubmissionCreate(BaseModel):
+    text_answer: str = Field(min_length=1, max_length=10000)
+
+
+class CriterionGradeInput(BaseModel):
+    criterion_id: UUID
+    final_score: float = Field(ge=0)
+    comment: str | None = None
+
+
+class GradeSubmissionRequest(BaseModel):
+    scores: list[CriterionGradeInput] = Field(min_length=1)
+    feedback: str | None = None
+
+
+@router.post("/courses/{course_id}/assignments/generate", status_code=status.HTTP_202_ACCEPTED)
+async def enqueue_assignment_generation(
+    course_id: UUID,
+    body: AssignmentGenerateRequest,
+    user: CurrentUser = Depends(require_role("trainer")),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    job = await job_repo.enqueue_job(
+        session,
+        job_type="assignment_generation",
+        course_id=course_id,
+        created_by=user.user_id,
+        payload={
+            "course_id": str(course_id),
+            "topic_ids": [str(t) for t in body.topic_ids],
+            "task_count": body.task_count,
+            "difficulty": body.difficulty,
+            "learning_objectives": body.learning_objectives,
+        },
+    )
+    await session.commit()
+    return {"job_id": str(job.id), "status": job.status}
+
+
+@router.get("/courses/{course_id}/assignments")
+async def list_assignments(
+    course_id: UUID,
+    user: CurrentUser = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
+) -> list[dict]:
+    rows = await repo.list_assignments(
+        session,
+        course_id=course_id,
+        published_only=not user.is_staff,
+    )
+    return [
+        {
+            "id": str(a.id),
+            "course_id": str(a.course_id),
+            "title": a.title,
+            "status": a.status,
+            "due_at": a.due_at.isoformat() if a.due_at else None,
+        }
+        for a in rows
+    ]
+
+
+@router.get("/assignments/{assignment_id}")
+async def get_assignment(
+    assignment_id: UUID,
+    user: CurrentUser = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    assignment = await repo.get_assignment(session, assignment_id)
+    if assignment is None:
+        raise NotFound("Assignment not found")
+    if assignment.status != "published" and not user.is_staff:
+        raise Forbidden("Assignment is not published")
+    data: dict = {
+        "id": str(assignment.id),
+        "course_id": str(assignment.course_id),
+        "title": assignment.title,
+        "instructions": assignment.instructions,
+        "tasks": assignment.tasks,
+        "status": assignment.status,
+        "due_at": assignment.due_at.isoformat() if assignment.due_at else None,
+    }
+    # Never expose private marking criteria/model answers to learners.
+    if user.is_staff:
+        criteria = await repo.list_criteria(session, assignment_id)
+        data["model_answer"] = assignment.model_answer
+        data["criteria"] = [
+            {
+                "id": str(c.id),
+                "position": c.position,
+                "name": c.name,
+                "description": c.description,
+                "max_marks": float(c.max_marks),
+            }
+            for c in criteria
+        ]
+    return data
+
+
+@router.post("/assignments/{assignment_id}/publish")
+async def publish_assignment(
+    assignment_id: UUID,
+    user: CurrentUser = Depends(require_role("trainer")),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    assignment = await repo.get_assignment(session, assignment_id)
+    if assignment is None:
+        raise NotFound("Assignment not found")
+    assignment.status = "published"
+    await session.commit()
+    return {"id": str(assignment.id), "status": assignment.status}
+
+
+@router.post("/assignments/{assignment_id}/submissions", status_code=status.HTTP_202_ACCEPTED)
+async def submit_assignment(
+    assignment_id: UUID,
+    body: SubmissionCreate,
+    user: CurrentUser = Depends(require_role("learner")),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    assignment = await repo.get_assignment(session, assignment_id)
+    if assignment is None or assignment.status != "published":
+        raise NotFound("Published assignment not found")
+    existing = await repo.get_user_submission(session, assignment_id=assignment_id, user_id=user.user_id)
+    if existing is not None:
+        raise Conflict("You have already submitted this assignment")
+
+    now = datetime.now(UTC)
+    is_late = bool(assignment.due_at and now > assignment.due_at)
+    sub = Submission(
+        assignment_id=assignment_id,
+        user_id=user.user_id,
+        text_answer=body.text_answer,
+        is_late=is_late,
+        status="submitted",
+    )
+    session.add(sub)
+    await session.flush()
+    job = await job_repo.enqueue_job(
+        session,
+        job_type="grading",
+        course_id=assignment.course_id,
+        created_by=user.user_id,
+        payload={
+            "course_id": str(assignment.course_id),
+            "assignment_id": str(assignment_id),
+            "submission_id": str(sub.id),
+            "submission_text": body.text_answer,
+        },
+    )
+    await session.commit()
+    return {"submission_id": str(sub.id), "job_id": str(job.id), "is_late": is_late}
+
+
+@router.get("/assignments/{assignment_id}/submissions")
+async def list_submissions(
+    assignment_id: UUID,
+    user: CurrentUser = Depends(require_role("trainer")),
+    session: AsyncSession = Depends(get_session),
+) -> list[dict]:
+    rows = await repo.list_submissions(session, assignment_id)
+    return [
+        {
+            "id": str(s.id),
+            "user_id": str(s.user_id),
+            "status": s.status,
+            "is_late": s.is_late,
+            "final_marks": float(s.final_marks) if s.final_marks is not None else None,
+            "ai_grade": s.ai_grade,
+        }
+        for s in rows
+    ]
+
+
+@router.patch("/submissions/{submission_id}/grade")
+async def grade_submission(
+    submission_id: UUID,
+    body: GradeSubmissionRequest,
+    user: CurrentUser = Depends(require_role("trainer")),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    sub = await repo.get_submission(session, submission_id)
+    if sub is None:
+        raise NotFound("Submission not found")
+    criteria = {c.id: c for c in await repo.list_criteria(session, sub.assignment_id)}
+    existing_scores = {sc.criterion_id: sc for sc in await repo.list_submission_scores(session, submission_id)}
+
+    total = Decimal("0")
+    for item in body.scores:
+        crit = criteria.get(item.criterion_id)
+        if crit is None:
+            raise Conflict(f"Criterion {item.criterion_id} does not belong to this assignment")
+        score_val = Decimal(str(item.final_score))
+        if score_val > crit.max_marks:
+            raise Conflict(f"Score {score_val} exceeds max_marks {crit.max_marks} for {crit.name}")
+        total += score_val
+        row = existing_scores.get(item.criterion_id)
+        if row is None:
+            session.add(
+                SubmissionScore(
+                    submission_id=submission_id,
+                    assignment_id=sub.assignment_id,
+                    criterion_id=item.criterion_id,
+                    final_score=score_val,
+                    comment=item.comment,
+                )
+            )
+        else:
+            row.final_score = score_val
+            row.comment = item.comment
+
+    sub.final_marks = total
+    sub.feedback = body.feedback
+    sub.status = "graded"
+    sub.graded_by = user.user_id
+    sub.graded_at = datetime.now(UTC)
+    await session.commit()
+    return {"submission_id": str(sub.id), "status": sub.status, "final_marks": float(total)}
