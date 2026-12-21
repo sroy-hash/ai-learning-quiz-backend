@@ -1,6 +1,8 @@
 from app.ai.retrieval.adapters import (
+    HybridTutorRetrieverAdapter,
     LLMModuleEmbeddingAdapter,
     LLMModuleJudgeAdapter,
+    retrieved_chunk_to_context_chunk,
 )
 from app.ai.retrieval.fusion import reciprocal_rank_fusion
 from app.ai.retrieval.pipeline import (
@@ -30,6 +32,11 @@ from app.ai.retrieval.schemas import (
     SearchMode,
 )
 from app.ai.retrieval.service import HybridRetriever
+from app.ai.retrieval.topic_adapter import (
+    TopicChunkRecord,
+    TopicChunkRepositoryProtocol,
+    TopicRetrieverAdapter,
+)
 
 __all__ = [
     "ChunkCandidate",
@@ -39,6 +46,7 @@ __all__ = [
     "DefaultInjectionGuardrail",
     "EmbeddingClientProtocol",
     "HybridRetriever",
+    "HybridTutorRetrieverAdapter",
     "InjectionGuardrailProtocol",
     "JudgeModelProtocol",
     "LLMJudgeReranker",
@@ -54,6 +62,10 @@ __all__ = [
     "RetrievalStageMetrics",
     "RetrievedChunk",
     "SearchMode",
+    "TopicChunkRecord",
+    "TopicChunkRepositoryProtocol",
+    "TopicRetrieverAdapter",
     "reciprocal_rank_fusion",
+    "retrieved_chunk_to_context_chunk",
     "run_retrieval_pipeline",
 ]

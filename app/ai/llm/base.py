@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import abc
+from collections.abc import AsyncIterator
 
 from pydantic import BaseModel
 
@@ -40,3 +41,20 @@ class LLMAdapter(abc.ABC):
     async def embed(self, texts: list[str], *, model: str) -> EmbeddingResult:
         """Return one embedding vector per input text, in the same order."""
         ...
+
+    async def chat_stream(
+        self,
+        messages: list[ChatMessage],
+        *,
+        model: str,
+        temperature: float = 0.0,
+    ) -> AsyncIterator[str]:
+        """Yield answer text chunks directly from the provider.
+
+        Default raises ``NotImplementedError`` so minimal test doubles only
+        implement ``chat()`` and ``embed()``.
+        """
+        raise NotImplementedError(
+            f"Adapter '{self.name}' does not implement true token streaming."
+        )
+        yield  # pragma: no cover

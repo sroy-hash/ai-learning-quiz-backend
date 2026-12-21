@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import json
-
 import time
+from collections.abc import AsyncIterator
 
 import httpx
 
@@ -41,7 +41,10 @@ class OllamaAdapter(LLMAdapter):
 
     def __init__(self) -> None:
 
-        self._client = AsyncClient(host=settings.ollama_host)
+        self._client = AsyncClient(
+            host=settings.ollama_host,
+            timeout=settings.request_timeout_seconds,
+        )
 
     @retry(
 
@@ -73,13 +76,17 @@ class OllamaAdapter(LLMAdapter):
 
         start = time.perf_counter()
 
+        options: dict = {"temperature": temperature}
+        if settings.ollama_num_predict > 0:
+            options["num_predict"] = settings.ollama_num_predict
+
         kwargs: dict = {
 
             "model": model,
 
             "messages": [m.model_dump() for m in messages],
 
-            "options": {"temperature": temperature},
+            "options": options,
 
         }
 
@@ -152,4 +159,25 @@ class OllamaAdapter(LLMAdapter):
             duration_ms=duration_ms,
 
         )
+
+    async def chat_stream(
+        self,
+        messages: list[ChatMessage],
+        *,
+        model: str,
+        temperature: float = 0.0,
+    ) -> AsyncIterator[str]:
+        options: dict = {"temperature": temperature}
+        if settings.ollama_num_predict > 0:
+            options["num_predict"] = settings.ollama_num_predict
+        stream = await self._client.chat(
+            model=model,
+            messages=[m.model_dump() for m in messages],
+            options=options,
+            stream=True,
+        )
+        async for part in stream:
+            content = (part.get("message") or {}).get("content", "")
+            if content:
+                yield content
  

@@ -81,6 +81,10 @@ async def _embed_chunks(chunks, *, caller: str, org_id: str) -> list[EmbeddedChu
     for batch_start in range(0, len(chunks), _EMBED_BATCH_SIZE):
         batch = chunks[batch_start : batch_start + _EMBED_BATCH_SIZE]
         result = await embed([c.text for c in batch], caller=caller, org_id=org_id)
+        if len(result.vectors) != len(batch):
+            raise ValueError(
+                f"Embedding count mismatch: expected {len(batch)}, got {len(result.vectors)}."
+            )
         for chunk, vector in zip(batch, result.vectors):
             embedded.append(EmbeddedChunk(**chunk.model_dump(), embedding=vector))
     return embedded

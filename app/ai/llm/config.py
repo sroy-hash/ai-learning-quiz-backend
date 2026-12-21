@@ -37,6 +37,9 @@ class LLMSettings(BaseSettings):
    # Ollama runs locally (or on a team server); there's no API key, just
    # the URL of the running Ollama instance.
    ollama_host: str = "http://localhost:11434"
+   ollama_num_predict: int = 1024
+   # --- Request timeouts ------------------------------------------------
+   request_timeout_seconds: float = 120.0
    @property
    def effective_judge_model(self) -> str:
        return self.judge_model or self.chat_model

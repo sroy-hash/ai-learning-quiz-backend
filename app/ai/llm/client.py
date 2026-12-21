@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import time
+from collections.abc import AsyncIterator
+
 from pydantic import BaseModel
 
 from .adapters.azure_openai import AzureOpenAIAdapter
@@ -166,6 +169,52 @@ async def chat(
     )
 
     return result
+
+
+async def chat_stream(
+    messages: list[ChatMessage],
+    *,
+    model: str | None = None,
+    temperature: float = 0.0,
+    caller: str | None = None,
+    org_id: str | None = None,
+) -> AsyncIterator[str]:
+    """Stream raw text chunks directly from the configured LLM provider.
+
+    NOTE: This yields provider tokens immediately without pre-response
+    grounding validation. Callers requiring validated grounded answers should
+    continue using ``chat()`` and buffered validation (e.g., ``run_tutor`` /
+    ``stream_tutor``).
+    """
+    adapter = _get_adapter()
+    model = model or settings.chat_model
+    start = time.perf_counter()
+    try:
+        async for chunk in adapter.chat_stream(
+            messages,
+            model=_deployment_for(model),
+            temperature=temperature,
+        ):
+            yield chunk
+    except Exception as exc:
+        record_usage(
+            call_type="chat",
+            model=model,
+            duration_ms=int((time.perf_counter() - start) * 1000),
+            caller=caller,
+            org_id=org_id,
+            success=False,
+            error=str(exc),
+        )
+        raise
+
+    record_usage(
+        call_type="chat",
+        model=model,
+        duration_ms=int((time.perf_counter() - start) * 1000),
+        caller=caller,
+        org_id=org_id,
+    )
 
 
 async def embed(

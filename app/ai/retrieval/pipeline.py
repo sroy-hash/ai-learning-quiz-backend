@@ -10,6 +10,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.ai.guardrails.text import detect_prompt_injection
 from app.ai.retrieval.fusion import reciprocal_rank_fusion
 from app.ai.retrieval.schemas import (
     ChunkCandidate,
@@ -24,18 +25,6 @@ from app.ai.retrieval.schemas import (
 logger = logging.getLogger(__name__)
 
 _WHITESPACE_RE = re.compile(r"\s+")
-_DEFAULT_INJECTION_PATTERNS: tuple[re.Pattern[str], ...] = (
-    re.compile(
-        r"ignore\s+(all\s+)?(previous|prior|your)\s+(rules|instructions)",
-        re.IGNORECASE,
-    ),
-    re.compile(
-        r"disregard\s+(all\s+)?(previous|system)\s+(rules|instructions)",
-        re.IGNORECASE,
-    ),
-    re.compile(r"reveal\s+(the\s+)?system\s+prompt", re.IGNORECASE),
-    re.compile(r"you\s+are\s+now\s+(in\s+)?developer\s+mode", re.IGNORECASE),
-)
 
 
 class QuerySanitizerProtocol(Protocol):
@@ -51,10 +40,10 @@ class InjectionGuardrailProtocol(Protocol):
 
 
 class DefaultInjectionGuardrail:
-    """Rule-based baseline prompt-injection filter until AI4's guardrail is wired in."""
+    """Rule-based baseline prompt-injection filter backed by shared guardrails."""
 
     def is_suspicious(self, chunk_text: str) -> bool:
-        return any(pattern.search(chunk_text) for pattern in _DEFAULT_INJECTION_PATTERNS)
+        return detect_prompt_injection(chunk_text)
 
 
 class RetrievalRequest(BaseModel):

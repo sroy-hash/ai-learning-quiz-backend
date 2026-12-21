@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import json
-
 import time
+from collections.abc import AsyncIterator
 
 from openai import (
 
@@ -58,6 +58,8 @@ class AzureOpenAIAdapter(LLMAdapter):
             api_version=settings.azure_openai_api_version,
 
             azure_endpoint=settings.azure_openai_endpoint,
+
+            timeout=settings.request_timeout_seconds,
 
         )
 
@@ -194,4 +196,21 @@ class AzureOpenAIAdapter(LLMAdapter):
             duration_ms=duration_ms,
 
         )
+
+    async def chat_stream(
+        self,
+        messages: list[ChatMessage],
+        *,
+        model: str,
+        temperature: float = 0.0,
+    ) -> AsyncIterator[str]:
+        stream = await self._client.chat.completions.create(
+            model=model,
+            messages=[m.model_dump() for m in messages],
+            temperature=temperature,
+            stream=True,
+        )
+        async for chunk in stream:
+            if chunk.choices and chunk.choices[0].delta and chunk.choices[0].delta.content:
+                yield chunk.choices[0].delta.content
  
