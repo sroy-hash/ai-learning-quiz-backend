@@ -50,3 +50,9 @@ htmlcov/
 
 # HTML
 .docs/
+
+# Ignore all Markdown files
+*.md
+
+# Keep README.md
+!README.md
