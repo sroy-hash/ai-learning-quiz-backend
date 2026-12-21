@@ -28,3 +28,24 @@ class FillBlankQuestion(BaseQuestion):
 
 class GeneratedQuiz(BaseModel):
     questions: list[MCQQuestion | FillBlankQuestion]
+
+class GeneratedMCQQuiz(BaseModel):
+    questions: list[MCQQuestion]
+
+
+class GeneratedFillBlankQuiz(BaseModel):
+    questions: list[FillBlankQuestion]
+
+
+def select_quiz_schema(
+    mcq_count: int,
+    fill_blank_count: int,
+) -> type[BaseModel]:
+
+    if mcq_count > 0 and fill_blank_count == 0:
+        return GeneratedMCQQuiz
+
+    if fill_blank_count > 0 and mcq_count == 0:
+        return GeneratedFillBlankQuiz
+
+    return GeneratedQuiz

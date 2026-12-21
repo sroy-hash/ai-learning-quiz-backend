@@ -20,7 +20,8 @@ async def generate_quiz(
     *,
     retriever: QuizRetriever,
     llm: LLMClient,
-    repository: QuizRepository
+    repository: QuizRepository,
+    split_mixed_batches: bool = False,
 ) -> UUID:
 
     # Validate request
@@ -62,7 +63,8 @@ async def generate_quiz(
     graph = build_quiz_graph(
         retriever=retriever,
         llm=llm,
-        repository=repository
+        repository=repository,
+        split_mixed_batches=split_mixed_batches,
     )
 
     final_state = await graph.ainvoke(initial_state)

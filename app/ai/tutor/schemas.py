@@ -1,12 +1,14 @@
-"""Data shapes for the tutor (AI2).
+"""Data shapes and contracts for the tutor (AI2).
 
-The tutor never imports the retrieval package. It only needs a function that
-returns ContextChunk objects (see Retriever below). An adapter connects the
-real retrieval code to it at integration time.
+The tutor never imports the retrieval package. It only needs an async callable
+that returns ``ContextChunk`` objects (see ``Retriever`` below). An adapter in
+``app.ai.retrieval.adapters`` connects the real retrieval pipeline to it.
 """
-from typing import Any, Callable, Dict, List, Literal, Optional, Union
+from __future__ import annotations
 
-from pydantic import BaseModel
+from typing import Any, Awaitable, Callable, Dict, List, Literal, Optional, Protocol, Union
+
+from pydantic import BaseModel, Field
 
 
 class ContextChunk(BaseModel):
@@ -41,26 +43,26 @@ class ChatMessage(BaseModel):
     content: str
 
 
-# A retriever takes (query, org_id, course_id) and returns the best chunks.
-Retriever = Callable[[str, str, str], List[ContextChunk]]
+# Async retriever: takes (query, org_id, course_id) and returns best chunks.
+Retriever = Callable[[str, str, str], Awaitable[List[ContextChunk]]]
 
 
 class TokenEvent(BaseModel):
-    """A piece of the answer text, streamed as it is written."""
+    """A piece of the answer text (currently validated, buffered delivery)."""
 
     type: Literal["token"] = "token"
     text: str
 
 
 class CitationsEvent(BaseModel):
-    """The sources used, sent once after all tokens."""
+    """The sources used, sent once after all token events."""
 
     type: Literal["citations"] = "citations"
     citations: List[Citation]
 
 
 class DoneEvent(BaseModel):
-    """The end of the stream."""
+    """The end of the response event stream."""
 
     type: Literal["done"] = "done"
 
@@ -71,3 +73,62 @@ TutorEvent = Union[TokenEvent, CitationsEvent, DoneEvent]
 def citations_as_json(citations: List[Citation]) -> List[Dict[str, Any]]:
     """Citations as plain dicts, ready for the jsonb column."""
     return [c.model_dump() for c in citations]
+
+
+class GroundingVerdict(BaseModel):
+    """Structured result of checking whether an answer is supported by sources."""
+
+    supported: bool
+    reason: str = ""
+
+
+class ConversationRepository(Protocol):
+    """Backend persistence contract for tutor conversations and memory summaries.
+
+    No database columns are assumed here; the backend owns storage layout and
+    authorization.
+    """
+
+    async def get_history(
+        self,
+        *,
+        org_id: str,
+        course_id: str,
+        conversation_id: str,
+    ) -> List[ChatMessage]: ...
+
+    async def get_summary(
+        self,
+        *,
+        org_id: str,
+        course_id: str,
+        conversation_id: str,
+    ) -> Optional[str]: ...
+
+    async def save_turn(
+        self,
+        *,
+        org_id: str,
+        course_id: str,
+        conversation_id: str,
+        user_message: str,
+        assistant_message: str,
+        citations: List[Dict[str, Any]],
+        summary: Optional[str] = None,
+    ) -> None: ...
+
+
+class TutorResult(BaseModel):
+    """Complete validated output from ``run_tutor()``."""
+
+    answer: str
+    citations: List[Citation] = Field(default_factory=list)
+    events: List[TutorEvent] = Field(default_factory=list)
+    rewritten_query: str = ""
+    retrieved_chunk_ids: List[str] = Field(default_factory=list)
+    summary: Optional[str] = None
+    refused: bool = False
+    blocked_reason: Optional[str] = None
+    grounding_ok: bool = True
+    regeneration_attempts: int = 0
+    delivery_mode: Literal["buffered_validated"] = "buffered_validated"

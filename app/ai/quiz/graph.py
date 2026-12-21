@@ -50,7 +50,9 @@ async def fail_node(state: QuizState):
 def build_quiz_graph(
     retriever: QuizRetriever,
     llm: LLMClient,
-    repository: QuizRepository
+    repository: QuizRepository,
+    *,
+    split_mixed_batches: bool = False,
 ):
 
     # Bind dependencies to individual nodes
@@ -61,7 +63,11 @@ def build_quiz_graph(
         )
 
     async def generate(state: QuizState):
-        return await generate_node(state, llm)
+        return await generate_node(
+            state,
+            llm,
+            split_mixed_batches=split_mixed_batches,
+        )
 
     async def validate(state: QuizState):
         return await validate_node(state, llm)

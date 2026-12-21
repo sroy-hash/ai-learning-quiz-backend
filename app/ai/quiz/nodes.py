@@ -3,8 +3,12 @@ from typing import Any
 from app.ai.quiz.state import QuizState
 from app.ai.quiz.dependencies import LLMClient
 from app.ai.quiz.prompts import build_quiz_prompt
-from app.ai.quiz.schemas import GeneratedQuiz
-from app.ai.quiz.prompts import build_missing_questions_prompt
+from app.ai.quiz.schemas import (
+    GeneratedQuiz,
+    MCQQuestion,
+    FillBlankQuestion,
+    select_quiz_schema,
+)
 
 from app.ai.quiz.dependencies import (
     QuizRetriever,
@@ -21,10 +25,9 @@ from app.ai.quiz.quality import (
 
 from pydantic import ValidationError
 
-from app.ai.quiz.prompts import build_repair_prompt
-from app.ai.quiz.schemas import (
-    MCQQuestion,
-    FillBlankQuestion
+from app.ai.quiz.prompts import (
+    build_missing_questions_prompt,
+    build_repair_prompt,
 )
 
 
@@ -60,19 +63,60 @@ async def retrieve_node(
 
 async def generate_node(
     state: QuizState,
-    llm: LLMClient
+    llm: LLMClient,
+    *,
+    split_mixed_batches: bool = False,
 ) -> dict[str, Any]:
+
+    mcq_count = state["mcq_count"]
+    fill_blank_count = state["fill_blank_count"]
+
+    if split_mixed_batches and mcq_count > 0 and fill_blank_count > 0:
+        mcq_prompt = build_quiz_prompt(
+            chunks=state["chunks"],
+            mcq_count=mcq_count,
+            fill_blank_count=0,
+            difficulty=state["difficulty"],
+        )
+        fb_prompt = build_quiz_prompt(
+            chunks=state["chunks"],
+            mcq_count=0,
+            fill_blank_count=fill_blank_count,
+            difficulty=state["difficulty"],
+        )
+        mcq_batch = await llm.generate_structured(
+            prompt=mcq_prompt,
+            schema=select_quiz_schema(mcq_count=mcq_count, fill_blank_count=0),
+        )
+        fb_batch = await llm.generate_structured(
+            prompt=fb_prompt,
+            schema=select_quiz_schema(mcq_count=0, fill_blank_count=fill_blank_count),
+        )
+        return {
+            "generated_quiz": GeneratedQuiz(
+                questions=list(mcq_batch.questions) + list(fb_batch.questions)
+            )
+        }
 
     prompt = build_quiz_prompt(
         chunks=state["chunks"],
-        mcq_count=state["mcq_count"],
-        fill_blank_count=state["fill_blank_count"],
+        mcq_count=mcq_count,
+        fill_blank_count=fill_blank_count,
         difficulty=state["difficulty"]
     )
 
-    generated_quiz = await llm.generate_structured(
+    schema = select_quiz_schema(
+        mcq_count=mcq_count,
+        fill_blank_count=fill_blank_count,
+    )
+
+    raw_quiz = await llm.generate_structured(
         prompt=prompt,
-        schema=GeneratedQuiz
+        schema=schema,
+    )
+
+    generated_quiz = GeneratedQuiz(
+        questions=list(raw_quiz.questions)
     )
 
     return {
@@ -210,10 +254,16 @@ async def repair_node(
             difficulty=state["difficulty"]
         )
 
+        replacement_schema = (
+            select_quiz_schema(1, 0)
+            if isinstance(rejected_question, MCQQuestion)
+            else select_quiz_schema(0, 1)
+        )
+
         try:
             replacement_quiz = await llm.generate_structured(
                 prompt=prompt,
-                schema=GeneratedQuiz
+                schema=replacement_schema
             )
         except ValidationError:
             continue
@@ -281,11 +331,16 @@ async def repair_node(
             existing_questions=questions
         )
 
+        missing_schema = select_quiz_schema(
+            mcq_count=missing_mcqs,
+            fill_blank_count=missing_fill_blanks,
+        )
+
         try:
 
             additional_quiz = await llm.generate_structured(
                 prompt=prompt,
-                schema=GeneratedQuiz
+                schema=missing_schema
             )
 
             for question in additional_quiz.questions:
