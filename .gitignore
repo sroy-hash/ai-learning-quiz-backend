@@ -46,3 +46,6 @@ htmlcov/
 .idea/
 .DS_Store
 *.log
+
+# Uploaded files
+uploads/
