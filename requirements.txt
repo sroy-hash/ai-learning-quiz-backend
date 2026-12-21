@@ -18,3 +18,7 @@ python-docx
 
 # Supabase storage
 supabase
+
+# Authentication and password hashing
+PyJWT
+argon2-cffi

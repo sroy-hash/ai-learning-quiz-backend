@@ -19,6 +19,12 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.rbac import (
+    CurrentUser,
+    ensure_course_access,
+    get_accessible_course_ids_for_user,
+    require_staff,
+)
 from app.db.dependencies import get_db
 from app.models.document import Document
 from app.schemas.document import (
@@ -33,6 +39,7 @@ from app.services.document_processor import (
     TXT_MIME_TYPE,
 )
 from app.services.document_status_service import VALID_DOCUMENT_STATUSES
+from app.services.job_service import enqueue_job
 from app.services.storage_service import (
     delete_file_from_storage,
     upload_file_to_storage,
@@ -133,7 +140,9 @@ async def upload_document(
     uploaded_by: uuid.UUID | None = Form(None),
     file: UploadFile = File(...),
     db: AsyncSession = Depends(get_db),
+    current_user: CurrentUser = Depends(require_staff),
 ):
+    await ensure_course_access(db, course_id, current_user)
     original_filename = file.filename or ""
     safe_filename = Path(original_filename).name.strip()
 
@@ -274,6 +283,7 @@ async def list_documents(
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=100),
     db: AsyncSession = Depends(get_db),
+    current_user: CurrentUser = Depends(require_staff),
 ):
     if status_filter is not None and status_filter not in VALID_DOCUMENT_STATUSES:
         raise_api_error(
@@ -288,7 +298,14 @@ async def list_documents(
     filters = []
 
     if course_id is not None:
+        await ensure_course_access(db, course_id, current_user)
         filters.append(Document.course_id == course_id)
+    else:
+        allowed_course_ids = await get_accessible_course_ids_for_user(db, current_user)
+        if allowed_course_ids is not None:
+            if not allowed_course_ids:
+                return DocumentListResponse(items=[], total=0, page=page, page_size=page_size)
+            filters.append(Document.course_id.in_(allowed_course_ids))
 
     if topic_id is not None:
         filters.append(Document.topic_id == topic_id)
@@ -327,6 +344,7 @@ async def list_documents(
 async def get_document(
     document_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
+    current_user: CurrentUser = Depends(require_staff),
 ):
     result = await db.execute(
         select(Document).where(Document.id == document_id)
@@ -340,6 +358,7 @@ async def get_document(
             message="Document not found.",
         )
 
+    await ensure_course_access(db, document.course_id, current_user, message="Document not found.")
     return document
 
 
@@ -347,6 +366,7 @@ async def get_document(
 async def get_document_status(
     document_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
+    current_user: CurrentUser = Depends(require_staff),
 ):
     result = await db.execute(
         select(Document).where(Document.id == document_id)
@@ -360,6 +380,7 @@ async def get_document_status(
             message="Document not found.",
         )
 
+    await ensure_course_access(db, document.course_id, current_user, message="Document not found.")
     return document
 
 
@@ -367,6 +388,7 @@ async def get_document_status(
 async def retry_document(
     document_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
+    current_user: CurrentUser = Depends(require_staff),
 ):
     result = await db.execute(
         select(Document).where(Document.id == document_id)
@@ -380,6 +402,7 @@ async def retry_document(
             message="Document not found.",
         )
 
+    await ensure_course_access(db, document.course_id, current_user, message="Document not found.")
     if document.status != "failed":
         raise_api_error(
             status_code=status.HTTP_409_CONFLICT,
@@ -392,9 +415,28 @@ async def retry_document(
         document.error_message = None
         document.page_count = None
         document.chunk_count = 0
+
+        # Queue a new ingest job so job_worker picks up the retried document
+        job = await enqueue_job(
+            db=db,
+            job_type="ingest",
+            payload={"document_id": str(document.id)},
+            course_id=document.course_id,
+            created_by=current_user.id,
+            commit=False,
+        )
+
         await db.commit()
         await db.refresh(document)
-        return document
+        return DocumentStatusResponse(
+            id=document.id,
+            status=document.status,
+            error_message=document.error_message,
+            page_count=document.page_count,
+            chunk_count=document.chunk_count,
+            updated_at=document.updated_at,
+            job_id=job.id,
+        )
 
     except Exception:
         await db.rollback()
@@ -410,6 +452,7 @@ async def retry_document(
 async def delete_document(
     document_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
+    current_user: CurrentUser = Depends(require_staff),
 ):
     result = await db.execute(
         select(Document).where(Document.id == document_id)
@@ -423,6 +466,7 @@ async def delete_document(
             message="Document not found.",
         )
 
+    await ensure_course_access(db, document.course_id, current_user, message="Document not found.")
     storage_path = document.storage_path
 
     # Delete DB record first so the file is not lost if the DB delete fails
