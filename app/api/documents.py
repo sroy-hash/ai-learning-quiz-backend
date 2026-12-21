@@ -1,7 +1,8 @@
-
+import asyncio
+import hashlib
+import logging
 import uuid
 from pathlib import Path
-
 
 from fastapi import (
     APIRouter,
@@ -9,28 +10,116 @@ from fastapi import (
     File,
     Form,
     HTTPException,
+    Query,
+    Response,
     UploadFile,
     status,
 )
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.dependencies import get_db
 from app.models.document import Document
-from app.schemas.document import DocumentResponse
-from app.services.storage_service import supabase, BUCKET_NAME
+from app.schemas.document import (
+    DocumentListResponse,
+    DocumentResponse,
+    DocumentStatusResponse,
+)
+from app.services.document_processor import (
+    DOCX_MIME_TYPE,
+    MD_MIME_TYPE,
+    PDF_MIME_TYPE,
+    TXT_MIME_TYPE,
+)
+from app.services.document_status_service import VALID_DOCUMENT_STATUSES
+from app.services.storage_service import (
+    delete_file_from_storage,
+    upload_file_to_storage,
+)
 
-from sqlalchemy import select
 
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/documents", tags=["Documents"])
 
 ALLOWED_EXTENSIONS = {
-    ".pdf": "application/pdf",
-    ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    ".txt": "text/plain",
+    ".pdf": PDF_MIME_TYPE,
+    ".docx": DOCX_MIME_TYPE,
+    ".txt": TXT_MIME_TYPE,
+    ".md": MD_MIME_TYPE,
 }
 
-MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB
+# 25 MB limit (matches DB check constraint: size_bytes <= 26214400)
+MAX_FILE_SIZE_BYTES = 25 * 1024 * 1024
+
+
+def raise_api_error(
+    status_code: int,
+    code: str,
+    message: str,
+    details: list[str] | None = None,
+):
+    """Raise an HTTPException matching the project error response shape."""
+    if details is None:
+        details = []
+
+    raise HTTPException(
+        status_code=status_code,
+        detail={
+            "error": {
+                "code": code,
+                "message": message,
+                "details": details,
+            }
+        },
+    )
+
+
+def get_integrity_error_response(error: IntegrityError) -> tuple[int, str, str]:
+    """Convert a database IntegrityError into a clear HTTP status, code, and message."""
+    error_text = str(error.orig) if error.orig is not None else str(error)
+
+    if "documents_course_id_content_hash_key" in error_text:
+        return (
+            status.HTTP_409_CONFLICT,
+            "conflict",
+            "This document has already been uploaded to this course.",
+        )
+
+    if "documents_course_id_fkey" in error_text:
+        return (
+            status.HTTP_400_BAD_REQUEST,
+            "bad_request",
+            "The specified course_id does not exist.",
+        )
+
+    if "documents_topic_id_course_id_fkey" in error_text:
+        return (
+            status.HTTP_400_BAD_REQUEST,
+            "bad_request",
+            "The specified topic_id does not belong to this course.",
+        )
+
+    if "documents_uploaded_by_fkey" in error_text:
+        return (
+            status.HTTP_400_BAD_REQUEST,
+            "bad_request",
+            "The specified uploaded_by user does not exist.",
+        )
+
+    if "documents_size_bytes_check" in error_text:
+        return (
+            status.HTTP_413_CONTENT_TOO_LARGE,
+            "file_too_large",
+            "File size must be between 1 byte and 25 MB.",
+        )
+
+    return (
+        status.HTTP_400_BAD_REQUEST,
+        "bad_request",
+        "Document data violates a database constraint.",
+    )
 
 
 @router.post(
@@ -39,69 +128,94 @@ MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB
     status_code=status.HTTP_201_CREATED,
 )
 async def upload_document(
-    org_id: uuid.UUID = Form(...),
     course_id: uuid.UUID = Form(...),
     topic_id: uuid.UUID | None = Form(None),
+    uploaded_by: uuid.UUID | None = Form(None),
     file: UploadFile = File(...),
     db: AsyncSession = Depends(get_db),
 ):
-    # Validate file extension
     original_filename = file.filename or ""
-    extension = Path(original_filename).suffix.lower()
+    safe_filename = Path(original_filename).name.strip()
 
-    if extension not in ALLOWED_EXTENSIONS:
-        raise HTTPException(
-            status_code=400,
-            detail="Only PDF, DOCX and TXT files are allowed.",
+    if not safe_filename:
+        raise_api_error(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            code="bad_request",
+            message="File name is required.",
         )
 
-    # Read and validate file
+    extension = Path(safe_filename).suffix.lower()
+
+    if extension not in ALLOWED_EXTENSIONS:
+        raise_api_error(
+            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+            code="unsupported_file_type",
+            message="Only PDF, DOCX, TXT, and MD files are allowed.",
+        )
+
     content = await file.read()
 
     if not content:
-        raise HTTPException(
-            status_code=400,
-            detail="Uploaded file is empty.",
+        raise_api_error(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            code="bad_request",
+            message="Uploaded file is empty.",
         )
 
-    if len(content) > MAX_FILE_SIZE:
-        raise HTTPException(
-            status_code=400,
-            detail="File size must not exceed 10 MB.",
+    if len(content) > MAX_FILE_SIZE_BYTES:
+        raise_api_error(
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+            code="file_too_large",
+            message="File size must not exceed 25 MB.",
         )
 
-    # Generate unique storage path
+    content_hash = hashlib.sha256(content).hexdigest()
+
+    # Check for duplicate file in the same course before uploading to storage
+    existing_result = await db.execute(
+        select(Document.id).where(
+            Document.course_id == course_id,
+            Document.content_hash == content_hash,
+        )
+    )
+    existing_document_id = existing_result.scalar_one_or_none()
+
+    if existing_document_id is not None:
+        raise_api_error(
+            status_code=status.HTTP_409_CONFLICT,
+            code="conflict",
+            message="This document has already been uploaded to this course.",
+        )
+
+    # Generate a safe UUID-based storage path instead of using the user's filename
     document_id = uuid.uuid4()
-    safe_filename = Path(original_filename).name
-    storage_path = f"{document_id}/{safe_filename}"
-
+    storage_path = f"{document_id}{extension}"
     mime_type = ALLOWED_EXTENSIONS[extension]
     storage_uploaded = False
 
     try:
-        # Upload file to Supabase Storage
-        supabase.storage.from_(BUCKET_NAME).upload(
-            path=storage_path,
-            file=content,
-            file_options={
-                "content-type": mime_type,
-                "upsert": "false",
-            },
+        await asyncio.to_thread(
+            upload_file_to_storage,
+            storage_path,
+            content,
+            mime_type,
         )
-
         storage_uploaded = True
 
-        # Create database metadata record
         document = Document(
             id=document_id,
-            org_id=org_id,
             course_id=course_id,
             topic_id=topic_id,
             filename=safe_filename,
             mime_type=mime_type,
             size_bytes=len(content),
             storage_path=storage_path,
+            content_hash=content_hash,
             status="uploaded",
+            error_message=None,
+            page_count=None,
+            chunk_count=0,
+            uploaded_by=uploaded_by,
         )
 
         db.add(document)
@@ -110,45 +224,104 @@ async def upload_document(
 
         return document
 
-    except Exception as e:
-        print("DOCUMENT UPLOAD ERROR:", repr(e))
+    except IntegrityError as error:
         await db.rollback()
 
-        # Remove uploaded file if database operation fails
         if storage_uploaded:
             try:
-                supabase.storage.from_(BUCKET_NAME).remove(
-                    [storage_path]
-                )
+                await asyncio.to_thread(delete_file_from_storage, storage_path)
             except Exception:
-                pass
+                logger.exception(
+                    "Failed to clean up storage file after IntegrityError: %s",
+                    storage_path,
+                )
 
-        raise HTTPException(
-            status_code=500,
-            detail="Document upload failed. Please try again.",
+        status_code, code, message = get_integrity_error_response(error)
+        raise_api_error(
+            status_code=status_code,
+            code=code,
+            message=message,
         )
 
-    
-@router.get("/", response_model=list[DocumentResponse])
+    except HTTPException:
+        raise
+
+    except Exception:
+        logger.exception("Document upload failed.")
+        await db.rollback()
+
+        if storage_uploaded:
+            try:
+                await asyncio.to_thread(delete_file_from_storage, storage_path)
+            except Exception:
+                logger.exception(
+                    "Failed to clean up storage file after upload failure: %s",
+                    storage_path,
+                )
+
+        raise_api_error(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            code="internal_error",
+            message="Document upload failed. Please try again.",
+        )
+
+
+@router.get("/", response_model=DocumentListResponse)
 async def list_documents(
-    org_id: uuid.UUID,
     course_id: uuid.UUID | None = None,
     topic_id: uuid.UUID | None = None,
+    status_filter: str | None = Query(default=None, alias="status"),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=20, ge=1, le=100),
     db: AsyncSession = Depends(get_db),
 ):
-    query = select(Document).where(Document.org_id == org_id)
+    if status_filter is not None and status_filter not in VALID_DOCUMENT_STATUSES:
+        raise_api_error(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            code="bad_request",
+            message=(
+                f"Invalid status filter. Allowed values: "
+                f"{', '.join(VALID_DOCUMENT_STATUSES)}."
+            ),
+        )
 
-    if course_id:
-        query = query.where(Document.course_id == course_id)
+    filters = []
 
-    if topic_id:
-        query = query.where(Document.topic_id == topic_id)
+    if course_id is not None:
+        filters.append(Document.course_id == course_id)
 
-    query = query.order_by(Document.created_at.desc())
+    if topic_id is not None:
+        filters.append(Document.topic_id == topic_id)
 
-    result = await db.execute(query)
+    if status_filter is not None:
+        filters.append(Document.status == status_filter)
 
-    return result.scalars().all()
+    count_query = select(func.count(Document.id))
+    for condition in filters:
+        count_query = count_query.where(condition)
+
+    total_result = await db.execute(count_query)
+    total = total_result.scalar_one()
+
+    offset = (page - 1) * page_size
+
+    list_query = select(Document)
+    for condition in filters:
+        list_query = list_query.where(condition)
+
+    list_query = list_query.order_by(Document.created_at.desc())
+    list_query = list_query.offset(offset).limit(page_size)
+
+    result = await db.execute(list_query)
+    items = result.scalars().all()
+
+    return DocumentListResponse(
+        items=items,
+        total=total,
+        page=page,
+        page_size=page_size,
+    )
+
 
 @router.get("/{document_id}", response_model=DocumentResponse)
 async def get_document(
@@ -158,18 +331,82 @@ async def get_document(
     result = await db.execute(
         select(Document).where(Document.id == document_id)
     )
-
     document = result.scalar_one_or_none()
 
     if document is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Document not found.",
+        raise_api_error(
+            status_code=status.HTTP_404_NOT_FOUND,
+            code="not_found",
+            message="Document not found.",
         )
 
     return document
 
-@router.delete("/{document_id}")
+
+@router.get("/{document_id}/status", response_model=DocumentStatusResponse)
+async def get_document_status(
+    document_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+):
+    result = await db.execute(
+        select(Document).where(Document.id == document_id)
+    )
+    document = result.scalar_one_or_none()
+
+    if document is None:
+        raise_api_error(
+            status_code=status.HTTP_404_NOT_FOUND,
+            code="not_found",
+            message="Document not found.",
+        )
+
+    return document
+
+
+@router.post("/{document_id}/retry", response_model=DocumentStatusResponse)
+async def retry_document(
+    document_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+):
+    result = await db.execute(
+        select(Document).where(Document.id == document_id)
+    )
+    document = result.scalar_one_or_none()
+
+    if document is None:
+        raise_api_error(
+            status_code=status.HTTP_404_NOT_FOUND,
+            code="not_found",
+            message="Document not found.",
+        )
+
+    if document.status != "failed":
+        raise_api_error(
+            status_code=status.HTTP_409_CONFLICT,
+            code="conflict",
+            message="Only documents with status 'failed' can be retried.",
+        )
+
+    try:
+        document.status = "uploaded"
+        document.error_message = None
+        document.page_count = None
+        document.chunk_count = 0
+        await db.commit()
+        await db.refresh(document)
+        return document
+
+    except Exception:
+        await db.rollback()
+        logger.exception("Failed to retry document: %s", document_id)
+        raise_api_error(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            code="internal_error",
+            message="Could not reset document for retry.",
+        )
+
+
+@router.delete("/{document_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_document(
     document_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
@@ -177,30 +414,37 @@ async def delete_document(
     result = await db.execute(
         select(Document).where(Document.id == document_id)
     )
-
     document = result.scalar_one_or_none()
 
     if document is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Document not found.",
+        raise_api_error(
+            status_code=status.HTTP_404_NOT_FOUND,
+            code="not_found",
+            message="Document not found.",
         )
 
+    storage_path = document.storage_path
+
+    # Delete DB record first so the file is not lost if the DB delete fails
     try:
-        # Delete the file from Supabase Storage
-        supabase.storage.from_(BUCKET_NAME).remove(
-            [document.storage_path]
-        )
-
-        # Delete metadata from PostgreSQL
         await db.delete(document)
         await db.commit()
-
-        return {"message": "Document deleted successfully."}
-
     except Exception:
+        logger.exception("Database deletion failed for document: %s", document_id)
         await db.rollback()
-        raise HTTPException(
-            status_code=500,
-            detail="Document deletion failed.",
+        raise_api_error(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            code="internal_error",
+            message="Document deletion failed.",
         )
+
+    # Remove the stored file after DB commit succeeds
+    try:
+        await asyncio.to_thread(delete_file_from_storage, storage_path)
+    except Exception:
+        logger.exception(
+            "Document DB row deleted, but storage file cleanup failed: %s",
+            storage_path,
+        )
+
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

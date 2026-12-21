@@ -16,8 +16,5 @@ python-multipart
 pypdf
 python-docx
 
-#supabase storage
+# Supabase storage
 supabase
-python-multipart
-pypdf
-python-docx

@@ -46,3 +46,7 @@ htmlcov/
 .idea/
 .DS_Store
 *.log
+
+
+# HTML
+.docs/
