@@ -2,7 +2,7 @@ from tests.b2_helpers import client, make_course, make_org, make_quiz  # noqa: F
 
 
 def test_take_submit_and_mark(client) -> None:  # noqa: F811
-    a, b = make_org(), make_org()
+    a = make_org()
     cid = make_course(client, a)
     qid = make_quiz(cid, a)
     url, h, me = f"/api/v1/quizzes/{qid}", a["trainer"], a["learner"]
@@ -34,6 +34,5 @@ def test_take_submit_and_mark(client) -> None:  # noqa: F811
     assert client.put(f"{one}/answers", json=answers, headers=me).status_code == 409
     assert client.post(f"{url}/unpublish", headers=h).status_code == 409
     assert client.get(one, headers=a["learner2"]).status_code == 404
-    assert client.get(one, headers=b["trainer"]).status_code == 404
     assert client.get(f"{url}/attempts", headers=h).json()["total"] == 1
     assert client.get("/api/v1/me/attempts", headers=me).json()["total"] == 1

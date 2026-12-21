@@ -23,5 +23,9 @@ Baseline migration: `migrations/versions/0001_v2_single_org_schema.py`.
 
 ## Verification Status
 
-- SQLAlchemy metadata matches all 25 tables, no `org_id` columns, 1536d vector columns, and normalized junction tables — verified deterministically in `tests/test_schema.py`.
-- Live `alembic upgrade head` against a fresh PostgreSQL 16 + pgvector instance could not be executed in this environment because no PostgreSQL container/image is running locally.
+- SQLAlchemy metadata matches all 25 tables, zero `org_id` columns, 1536d vector columns, and normalized junction tables — verified in `tests/test_schema.py`.
+- Alembic baseline migration `migrations/versions/0001_v2_single_org_schema.py` uses a PostgreSQL-aware statement splitter (`split_pg_statements()`) handling `--` comments, nested `/* ... */` comments, single/double quotes, and `$tag$...$tag$` dollar-quoted blocks.
+- Verified on isolated `ai-postgres-test` (`pgvector/pgvector:pg16`, database `ai_learning_test`):
+  - `alembic upgrade head` → `alembic downgrade base` → `alembic upgrade head` all passed cleanly.
+  - All 25 application tables (+ `alembic_version`), `vector` 1.0.0 extension, `set_updated_at` and `protect_last_super_admin` functions, and RLS enabled on all 26 public tables.
+  - Real PostgreSQL bugs caught and fixed: `JSONB(none_as_null=True)` on `Question.options` / `Question.accepted_answers` (to satisfy `questions_shape`), and fetching `submitted_at` before mutating `attempt.status = "submitted"` (to avoid autoflush violating `attempts_submitted_complete`).

@@ -150,8 +150,9 @@ async def submit(session: AsyncSession, user: CurrentUser, attempt_id: UUID) -> 
             row.is_correct = is_correct(q, row.answer)
             row.points_awarded = q.points if row.is_correct else Decimal(0)
             score += row.points_awarded
+    submitted_at = await session.scalar(select(func.now()))
     attempt.status, attempt.score, attempt.max_score = "submitted", score, maximum
-    attempt.submitted_at = await session.scalar(select(func.now()))
+    attempt.submitted_at = submitted_at
     await session.commit()
     return await result(session, user, attempt_id)
 

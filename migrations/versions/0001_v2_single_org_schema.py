@@ -5,7 +5,7 @@ Revises:
 Create Date: 2026-12-21
 """
 
-from pathlib import Path
+import re
 
 from alembic import op
 
@@ -13,6 +13,134 @@ revision = "0001_v2_single_org_schema"
 down_revision = None
 branch_labels = None
 depends_on = None
+
+_DOLLAR_TAG_RE = re.compile(r"\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$")
+
+
+def split_pg_statements(sql: str) -> list[str]:
+    """Split a PostgreSQL script into individual executable statements.
+
+    Handles line comments (``--``), nested block comments (``/* ... */``),
+    single-quoted literals (with ``''`` escapes), double-quoted identifiers
+    (with ``""`` escapes), and dollar-quoted blocks (``$$ ... $$`` or
+    ``$tag$ ... $tag$``) so internal semicolons inside PL/pgSQL functions and
+    ``DO $$`` blocks are never split prematurely.
+    """
+    statements: list[str] = []
+    buf: list[str] = []
+    i = 0
+    n = len(sql)
+    in_single = False
+    in_double = False
+    in_line_comment = False
+    block_comment_depth = 0
+    dollar_tag: str | None = None
+
+    while i < n:
+        ch = sql[i]
+        nxt = sql[i + 1] if i + 1 < n else ""
+
+        if in_line_comment:
+            buf.append(ch)
+            if ch == "\n":
+                in_line_comment = False
+            i += 1
+            continue
+
+        if block_comment_depth > 0:
+            if ch == "/" and nxt == "*":
+                block_comment_depth += 1
+                buf.append("/*")
+                i += 2
+                continue
+            if ch == "*" and nxt == "/":
+                block_comment_depth -= 1
+                buf.append("*/")
+                i += 2
+                continue
+            buf.append(ch)
+            i += 1
+            continue
+
+        if dollar_tag is not None:
+            if sql.startswith(dollar_tag, i):
+                buf.append(dollar_tag)
+                i += len(dollar_tag)
+                dollar_tag = None
+                continue
+            buf.append(ch)
+            i += 1
+            continue
+
+        if in_single:
+            buf.append(ch)
+            if ch == "'":
+                if nxt == "'":
+                    buf.append("'")
+                    i += 2
+                    continue
+                in_single = False
+            i += 1
+            continue
+
+        if in_double:
+            buf.append(ch)
+            if ch == '"':
+                if nxt == '"':
+                    buf.append('"')
+                    i += 2
+                    continue
+                in_double = False
+            i += 1
+            continue
+
+        if ch == "-" and nxt == "-":
+            in_line_comment = True
+            buf.append("--")
+            i += 2
+            continue
+
+        if ch == "/" and nxt == "*":
+            block_comment_depth = 1
+            buf.append("/*")
+            i += 2
+            continue
+
+        if ch == "'":
+            in_single = True
+            buf.append(ch)
+            i += 1
+            continue
+
+        if ch == '"':
+            in_double = True
+            buf.append(ch)
+            i += 1
+            continue
+
+        if ch == "$":
+            match = _DOLLAR_TAG_RE.match(sql, i)
+            if match is not None:
+                dollar_tag = match.group(0)
+                buf.append(dollar_tag)
+                i = match.end()
+                continue
+
+        if ch == ";":
+            stmt = "".join(buf).strip()
+            if stmt:
+                statements.append(stmt)
+            buf.clear()
+            i += 1
+            continue
+
+        buf.append(ch)
+        i += 1
+
+    tail = "".join(buf).strip()
+    if tail:
+        statements.append(tail)
+    return statements
 
 # Canonical SQL schema embedded verbatim so migrations never depend on docs/ files at runtime.
 SCHEMA_SQL = """
@@ -465,7 +593,8 @@ END $$;
 
 
 def upgrade() -> None:
-    op.execute(SCHEMA_SQL)
+    for statement in split_pg_statements(SCHEMA_SQL):
+        op.execute(statement)
 
 
 def downgrade() -> None:

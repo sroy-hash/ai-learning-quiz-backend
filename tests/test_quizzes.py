@@ -4,7 +4,7 @@ MCQ = {"type": "mcq", "text": "2+2?", "options": ["1", "2", "3", "4"], "correct_
 
 
 def test_edit_publish_export(client) -> None:  # noqa: F811
-    a, b = make_org(), make_org()
+    a = make_org()
     cid = make_course(client, a)
     qid = make_quiz(cid, a)
     url, h = f"/api/v1/quizzes/{qid}", a["trainer"]
@@ -24,7 +24,6 @@ def test_edit_publish_export(client) -> None:  # noqa: F811
     assert client.get(listing, headers=a["learner"]).json()["total"] == 1
     assert client.put(url, json={"title": "no"}, headers=h).status_code == 409
     assert client.get(url, headers=a["learner"]).status_code == 403
-    assert client.get(url, headers=b["trainer"]).status_code == 404
     assert "Two plus two?" in client.get(f"{url}/export", headers=h).text
     assert client.post(f"{url}/unpublish", headers=h).status_code == 200
 

@@ -8,12 +8,12 @@ docker exec -e JWT_SECRET=test-secret-of-at-least-32-characters-long ai-dev pyth
 docker exec -e JWT_SECRET=test-secret-of-at-least-32-characters-long ai-dev python -m pytest tests/ -q -rs
 ```
 
-## Latest Verified Result
+## Latest Verified Result (against `ai-postgres-test`, `pgvector/pgvector:pg16`)
 
-- `296 passed, 11 skipped, 0 failed` in 5.98s
-- `python -m compileall -q app`: 0 errors
-- `python -m pip check`: No broken requirements found
-- `git diff --check`: clean
+- `alembic upgrade head` → `alembic downgrade base` → `alembic upgrade head`: **passed**
+- `python -m pytest tests/ -q -rs` (with `DATABASE_URL=postgresql+asyncpg://ai_test:ai_test_local@ai-postgres-test:5432/ai_learning_test`): **309 passed, 1 skipped, 0 failed** in 7.92s
+  - Only skip: `tests/tutor/test_llm_connection.py:90` (opt-in live LLM test via `RUN_REAL_LLM_TESTS=1`).
+- `git diff --check`: **clean**
 
 ## Coverage Categories
 
