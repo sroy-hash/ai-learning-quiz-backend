@@ -1,7 +1,7 @@
 # AI Layer Final Readiness & Backend Handover
 
-Branch: `ai-integration`  
-Deterministic test baseline: **240 passed, 1 skipped** (`ai-dev`, Python 3.12.16, `pip check` clean, `compileall` clean).  
+Branch: `ai-integration`
+Deterministic test baseline: **240 passed, 1 skipped** (`ai-dev`, Python 3.12.16, `pip check` clean, `compileall` clean).
 Skipped test: `tests/tutor/test_llm_connection.py:90` (intentional opt-in `RUN_REAL_LLM_TESTS=1`).
 
 ---
