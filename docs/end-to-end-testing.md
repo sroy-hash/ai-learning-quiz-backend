@@ -11,9 +11,24 @@ docker exec -e JWT_SECRET=test-secret-of-at-least-32-characters-long ai-dev pyth
 ## Latest Verified Result (against `ai-postgres-test`, `pgvector/pgvector:pg16`)
 
 - `alembic upgrade head` → `alembic downgrade base` → `alembic upgrade head`: **passed**
-- `python -m pytest tests/ -q -rs` (with `DATABASE_URL=postgresql+asyncpg://ai_test:ai_test_local@ai-postgres-test:5432/ai_learning_test`): **309 passed, 1 skipped, 0 failed** in 7.92s
+- `python -m compileall -q app`: **0 errors**
+- `python -m pip check`: **No broken requirements found**
+- `python -m pytest tests/ -q -rs` (with `DATABASE_URL=postgresql+asyncpg://ai_test:ai_test_local@ai-postgres-test:5432/ai_learning_test`): **310 passed, 1 skipped, 0 failed** in 8.78s
   - Only skip: `tests/tutor/test_llm_connection.py:90` (opt-in live LLM test via `RUN_REAL_LLM_TESTS=1`).
 - `git diff --check`: **clean**
+
+## Real Worker Runtime Coverage (`tests/test_worker_runtime_pg.py`)
+
+Uses controlled LLM doubles with deterministic **1536-dimensional** embeddings and executes real FastAPI endpoints, `ai_jobs` claiming (`FOR UPDATE SKIP LOCKED`), `process_job()`, and real SQLAlchemy adapters against `ai-postgres-test`:
+
+- Upload → `ingest` worker → `document_chunks` (1536d) + `documents.status = 'ready'`
+- `quiz_generation` worker → `quizzes` (draft) + `questions` + `question_sources`
+- Single-question `regenerate_question()` → updates only target question & sources; preserves sibling
+- `assignment_generation` worker → `assignments` (draft) + `assignment_criteria`; hides criteria/model answer from learners; blocks unenrolled learners (`404`)
+- Assignment submit (unenrolled blocked `404`) → `grading` worker → `submission_scores` (`ai_score` only) → trainer final grade
+- Tutor API (cross-user `403`, unenrolled `404`) → validated SSE (`token`, `citations`, `done`) + persisted sanitized user message, `grounded`, `guardrail_flags`, and `tutor_message_citations`
+- `evaluation` worker → `evaluation_runs` (`completed`) + `evaluation_results`
+- Worker rejects missing `created_by` (no `course_id` fallback)
 
 ## Coverage Categories
 

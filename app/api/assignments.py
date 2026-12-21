@@ -14,6 +14,7 @@ from app.core.errors import Conflict, Forbidden, NotFound
 from app.models.assignments import Submission, SubmissionScore
 from app.repositories import assignments as repo
 from app.repositories import jobs as job_repo
+from app.services.courses import require_course, require_topics
 
 router = APIRouter(prefix="", tags=["assignments"])
 
@@ -47,6 +48,8 @@ async def enqueue_assignment_generation(
     user: CurrentUser = Depends(require_role("trainer")),
     session: AsyncSession = Depends(get_session),
 ) -> dict:
+    await require_course(session, user, course_id)
+    await require_topics(session, course_id, body.topic_ids)
     job = await job_repo.enqueue_job(
         session,
         job_type="assignment_generation",
@@ -70,6 +73,7 @@ async def list_assignments(
     user: CurrentUser = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ) -> list[dict]:
+    await require_course(session, user, course_id)
     rows = await repo.list_assignments(
         session,
         course_id=course_id,
@@ -96,6 +100,7 @@ async def get_assignment(
     assignment = await repo.get_assignment(session, assignment_id)
     if assignment is None:
         raise NotFound("Assignment not found")
+    await require_course(session, user, assignment.course_id)
     if assignment.status != "published" and not user.is_staff:
         raise Forbidden("Assignment is not published")
     data: dict = {
@@ -148,6 +153,7 @@ async def submit_assignment(
     assignment = await repo.get_assignment(session, assignment_id)
     if assignment is None or assignment.status != "published":
         raise NotFound("Published assignment not found")
+    await require_course(session, user, assignment.course_id)
     existing = await repo.get_user_submission(session, assignment_id=assignment_id, user_id=user.user_id)
     if existing is not None:
         raise Conflict("You have already submitted this assignment")

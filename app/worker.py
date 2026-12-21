@@ -4,10 +4,11 @@ import asyncio
 import logging
 import os
 import socket
+from uuid import UUID
 
-from app.core.database import SessionLocal
+from app.core.database import SessionFactory
 from app.repositories import jobs as job_repo
-from app.services.job_handlers import dispatch_job
+from app.services.job_handlers import JobHandler, dispatch_job
 
 logger = logging.getLogger(__name__)
 
@@ -15,21 +16,32 @@ POLL_INTERVAL = 3
 RECOVERY_INTERVAL = 60
 
 
-async def process_job(job_id, job_type: str, payload: dict, created_by) -> None:
+async def process_job(
+    job_id: UUID,
+    job_type: str,
+    payload: dict,
+    created_by: UUID | None,
+    *,
+    session_factory=SessionFactory,
+    handlers: dict[str, JobHandler] | None = None,
+) -> None:
     """Execute one claimed job WITHOUT holding an open DB transaction during LLM calls."""
     try:
         result = await dispatch_job(
             job_type=job_type,
             payload=payload,
             created_by=created_by,
+            job_id=job_id,
+            session_factory=session_factory,
+            handlers=handlers,
         )
-        async with SessionLocal() as session:
+        async with session_factory() as session:
             await job_repo.complete_job(session, job_id, result=result)
             await session.commit()
         logger.info("job_succeeded id=%s type=%s", job_id, job_type)
     except Exception as exc:
         logger.warning("job_failed id=%s type=%s error_type=%s", job_id, job_type, type(exc).__name__)
-        async with SessionLocal() as session:
+        async with session_factory() as session:
             await job_repo.fail_job(session, job_id, error=f"Job failed ({type(exc).__name__}).")
             await session.commit()
 
@@ -43,14 +55,14 @@ async def run_worker(worker_id: str | None = None) -> None:
         try:
             now = asyncio.get_running_loop().time()
             if now - last_recovery >= RECOVERY_INTERVAL:
-                async with SessionLocal() as session:
+                async with SessionFactory() as session:
                     recovered = await job_repo.recover_stuck_jobs(session, timeout_minutes=10)
                     await session.commit()
                 if recovered:
                     logger.info("recovered_stuck_jobs count=%d", recovered)
                 last_recovery = now
 
-            async with SessionLocal() as session:
+            async with SessionFactory() as session:
                 job = await job_repo.claim_next_job(session, worker_id=wid)
                 if job is None:
                     await session.rollback()

@@ -1,12 +1,37 @@
-"""Unified ``ai_jobs`` dispatcher mapping all 5 job types to ``app.ai`` entry points."""
+"""Unified ``ai_jobs`` dispatcher mapping all 5 job types to ``app.ai`` entry points.
+
+Constructs real SQLAlchemy repository adapters from ``session_factory`` so
+persisted ``ai_jobs.payload`` rows contain only JSON-serializable IDs and
+request parameters — never Python repository instances or callables.
+"""
 
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
-JobHandler = Callable[[dict[str, Any], UUID | None], Awaitable[dict[str, Any]]]
+from sqlalchemy import delete, select
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from app.ai.assignments.schemas import AssignmentTask, GeneratedAssignment, RubricCriterion
+from app.ai.mcp_server.backend_adapters import SQLTopicChunkRepository
+from app.ai.quiz.schemas import FillBlankQuestion, MCQQuestion
+from app.ai.retrieval.topic_adapter import TopicRetrieverAdapter
+from app.models.assignments import Assignment, AssignmentCriterion, Submission
+from app.models.content import EMBEDDING_DIM
+from app.models.platform import EvalCase, EvaluationRun
+from app.models.quizzes import Question, QuestionSource, Quiz
+from app.repositories.ai_adapters import (
+    SQLAssignmentRepository,
+    SQLIngestionChunkRepository,
+    SQLIngestionDocumentRepository,
+    SQLQuizRepository,
+)
+from app.repositories.evaluation import save_evaluation_result
+
+JobHandler = Callable[[dict[str, Any], UUID | None, UUID | None], Awaitable[dict[str, Any]]]
 
 _REQUIRED_JOB_TYPES = (
     "ingest",
@@ -17,22 +42,110 @@ _REQUIRED_JOB_TYPES = (
 )
 
 
-def build_default_handlers(session_factory=None) -> dict[str, JobHandler]:
-    """Build the canonical handler map for all 5 ``01_schema.sql`` job types.
+class _SessionTopicRetriever:
+    """Short-lived-session wrapper around ``SQLTopicChunkRepository``."""
 
-    Each handler delegates directly to the shared ``app.ai`` module rather than
-    re-implementing parsing, retrieval, generation, grading, or evaluation.
+    def __init__(self, session_factory: async_sessionmaker[AsyncSession]) -> None:
+        self._session_factory = session_factory
+
+    async def get_topic_chunks(self, course_id: UUID, topic_ids: list[UUID]):
+        async with self._session_factory() as session:
+            adapter = TopicRetrieverAdapter(SQLTopicChunkRepository(session))
+            return await adapter.get_topic_chunks(course_id, topic_ids)
+
+
+class _SessionChunkRepository:
+    """Concurrency-safe wrapper giving each parallel search its own ``AsyncSession``.
+
+    Required because ``RetrievalPipeline`` executes ``keyword_search`` and
+    ``semantic_search`` via ``asyncio.gather()``, and ``asyncpg`` forbids
+    concurrent operations on a single connection.
     """
 
-    async def handle_ingest(payload: dict[str, Any], created_by: UUID | None) -> dict[str, Any]:
+    def __init__(self, session_factory: async_sessionmaker[AsyncSession]) -> None:
+        self._session_factory = session_factory
+
+    async def keyword_search(self, *, course_id: UUID, query: str, limit: int = 20):
+        from app.ai.retrieval.repository import ChunkRepository
+
+        async with self._session_factory() as session:
+            return await ChunkRepository(session).keyword_search(
+                course_id=course_id, query=query, limit=limit
+            )
+
+    async def semantic_search(self, *, course_id: UUID, query_embedding, limit: int = 20):
+        from app.ai.retrieval.repository import ChunkRepository
+
+        async with self._session_factory() as session:
+            return await ChunkRepository(session).semantic_search(
+                course_id=course_id, query_embedding=query_embedding, limit=limit
+            )
+
+
+def _orm_question_to_schema(q: Question, source_chunk_ids: list[UUID]) -> MCQQuestion | FillBlankQuestion:
+    if q.type == "mcq":
+        return MCQQuestion(
+            type="mcq",
+            text=q.text,
+            options=list(q.options or []),
+            correct_index=int(q.correct_index or 0),
+            explanation=q.explanation or "",
+            topic_id=q.topic_id,
+            source_chunk_ids=source_chunk_ids,
+        )
+    return FillBlankQuestion(
+        type="fill_blank",
+        text=q.text,
+        accepted_answers=list(q.accepted_answers or []),
+        explanation=q.explanation or "",
+        topic_id=q.topic_id,
+        source_chunk_ids=source_chunk_ids,
+    )
+
+
+def _require_created_by(created_by: UUID | None, job_type: str) -> UUID:
+    if created_by is None:
+        raise ValueError(f"{job_type} job requires a valid created_by user UUID.")
+    return created_by
+
+
+def _parse_quiz_counts(payload: dict[str, Any]) -> tuple[int, int]:
+    counts = payload.get("question_counts")
+    if isinstance(counts, dict):
+        return int(counts.get("mcq", 0)), int(counts.get("fill_blank", 0))
+    return int(payload.get("mcq_count", 0)), int(payload.get("fill_blank_count", 0))
+
+
+def build_default_handlers(
+    session_factory: async_sessionmaker[AsyncSession] | None = None,
+    *,
+    quiz_llm_factory: Callable[[UUID], Any] | None = None,
+    assignment_llm_factory: Callable[[UUID], Any] | None = None,
+    tutor_llm_factory: Callable[[str], Any] | None = None,
+    grounding_checker_factory: Callable[[str], Any] | None = None,
+    embedding_fn: Callable[..., Awaitable[Any]] | None = None,
+    quiz_semantic_judge_factory: Callable[[UUID], Any] | None = None,
+) -> dict[str, JobHandler]:
+    """Build the canonical handler map for all 5 ``01_schema.sql`` job types."""
+
+    def _sf() -> async_sessionmaker[AsyncSession]:
+        if session_factory is None:
+            raise RuntimeError("Worker session_factory is required to execute persisted jobs.")
+        return session_factory
+
+    async def handle_ingest(
+        payload: dict[str, Any],
+        created_by: UUID | None,
+        job_id: UUID | None = None,
+    ) -> dict[str, Any]:
         from app.ai.ingestion.pipeline import ingest_document
         from app.ai.llm.config import settings as ai_settings
 
-        document_id = str(payload["document_id"])
-        doc_repo = payload.get("_doc_repo")
-        chunk_repo = payload.get("_chunk_repo")
-        if doc_repo is None or chunk_repo is None:
-            raise RuntimeError("Real document/chunk repository adapter must be injected by worker runtime.")
+        sf = _sf()
+        document_id = str(UUID(str(payload["document_id"])))
+        doc_repo = SQLIngestionDocumentRepository(sf)
+        chunk_repo = SQLIngestionChunkRepository(sf)
+
         result = await ingest_document(
             document_id,
             doc_repo=doc_repo,
@@ -42,67 +155,256 @@ def build_default_handlers(session_factory=None) -> dict[str, JobHandler]:
         )
         return result.model_dump(mode="json")
 
-    async def handle_quiz_generation(payload: dict[str, Any], created_by: UUID | None) -> dict[str, Any]:
+    async def _handle_regenerate_question(
+        payload: dict[str, Any],
+        sf: async_sessionmaker[AsyncSession],
+    ) -> dict[str, Any]:
+        from app.ai.quiz.llm_adapter import QuizLLMAdapter
+        from app.ai.quiz.pipeline import regenerate_question
+
+        quiz_id = UUID(str(payload["quiz_id"]))
+        question_id = UUID(str(payload["question_id"]))
+        hint = payload.get("hint")
+
+        async with sf() as session:
+            quiz = await session.get(Quiz, quiz_id)
+            if quiz is None:
+                raise ValueError(f"Quiz {quiz_id} not found.")
+            if quiz.status != "draft":
+                raise ValueError("Only questions in a draft quiz can be regenerated.")
+            target = await session.get(Question, question_id)
+            if target is None or target.quiz_id != quiz_id:
+                raise ValueError(f"Question {question_id} does not belong to quiz {quiz_id}.")
+            course_id = quiz.course_id
+            difficulty = target.difficulty or quiz.difficulty
+
+            siblings = list(
+                (
+                    await session.execute(
+                        select(Question).where(Question.quiz_id == quiz_id).order_by(Question.position.asc())
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            q_ids = [s.id for s in siblings]
+            src_rows = (
+                await session.execute(
+                    select(QuestionSource).where(QuestionSource.question_id.in_(q_ids))
+                )
+            ).scalars().all()
+            sources_by_q: dict[UUID, list[UUID]] = {}
+            for sr in src_rows:
+                sources_by_q.setdefault(sr.question_id, []).append(sr.chunk_id)
+
+            target_schema = _orm_question_to_schema(target, sources_by_q.get(target.id, []))
+            accepted_schemas = [
+                _orm_question_to_schema(s, sources_by_q.get(s.id, []))
+                for s in siblings
+                if s.id != target.id and s.topic_id is not None and sources_by_q.get(s.id)
+            ]
+            existing_embs_stmt = select(Question.embedding).where(
+                Question.course_id == course_id,
+                Question.id != target.id,
+                Question.embedding.is_not(None),
+            )
+            existing_embeddings = [
+                list(vec)
+                for vec in (await session.execute(existing_embs_stmt)).scalars().all()
+                if vec is not None
+            ]
+            topic_id = target.topic_id
+
+        if topic_id is None:
+            raise ValueError(f"Question {question_id} has no topic_id; cannot retrieve grounded material.")
+
+        retriever = _SessionTopicRetriever(sf)
+        chunks = await retriever.get_topic_chunks(course_id, [topic_id])
+        if not chunks:
+            raise ValueError(f"No ready learning material found for topic {topic_id}.")
+
+        llm = quiz_llm_factory(course_id) if quiz_llm_factory else QuizLLMAdapter(course_id)
+        judge = quiz_semantic_judge_factory(course_id) if quiz_semantic_judge_factory else None
+
+        replacement = await regenerate_question(
+            course_id=course_id,
+            question=target_schema,
+            chunks=chunks,
+            accepted_questions=accepted_schemas,
+            existing_embeddings=existing_embeddings,
+            difficulty=difficulty,
+            hint=hint,
+            language=str(payload.get("language", "en")),
+            llm=llm,
+            semantic_judge=judge,
+        )
+        new_emb = (await llm.embed([replacement.text]))[0]
+        if len(new_emb) != EMBEDDING_DIM:
+            raise ValueError(
+                f"Question embedding dimension mismatch: database requires {EMBEDDING_DIM}, got {len(new_emb)}."
+            )
+
+        async with sf() as session:
+            target = await session.get(Question, question_id)
+            if target is None or target.quiz_id != quiz_id:
+                raise ValueError(f"Question {question_id} no longer exists in quiz {quiz_id}.")
+            target.text = replacement.text
+            target.topic_id = replacement.topic_id
+            target.options = list(replacement.options) if isinstance(replacement, MCQQuestion) else None
+            target.correct_index = replacement.correct_index if isinstance(replacement, MCQQuestion) else None
+            target.accepted_answers = (
+                list(replacement.accepted_answers) if isinstance(replacement, FillBlankQuestion) else None
+            )
+            target.explanation = replacement.explanation
+            target.embedding = new_emb
+            await session.execute(delete(QuestionSource).where(QuestionSource.question_id == target.id))
+            for chunk_id in dict.fromkeys(replacement.source_chunk_ids):
+                session.add(QuestionSource(question_id=target.id, chunk_id=chunk_id))
+            await session.commit()
+
+        return {"quiz_id": str(quiz_id), "question_id": str(question_id), "regenerated": True}
+
+    async def handle_quiz_generation(
+        payload: dict[str, Any],
+        created_by: UUID | None,
+        job_id: UUID | None = None,
+    ) -> dict[str, Any]:
+        sf = _sf()
+        if payload.get("quiz_id") and payload.get("question_id"):
+            return await _handle_regenerate_question(payload, sf)
+
         from app.ai.quiz.llm_adapter import QuizLLMAdapter
         from app.ai.quiz.pipeline import generate_quiz
 
+        user_id = _require_created_by(created_by, "quiz_generation")
         course_id = UUID(str(payload["course_id"]))
         topic_ids = [UUID(str(t)) for t in payload["topic_ids"]]
-        retriever = payload.get("_retriever")
-        repository = payload.get("_repository")
-        llm = payload.get("_llm") or QuizLLMAdapter(course_id)
-        if retriever is None or repository is None:
-            raise RuntimeError("Quiz retriever/repository adapters must be injected by worker runtime.")
+        mcq_count, fill_blank_count = _parse_quiz_counts(payload)
+
+        retriever = _SessionTopicRetriever(sf)
+        repository = SQLQuizRepository(sf)
+        llm = quiz_llm_factory(course_id) if quiz_llm_factory else QuizLLMAdapter(course_id)
+        judge = quiz_semantic_judge_factory(course_id) if quiz_semantic_judge_factory else None
+
         quiz_id = await generate_quiz(
             course_id=course_id,
-            created_by=created_by or course_id,
+            created_by=user_id,
             topic_ids=topic_ids,
-            mcq_count=int(payload.get("mcq_count", 0)),
-            fill_blank_count=int(payload.get("fill_blank_count", 0)),
+            mcq_count=mcq_count,
+            fill_blank_count=fill_blank_count,
             difficulty=str(payload.get("difficulty", "medium")),
             language=str(payload.get("language", "en")),
             retriever=retriever,
             llm=llm,
             repository=repository,
+            semantic_judge=judge,
         )
         return {"quiz_id": str(quiz_id)}
 
-    async def handle_assignment_generation(payload: dict[str, Any], created_by: UUID | None) -> dict[str, Any]:
+    async def handle_assignment_generation(
+        payload: dict[str, Any],
+        created_by: UUID | None,
+        job_id: UUID | None = None,
+    ) -> dict[str, Any]:
         from app.ai.assignments.pipeline import AssignmentLLMAdapter, generate_assignment
 
+        sf = _sf()
+        user_id = _require_created_by(created_by, "assignment_generation")
         course_id = UUID(str(payload["course_id"]))
         topic_ids = [UUID(str(t)) for t in payload["topic_ids"]]
-        retriever = payload.get("_retriever")
-        repository = payload.get("_repository")
-        llm = payload.get("_llm") or AssignmentLLMAdapter(course_id)
-        if retriever is None:
-            raise RuntimeError("Topic retriever adapter must be injected by worker runtime.")
+
+        retriever = _SessionTopicRetriever(sf)
+        repository = SQLAssignmentRepository(sf)
+        llm = (
+            assignment_llm_factory(course_id)
+            if assignment_llm_factory
+            else AssignmentLLMAdapter(course_id)
+        )
+
         assignment, assignment_id = await generate_assignment(
             course_id=course_id,
-            created_by=created_by or course_id,
+            created_by=user_id,
             topic_ids=topic_ids,
             task_count=int(payload.get("task_count", 1)),
             difficulty=str(payload.get("difficulty", "medium")),
             learning_objectives=list(payload.get("learning_objectives", ["Demonstrate understanding."])),
+            language=str(payload.get("language", "en")),
             retriever=retriever,
             llm=llm,
             repository=repository,
         )
         return {"assignment_id": str(assignment_id) if assignment_id else None, "title": assignment.title}
 
-    async def handle_grading(payload: dict[str, Any], created_by: UUID | None) -> dict[str, Any]:
+    async def handle_grading(
+        payload: dict[str, Any],
+        created_by: UUID | None,
+        job_id: UUID | None = None,
+    ) -> dict[str, Any]:
         from app.ai.assignments.pipeline import AssignmentLLMAdapter, evaluate_assignment_submission
 
-        course_id = UUID(str(payload["course_id"]))
-        llm = payload.get("_llm") or AssignmentLLMAdapter(course_id)
+        sf = _sf()
+        assignment_id = UUID(str(payload["assignment_id"]))
+        submission_id = UUID(str(payload["submission_id"]))
+
+        async with sf() as session:
+            assignment_row = await session.get(Assignment, assignment_id)
+            if assignment_row is None:
+                raise ValueError(f"Assignment {assignment_id} not found.")
+            sub_row = await session.get(Submission, submission_id)
+            if sub_row is None or sub_row.assignment_id != assignment_id:
+                raise ValueError(f"Submission {submission_id} does not belong to assignment {assignment_id}.")
+            if payload.get("course_id") and UUID(str(payload["course_id"])) != assignment_row.course_id:
+                raise ValueError("Job course_id does not match assignment course_id.")
+
+            criteria_rows = list(
+                (
+                    await session.execute(
+                        select(AssignmentCriterion)
+                        .where(AssignmentCriterion.assignment_id == assignment_id)
+                        .order_by(AssignmentCriterion.position.asc())
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            if not criteria_rows:
+                raise ValueError(f"Assignment {assignment_id} has no marking criteria.")
+
+            course_id = assignment_row.course_id
+            submission_text = str(payload.get("submission_text") or sub_row.text_answer or "")
+            tasks = [AssignmentTask.model_validate(t) for t in (assignment_row.tasks or [])]
+            rubric = [
+                RubricCriterion(
+                    name=c.name,
+                    description=c.description or c.name,
+                    max_points=float(c.max_marks),
+                )
+                for c in criteria_rows
+            ]
+            assignment_schema = GeneratedAssignment(
+                title=assignment_row.title,
+                instructions=assignment_row.instructions,
+                difficulty="medium",
+                learning_objectives=["Evaluate submitted work against trainer rubric."],
+                tasks=tasks,
+                rubric=rubric,
+            )
+
+        llm = (
+            assignment_llm_factory(course_id)
+            if assignment_llm_factory
+            else AssignmentLLMAdapter(course_id)
+        )
+        repository = SQLAssignmentRepository(sf)
+
         evaluation, feedback_id = await evaluate_assignment_submission(
             course_id=course_id,
-            assignment_id=UUID(str(payload["assignment_id"])),
-            submission_id=UUID(str(payload["submission_id"])),
-            assignment=payload["_assignment"],
-            submission_text=str(payload["submission_text"]),
+            assignment_id=assignment_id,
+            submission_id=submission_id,
+            assignment=assignment_schema,
+            submission_text=submission_text,
             llm=llm,
-            repository=payload.get("_repository"),
+            repository=repository,
         )
         return {
             "feedback_id": str(feedback_id) if feedback_id else None,
@@ -110,16 +412,137 @@ def build_default_handlers(session_factory=None) -> dict[str, JobHandler]:
             "max_points": evaluation.max_points,
         }
 
-    async def handle_evaluation(payload: dict[str, Any], created_by: UUID | None) -> dict[str, Any]:
-        from app.ai.evaluation.ragas_runner import run_ragas_evaluation
+    async def handle_evaluation(
+        payload: dict[str, Any],
+        created_by: UUID | None,
+        job_id: UUID | None = None,
+    ) -> dict[str, Any]:
+        from app.ai.llm import embed as default_embed
+        from app.ai.retrieval import HybridRetriever, HybridTutorRetrieverAdapter
+        from app.ai.retrieval.adapters import LLMModuleEmbeddingAdapter
+        from app.ai.retrieval.repository import ChunkRepository
+        from app.ai.tutor import make_grounding_checker, make_llm, run_tutor
 
-        out = await run_ragas_evaluation(
-            payload.get("_cases", []),
-            tutor_runner=payload["_tutor_runner"],
-            config=payload.get("config"),
-            ragas_evaluator=payload.get("_ragas_evaluator"),
+        sf = _sf()
+        course_id = UUID(str(payload["course_id"]))
+        embed_callable = embedding_fn or default_embed
+
+        async with sf() as session:
+            run_row: EvaluationRun | None = None
+            if payload.get("evaluation_run_id"):
+                run_row = await session.get(EvaluationRun, UUID(str(payload["evaluation_run_id"])))
+            elif job_id is not None:
+                run_row = (
+                    await session.execute(
+                        select(EvaluationRun).where(EvaluationRun.job_id == job_id)
+                    )
+                ).scalar_one_or_none()
+
+            if run_row is not None:
+                run_row.status = "running"
+                await session.commit()
+                run_id = run_row.id
+            else:
+                run_id = None
+
+            cases = list(
+                (
+                    await session.execute(
+                        select(EvalCase)
+                        .where(EvalCase.course_id == course_id)
+                        .order_by(EvalCase.created_at.asc())
+                    )
+                )
+                .scalars()
+                .all()
+            )
+
+        if not cases:
+            if run_id is not None:
+                async with sf() as session:
+                    run_row = await session.get(EvaluationRun, run_id)
+                    if run_row is not None:
+                        run_row.status = "completed"
+                        run_row.metrics = {"total_cases": 0, "grounded_rate": 0.0, "refusal_rate": 0.0}
+                        run_row.finished_at = datetime.now(UTC)
+                        await session.commit()
+            return {"evaluation_run_id": str(run_id) if run_id else None, "total_cases": 0}
+
+        llm = tutor_llm_factory(str(course_id)) if tutor_llm_factory else make_llm(str(course_id), caller="evaluation")
+        grounding = (
+            grounding_checker_factory(str(course_id))
+            if grounding_checker_factory
+            else make_grounding_checker(str(course_id), caller="tutor_grounding")
         )
-        return out.model_dump(mode="json")
+
+        grounded_count = 0
+        refused_count = 0
+        error_count = 0
+
+        for case in cases:
+            answer: str | None = None
+            contexts: list[str] = []
+            case_metrics: dict[str, Any] = {}
+            err_msg: str | None = None
+            try:
+                hybrid = HybridRetriever(
+                    _SessionChunkRepository(sf),
+                    LLMModuleEmbeddingAdapter(embed_callable, caller="retrieval"),
+                )
+                tutor_retriever = HybridTutorRetrieverAdapter(hybrid)
+                tutor_res = await run_tutor(
+                    course_id=str(course_id),
+                    question=case.question,
+                    retriever=tutor_retriever,
+                    llm=llm,
+                    grounding_checker=grounding,
+                    require_grounding=True,
+                )
+                answer = tutor_res.answer
+                contexts = [c.document for c in tutor_res.citations]
+                case_metrics = {
+                    "grounding_ok": tutor_res.grounding_ok,
+                    "refused": tutor_res.refused,
+                    "citation_count": len(tutor_res.citations),
+                    "guardrail_flags": list(tutor_res.guardrail_flags),
+                }
+                if tutor_res.grounding_ok:
+                    grounded_count += 1
+                if tutor_res.refused:
+                    refused_count += 1
+            except Exception as exc:
+                error_count += 1
+                err_msg = f"Evaluation case failed ({type(exc).__name__})."
+
+            if run_id is not None:
+                async with sf() as session:
+                    await save_evaluation_result(
+                        session,
+                        run_id=run_id,
+                        case_id=case.id,
+                        answer=answer,
+                        contexts=contexts or None,
+                        metrics=case_metrics or None,
+                        error=err_msg,
+                    )
+                    await session.commit()
+
+        summary = {
+            "total_cases": len(cases),
+            "grounded_rate": round(grounded_count / len(cases), 4),
+            "refusal_rate": round(refused_count / len(cases), 4),
+            "error_count": error_count,
+        }
+        if run_id is not None:
+            async with sf() as session:
+                run_row = await session.get(EvaluationRun, run_id)
+                if run_row is not None:
+                    run_row.status = "completed" if error_count < len(cases) else "failed"
+                    run_row.metrics = summary
+                    run_row.finished_at = datetime.now(UTC)
+                    await session.commit()
+
+        return {"evaluation_run_id": str(run_id) if run_id else None, **summary}
 
     return {
         "ingest": handle_ingest,
@@ -135,11 +558,15 @@ async def dispatch_job(
     job_type: str,
     payload: dict[str, Any],
     created_by: UUID | None = None,
+    job_id: UUID | None = None,
+    session_factory: async_sessionmaker[AsyncSession] | None = None,
     handlers: dict[str, JobHandler] | None = None,
 ) -> dict[str, Any]:
-    handler_map = handlers if handlers is not None else build_default_handlers()
+    handler_map = (
+        handlers if handlers is not None else build_default_handlers(session_factory=session_factory)
+    )
     if job_type not in handler_map:
         raise ValueError(
             f"Unknown job type {job_type!r}. Expected one of: {list(_REQUIRED_JOB_TYPES)}"
         )
-    return await handler_map[job_type](payload, created_by)
+    return await handler_map[job_type](payload, created_by, job_id)

@@ -9,6 +9,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.ai.guardrails.text import mask_pii, sanitize_user_input
 from app.ai.retrieval import HybridRetriever, HybridTutorRetrieverAdapter
 from app.ai.retrieval.adapters import LLMModuleEmbeddingAdapter
 from app.ai.retrieval.repository import ChunkRepository
@@ -16,12 +17,13 @@ from app.ai.tutor import (
     ChatMessage,
     make_grounding_checker,
     make_llm,
-    stream_tutor,
+    run_tutor,
 )
 from app.core.database import get_session
 from app.core.dependencies import CurrentUser, get_current_user
 from app.core.errors import Forbidden, NotFound
 from app.repositories import tutor as repo
+from app.services.courses import require_course
 
 router = APIRouter(prefix="", tags=["tutor"])
 
@@ -45,6 +47,7 @@ async def create_conversation(
     user: CurrentUser = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ) -> dict:
+    await require_course(session, user, course_id)
     convo = await repo.create_conversation(
         session,
         course_id=course_id,
@@ -66,6 +69,7 @@ async def list_conversations(
     user: CurrentUser = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ) -> list[dict]:
+    await require_course(session, user, course_id)
     rows = await repo.list_conversations(session, course_id=course_id, user_id=user.user_id)
     return [
         {
@@ -89,6 +93,7 @@ async def get_conversation(
         raise NotFound("Conversation not found")
     if convo.user_id != user.user_id and not user.is_admin:
         raise Forbidden("Not allowed to access this conversation")
+    await require_course(session, user, convo.course_id)
     messages = await repo.list_messages(session, conversation_id)
     cits = await repo.list_citations_for_messages(session, [m.id for m in messages])
     return {
@@ -124,6 +129,7 @@ async def delete_conversation(
         raise NotFound("Conversation not found")
     if convo.user_id != user.user_id and not user.is_admin:
         raise Forbidden("Not allowed to delete this conversation")
+    await require_course(session, user, convo.course_id)
     await session.delete(convo)
     await session.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -136,12 +142,13 @@ async def send_message(
     user: CurrentUser = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ) -> StreamingResponse:
-    """Stream validated ``token``, ``citations``, and ``done`` SSE events."""
+    """Stream validated ``token``, ``citations``, and ``done`` SSE events and persist real verdicts."""
     convo = await repo.get_conversation(session, conversation_id)
     if convo is None:
         raise NotFound("Conversation not found")
     if convo.user_id != user.user_id and not user.is_admin:
         raise Forbidden("Not allowed to post to this conversation")
+    await require_course(session, user, convo.course_id)
 
     prior_msgs = await repo.list_messages(session, conversation_id)
     history = [ChatMessage(role=m.role, content=m.content) for m in prior_msgs]
@@ -154,34 +161,37 @@ async def send_message(
     )
     tutor_retriever = HybridTutorRetrieverAdapter(hybrid)
 
+    sanitized_user_content = mask_pii(sanitize_user_input(body.content))
+
+    result = await run_tutor(
+        course_id=str(convo.course_id),
+        question=body.content,
+        history=history,
+        retriever=tutor_retriever,
+        llm=make_llm(str(convo.course_id), caller="tutor"),
+        grounding_checker=make_grounding_checker(str(convo.course_id), caller="tutor_grounding"),
+        require_grounding=True,
+    )
+
+    citations_payload = [c.model_dump() for c in result.citations]
+    await repo.save_turn(
+        session,
+        conversation_id=conversation_id,
+        user_content=sanitized_user_content,
+        assistant_content=result.answer,
+        citations=citations_payload,
+        grounded=bool(result.grounding_ok and not result.refused),
+        guardrail_flags=list(result.guardrail_flags),
+    )
+    await session.commit()
+
     async def event_stream() -> AsyncIterator[str]:
-        answer_parts: list[str] = []
-        collected_citations: list[dict] = []
-        async for ev in stream_tutor(
-            course_id=str(convo.course_id),
-            question=body.content,
-            history=history,
-            retriever=tutor_retriever,
-            llm=make_llm(str(convo.course_id), caller="tutor"),
-            grounding_checker=make_grounding_checker(str(convo.course_id), caller="tutor_grounding"),
-            require_grounding=True,
-        ):
+        for ev in result.events:
             if ev.type == "token":
-                answer_parts.append(ev.text)
                 yield _format_sse("token", {"text": ev.text})
             elif ev.type == "citations":
-                collected_citations = [c.model_dump() for c in ev.citations]
-                yield _format_sse("citations", {"citations": collected_citations})
+                yield _format_sse("citations", {"citations": citations_payload})
             elif ev.type == "done":
-                await repo.save_turn(
-                    session,
-                    conversation_id=conversation_id,
-                    user_content=body.content,
-                    assistant_content="".join(answer_parts),
-                    citations=collected_citations,
-                    grounded=True,
-                )
-                await session.commit()
                 yield _format_sse("done", {})
 
     return StreamingResponse(event_stream(), media_type="text/event-stream")

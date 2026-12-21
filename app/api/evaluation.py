@@ -10,6 +10,7 @@ from app.core.database import get_session
 from app.core.dependencies import CurrentUser, require_role
 from app.repositories import evaluation as repo
 from app.repositories import jobs as job_repo
+from app.services.courses import require_course
 
 router = APIRouter(prefix="", tags=["evaluation"])
 
@@ -30,6 +31,7 @@ async def list_eval_cases(
     user: CurrentUser = Depends(require_role("trainer")),
     session: AsyncSession = Depends(get_session),
 ) -> list[dict]:
+    await require_course(session, user, course_id)
     rows = await repo.list_eval_cases(session, course_id)
     return [
         {
@@ -50,6 +52,7 @@ async def create_eval_case(
     user: CurrentUser = Depends(require_role("trainer")),
     session: AsyncSession = Depends(get_session),
 ) -> dict:
+    await require_course(session, user, course_id)
     row = await repo.create_eval_case(
         session,
         course_id=course_id,
@@ -69,6 +72,7 @@ async def trigger_evaluation_run(
     user: CurrentUser = Depends(require_role("admin")),
     session: AsyncSession = Depends(get_session),
 ) -> dict:
+    await require_course(session, user, course_id)
     job = await job_repo.enqueue_job(
         session,
         job_type="evaluation",

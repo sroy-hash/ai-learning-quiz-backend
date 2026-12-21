@@ -29,16 +29,18 @@ Authoritative schema: `docs/project-reference/01_schema.sql` (v2 — single orga
 | `requirements.txt` | **Reconciled** | Merged into single `requirements.txt` matching `pyproject.toml` and `ai-dev`. |
 | `.gitignore` | **Preserved** | Existing `.gitignore` kept intact. |
 
-## Verification Results
+## Verification Results (against `ai-postgres-test`, `pgvector/pgvector:pg16`)
 
+- `alembic upgrade head` → `alembic downgrade base` → `alembic upgrade head` — **passed** (25 application tables + `alembic_version`, `vector` 1.0.0, `set_updated_at`, `protect_last_super_admin`, RLS enabled on all 26 tables)
 - `python -m compileall -q app` — **passed (0 errors)**
 - `python -m pip check` — **passed (No broken requirements found)**
-- `python -m pytest tests/ -q -rs` — **296 passed, 11 skipped, 0 failed** (5.98s)
+- `python -m pytest tests/ -q -rs` — **310 passed, 1 skipped, 0 failed** (8.78s)
+  - Real PostgreSQL worker runtime tests (`tests/test_worker_runtime_pg.py`, **passed**): API upload → `ingest` worker → 1536d chunks & `ready`; `quiz_generation` worker → `questions` + `question_sources`; single-question `regenerate_question()` preserving siblings; `assignment_generation` worker → `assignment_criteria`; `grading` worker → `submission_scores` (`ai_score` only, trainer sets `final_score`); tutor API real SSE + `grounded`, `guardrail_flags`, sanitized user content, normalized `tutor_message_citations`; `evaluation` worker → `evaluation_runs` + `evaluation_results`; missing `created_by` refused (no `course_id` fallback).
+  - Mocked / unit AI tests remain intact (only skip is opt-in live model test `tests/tutor/test_llm_connection.py:90`).
 - `git diff --check` — **clean**
 
-## Known Infrastructure Blockers
+## Known Remaining External Prerequisites
 
-- **PostgreSQL 16 + `pgvector`:** No `pgvector/pgvector:pg16` image or Postgres container is running in this local Docker environment (only `ollama/ollama:latest` and `python:3.12-slim` are cached locally). Therefore live `alembic upgrade head` and the 10 DB-backed tests in `tests/test_schema.py` and `tests/test_{attempts,courses,documents,quizzes}.py` skip cleanly.
 - **Production embeddings:** `01_schema.sql` requires `vector(1536)`. Local Ollama `nomic-embed-text` (768d) must not be mixed with or padded into 1536d production vectors.
 - **Live model limits (`qwen2.5:1.5b`):** Previously documented limitations remain honestly reported; run `tests/tutor/test_llm_connection.py` with `RUN_REAL_LLM_TESTS=1` or Azure OpenAI for live verification.
 
