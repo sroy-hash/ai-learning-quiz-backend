@@ -48,11 +48,13 @@ htmlcov/
 *.log
 
 
-# HTML
-.docs/
 
 # Ignore all Markdown files
 *.md
 
 # Keep README.md
 !README.md
+!FRONTEND_BACKEND_INTEGRATION_GUIDE.md
+!AUTHENTICATION_GUIDE.md
+!API_ENDPOINT_INVENTORY.md
+!API_IMPLEMENTATION_STATUS.md

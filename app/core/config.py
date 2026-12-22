@@ -13,7 +13,7 @@ class Settings(BaseSettings):
     SUPABASE_URL: str
     SUPABASE_SERVICE_ROLE_KEY: str
 
-    CORS_ORIGINS: str = "http://localhost:3000"
+    CORS_ORIGINS: str = "http://localhost:5173,http://localhost:3000"
 
     # Optional JWT settings for authentication (provided by environment variables)
     JWT_SECRET_KEY: str = ""
