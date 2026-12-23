@@ -1,0 +1,39 @@
+from typing import TypedDict, NotRequired
+from uuid import UUID
+
+from app.ai.quiz.dependencies import SourceChunk
+from app.ai.quiz.schemas import GeneratedQuiz
+
+
+class QuizState(TypedDict):
+
+    # Trainer request
+    org_id: UUID
+    course_id: UUID
+    created_by: UUID
+    topic_ids: list[UUID]
+    mcq_count: int
+    fill_blank_count: int
+    difficulty: str
+    language: NotRequired[str]
+
+    # Retrieved learning material
+    chunks: NotRequired[list[SourceChunk]]
+
+    # Generated quiz
+    generated_quiz: NotRequired[GeneratedQuiz]
+
+    # Embeddings
+    embeddings: NotRequired[list[list[float]]]
+    existing_embeddings: NotRequired[list[list[float]]]
+
+    # Validation results
+    accepted_indices: NotRequired[list[int]]
+    rejected_questions: NotRequired[dict[int, list[str]]]
+    count_errors: NotRequired[list[str]]
+
+    # Repair tracking
+    repair_attempts: int
+
+    # Final result
+    quiz_id: NotRequired[UUID]

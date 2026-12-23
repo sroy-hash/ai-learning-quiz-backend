@@ -1,4 +1,4 @@
-"""Assignments group: assignments, submissions (Database Schema)."""
+"""Assignments group: assignments, submissions (aligned to Supabase schema)."""
 
 import uuid
 from datetime import datetime
@@ -10,7 +10,7 @@ from sqlalchemy import CheckConstraint, ForeignKey, UniqueConstraint, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.models.base import Base, created_at_col, in_list, org_id_col, uuid_pk
+from app.models.base import Base, created_at_col, in_list, updated_at_col, uuid_pk
 
 ASSIGNMENT_STATUSES = ("draft", "published", "archived")
 SUBMISSION_STATUSES = ("submitted", "ai_graded", "graded")
@@ -21,17 +21,16 @@ class Assignment(Base):
     __table_args__ = (CheckConstraint(in_list("status", ASSIGNMENT_STATUSES), name="status_values"),)
 
     id: Mapped[uuid.UUID] = uuid_pk()
-    org_id: Mapped[uuid.UUID] = org_id_col()
     course_id: Mapped[uuid.UUID] = mapped_column(sa.Uuid, ForeignKey("courses.id", ondelete="CASCADE"), nullable=False)
     title: Mapped[str] = mapped_column(sa.Text, nullable=False)
     instructions: Mapped[str] = mapped_column(sa.Text, nullable=False)
     tasks: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False)
-    marking_guide: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False)  # never sent to learners
-    total_marks: Mapped[Decimal] = mapped_column(sa.Numeric(6, 2), nullable=False)
+    model_answer: Mapped[str | None] = mapped_column(sa.Text)
     status: Mapped[str] = mapped_column(sa.Text, nullable=False, server_default="draft")
     due_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
     created_by: Mapped[uuid.UUID] = mapped_column(sa.Uuid, ForeignKey("users.id"), nullable=False)
     created_at: Mapped[datetime] = created_at_col()
+    updated_at: Mapped[datetime] = updated_at_col()
 
 
 class Submission(Base):
@@ -43,7 +42,6 @@ class Submission(Base):
     )
 
     id: Mapped[uuid.UUID] = uuid_pk()
-    org_id: Mapped[uuid.UUID] = org_id_col()
     assignment_id: Mapped[uuid.UUID] = mapped_column(
         sa.Uuid, ForeignKey("assignments.id", ondelete="CASCADE"), nullable=False
     )
@@ -60,3 +58,4 @@ class Submission(Base):
         sa.DateTime(timezone=True), nullable=False, server_default=text("now()")
     )
     graded_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
+    updated_at: Mapped[datetime] = updated_at_col()

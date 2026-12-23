@@ -1,4 +1,4 @@
-"""Tutor group: tutor_conversations, tutor_messages (Database Schema)."""
+"""Tutor group: tutor_conversations, tutor_messages (aligned to Supabase schema)."""
 
 import uuid
 from datetime import datetime
@@ -9,7 +9,7 @@ from sqlalchemy import CheckConstraint, ForeignKey, Index
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.models.base import Base, created_at_col, in_list, org_id_col, uuid_pk
+from app.models.base import Base, created_at_col, in_list, updated_at_col, uuid_pk
 
 MESSAGE_ROLES = ("user", "assistant")
 
@@ -18,11 +18,11 @@ class TutorConversation(Base):
     __tablename__ = "tutor_conversations"
 
     id: Mapped[uuid.UUID] = uuid_pk()
-    org_id: Mapped[uuid.UUID] = org_id_col()
     course_id: Mapped[uuid.UUID] = mapped_column(sa.Uuid, ForeignKey("courses.id", ondelete="CASCADE"), nullable=False)
     user_id: Mapped[uuid.UUID] = mapped_column(sa.Uuid, ForeignKey("users.id"), nullable=False)
     title: Mapped[str] = mapped_column(sa.Text, nullable=False, server_default="New conversation")
     created_at: Mapped[datetime] = created_at_col()
+    updated_at: Mapped[datetime] = updated_at_col()
 
 
 class TutorMessage(Base):
@@ -33,12 +33,13 @@ class TutorMessage(Base):
     )
 
     id: Mapped[uuid.UUID] = uuid_pk()
-    org_id: Mapped[uuid.UUID] = org_id_col()
     conversation_id: Mapped[uuid.UUID] = mapped_column(
         sa.Uuid, ForeignKey("tutor_conversations.id", ondelete="CASCADE"), nullable=False
     )
     role: Mapped[str] = mapped_column(sa.Text, nullable=False)
     content: Mapped[str] = mapped_column(sa.Text, nullable=False)
-    citations: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB)  # {chunk_id, document, page}
+    grounded: Mapped[bool | None] = mapped_column(sa.Boolean)
     guardrail_flags: Mapped[list[Any] | None] = mapped_column(JSONB)
+    input_tokens: Mapped[int | None] = mapped_column(sa.Integer)
+    output_tokens: Mapped[int | None] = mapped_column(sa.Integer)
     created_at: Mapped[datetime] = created_at_col()

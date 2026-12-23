@@ -47,7 +47,6 @@ async def process_job(job):
         result = await dispatch_job(
             job_type=job.type,
             payload=job.payload,
-            org_id=job.org_id,
         )
 
         # Mark job as successfully completed.

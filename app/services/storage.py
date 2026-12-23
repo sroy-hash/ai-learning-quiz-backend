@@ -1,8 +1,9 @@
 """Upload storage under UPLOAD_DIR: server-side type and size checks (25 MB, PDF/DOCX/TXT/MD),
-generated file names, never the user's file name. Owner: B2.
+generated file names, never the user's file name.
 """
 
 import io
+import logging
 import uuid
 import zipfile
 from pathlib import Path
@@ -12,12 +13,33 @@ from fastapi import UploadFile
 from app.core.config import settings
 from app.core.errors import FileTooLarge, UnsupportedFileType
 
+logger = logging.getLogger(__name__)
+
 MIME_TYPES = {
     ".pdf": "application/pdf",
     ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     ".txt": "text/plain",
     ".md": "text/markdown",
 }
+
+
+def upload_root() -> Path:
+    """Return a writable upload root, falling back to ./uploads if default /data/uploads is read-only."""
+    configured = Path(settings.upload_dir)
+    try:
+        configured.mkdir(parents=True, exist_ok=True)
+        return configured
+    except OSError:
+        if settings.upload_dir != "/data/uploads":
+            raise
+        fallback = Path("uploads").resolve()
+        fallback.mkdir(parents=True, exist_ok=True)
+        logger.warning(
+            "Default upload_dir %s is not writable; using local fallback %s",
+            settings.upload_dir,
+            fallback,
+        )
+        return fallback
 
 
 def _content_matches(suffix: str, data: bytes) -> bool:
@@ -37,7 +59,7 @@ def _content_matches(suffix: str, data: bytes) -> bool:
     return b"\x00" not in data
 
 
-async def save(file: UploadFile, org_id: uuid.UUID) -> tuple[str, str, int]:
+async def save(file: UploadFile, scope_id: uuid.UUID) -> tuple[str, str, int]:
     """Validate and store an upload under a generated name. Returns (path, mime_type, size)."""
     suffix = Path(file.filename or "").suffix.lower()
     if suffix not in MIME_TYPES:
@@ -47,7 +69,7 @@ async def save(file: UploadFile, org_id: uuid.UUID) -> tuple[str, str, int]:
         raise FileTooLarge("Upload is over the size limit")
     if not data or not _content_matches(suffix, data):
         raise UnsupportedFileType("File is empty or its content does not match its extension")
-    folder = Path(settings.upload_dir) / str(org_id)
+    folder = upload_root() / str(scope_id)
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / f"{uuid.uuid4().hex}{suffix}"
     path.write_bytes(data)

@@ -1,4 +1,4 @@
-"""Schema tests. The metadata tests need no database; the DB tests need `alembic upgrade head` on DATABASE_URL."""
+"""Schema tests aligned to the course-scoped Supabase PostgreSQL schema."""
 
 import asyncio
 import uuid
@@ -13,15 +13,27 @@ from sqlalchemy.ext.asyncio import AsyncConnection, create_async_engine
 from app.core.config import settings
 from app.models import Base
 
-NO_ORG_ID = {"organizations", "users"}
+COURSE_SCOPED_TABLES = {
+    "topics",
+    "enrollments",
+    "documents",
+    "document_chunks",
+    "quizzes",
+    "assignments",
+    "tutor_conversations",
+    "eval_cases",
+}
 
 
-def test_metadata_has_the_22_schema_tables() -> None:
-    assert len(Base.metadata.tables) == 22
+def test_metadata_has_expected_schema_tables() -> None:
+    assert len(Base.metadata.tables) == 21
+    assert {"courses", "documents", "document_chunks", "ai_jobs", "users", "quizzes"}.issubset(
+        Base.metadata.tables.keys()
+    )
 
 
-def test_every_tenant_table_has_org_id() -> None:
-    missing = [t.name for t in Base.metadata.tables.values() if t.name not in NO_ORG_ID and "org_id" not in t.c]
+def test_course_scoped_tables_have_course_id() -> None:
+    missing = [name for name in COURSE_SCOPED_TABLES if "course_id" not in Base.metadata.tables[name].c]
     assert missing == []
 
 
@@ -52,29 +64,54 @@ def _db(fn: Callable[[AsyncConnection], Awaitable[Any]]) -> Any:
 
 
 async def _seed(conn: AsyncConnection) -> dict[str, uuid.UUID]:
-    org = (
-        await conn.execute(text("INSERT INTO organizations (name, slug) VALUES ('Acme','acme') RETURNING id"))
-    ).scalar_one()
+    email = f"schema-{uuid.uuid4().hex[:8]}@x.io"
     user = (
         await conn.execute(
-            text("INSERT INTO users (email, password_hash, full_name) VALUES ('a@x.io','h','A') RETURNING id")
+            text(
+                "INSERT INTO users (email, password_hash, full_name, role) "
+                "VALUES (:e,'h','A','trainer') RETURNING id"
+            ),
+            {"e": email},
         )
     ).scalar_one()
     course = (
         await conn.execute(
-            text("INSERT INTO courses (org_id, title, created_by) VALUES (:o,'C',:u) RETURNING id"),
-            {"o": org, "u": user},
+            text("INSERT INTO courses (title, created_by) VALUES ('C',:u) RETURNING id"),
+            {"u": user},
         )
     ).scalar_one()
-    return {"org": org, "user": user, "course": course}
+    return {"user": user, "course": course}
 
 
-def test_deleting_an_organisation_cascades_to_courses() -> None:
+def test_deleting_a_course_cascades_to_documents_and_chunks() -> None:
     async def body(conn: AsyncConnection) -> None:
         ids = await _seed(conn)
-        await conn.execute(text("DELETE FROM organizations WHERE id = :o"), {"o": ids["org"]})
-        left = (await conn.execute(text("SELECT count(*) FROM courses"))).scalar_one()
-        assert left == 0
+        doc = (
+            await conn.execute(
+                text(
+                    "INSERT INTO documents (course_id, filename, mime_type, size_bytes, storage_path, content_hash, uploaded_by)"
+                    " VALUES (:c,'f.pdf','application/pdf',1,'/data/x','deadbeef',:u) RETURNING id"
+                ),
+                {"c": ids["course"], "u": ids["user"]},
+            )
+        ).scalar_one()
+        vector = "[" + ",".join(["0"] * 1536) + "]"
+        await conn.execute(
+            text(
+                "INSERT INTO document_chunks (course_id, document_id, chunk_index, content, token_count, embedding)"
+                " VALUES (:c,:d,0,'cascade check',2,CAST(:e AS vector))"
+            ),
+            {"c": ids["course"], "d": doc, "e": vector},
+        )
+        await conn.execute(text("DELETE FROM courses WHERE id = :c"), {"c": ids["course"]})
+        docs_left = (
+            await conn.execute(text("SELECT count(*) FROM documents WHERE id = :d"), {"d": doc})
+        ).scalar_one()
+        chunks_left = (
+            await conn.execute(text("SELECT count(*) FROM document_chunks WHERE document_id = :d"), {"d": doc})
+        ).scalar_one()
+        assert docs_left == 0
+        assert chunks_left == 0
 
     _db(body)
 
@@ -82,7 +119,9 @@ def test_deleting_an_organisation_cascades_to_courses() -> None:
 def test_email_must_be_lower_case() -> None:
     async def body(conn: AsyncConnection) -> None:
         with pytest.raises(IntegrityError):
-            await conn.execute(text("INSERT INTO users (email, password_hash, full_name) VALUES ('A@X.io','h','A')"))
+            await conn.execute(
+                text("INSERT INTO users (email, password_hash, full_name, role) VALUES ('A@X.io','h','A','learner')")
+            )
 
     _db(body)
 
@@ -92,14 +131,14 @@ def test_mcq_needs_options_and_a_correct_index() -> None:
         ids = await _seed(conn)
         quiz = (
             await conn.execute(
-                text("INSERT INTO quizzes (org_id, course_id, title, created_by) VALUES (:o,:c,'Q',:u) RETURNING id"),
-                {"o": ids["org"], "c": ids["course"], "u": ids["user"]},
+                text("INSERT INTO quizzes (course_id, title, created_by) VALUES (:c,'Q',:u) RETURNING id"),
+                {"c": ids["course"], "u": ids["user"]},
             )
         ).scalar_one()
         with pytest.raises(IntegrityError):
             await conn.execute(
-                text("INSERT INTO questions (org_id, quiz_id, position, type, text) VALUES (:o,:q,1,'mcq','Stem')"),
-                {"o": ids["org"], "q": quiz},
+                text("INSERT INTO questions (quiz_id, position, type, text) VALUES (:q,1,'mcq','Stem')"),
+                {"q": quiz},
             )
 
     _db(body)
@@ -110,15 +149,15 @@ def test_one_attempt_per_learner_per_quiz() -> None:
         ids = await _seed(conn)
         quiz = (
             await conn.execute(
-                text("INSERT INTO quizzes (org_id, course_id, title, created_by) VALUES (:o,:c,'Q',:u) RETURNING id"),
-                {"o": ids["org"], "c": ids["course"], "u": ids["user"]},
+                text("INSERT INTO quizzes (course_id, title, created_by) VALUES (:c,'Q',:u) RETURNING id"),
+                {"c": ids["course"], "u": ids["user"]},
             )
         ).scalar_one()
-        sql = text("INSERT INTO attempts (org_id, quiz_id, user_id, question_order) VALUES (:o,:q,:u,'[]')")
-        args = {"o": ids["org"], "q": quiz, "u": ids["user"]}
+        sql = text("INSERT INTO attempts (quiz_id, user_id, question_order) VALUES (:q,:u,'[]')")
+        args = {"q": quiz, "u": ids["user"]}
         await conn.execute(sql, args)
         with pytest.raises(IntegrityError):
-            async with conn.begin_nested():  # savepoint rolls back so the outer transaction stays usable
+            async with conn.begin_nested():
                 await conn.execute(sql, args)
 
     _db(body)
@@ -130,29 +169,30 @@ def test_chunk_tsv_is_generated_and_evaluation_jobs_are_allowed() -> None:
         doc = (
             await conn.execute(
                 text(
-                    "INSERT INTO documents (org_id, course_id, filename, mime_type, size_bytes, storage_path, uploaded_by)"
-                    " VALUES (:o,:c,'f.pdf','application/pdf',1,'/data/x',:u) RETURNING id"
+                    "INSERT INTO documents (course_id, filename, mime_type, size_bytes, storage_path, content_hash, uploaded_by)"
+                    " VALUES (:c,'f.pdf','application/pdf',1,'/data/x','deadbeef',:u) RETURNING id"
                 ),
-                {"o": ids["org"], "c": ids["course"], "u": ids["user"]},
+                {"c": ids["course"], "u": ids["user"]},
             )
         ).scalar_one()
         vector = "[" + ",".join(["0"] * 1536) + "]"
         found = (
             await conn.execute(
                 text(
-                    "INSERT INTO document_chunks (org_id, course_id, document_id, chunk_index, content, token_count, embedding)"
-                    " VALUES (:o,:c,:d,0,'asyncio event loop',3,CAST(:e AS vector)) RETURNING tsv @@ to_tsquery('english','loop')"
+                    "INSERT INTO document_chunks (course_id, document_id, chunk_index, content, token_count, embedding)"
+                    " VALUES (:c,:d,0,'asyncio event loop',3,CAST(:e AS vector)) RETURNING tsv @@ to_tsquery('english','loop')"
                 ),
-                {"o": ids["org"], "c": ids["course"], "d": doc, "e": vector},
+                {"c": ids["course"], "d": doc, "e": vector},
             )
         ).scalar_one()
         assert found is True
         await conn.execute(
-            text("INSERT INTO ai_jobs (org_id, type, payload) VALUES (:o,'evaluation','{}')"), {"o": ids["org"]}
+            text("INSERT INTO ai_jobs (course_id, type, payload) VALUES (:c,'evaluation','{}')"),
+            {"c": ids["course"]},
         )
         await conn.execute(
-            text("INSERT INTO usage_events (org_id, kind, model) VALUES (:o,'assignment_generation','m')"),
-            {"o": ids["org"]},
+            text("INSERT INTO usage_events (course_id, kind, model) VALUES (:c,'assignment_generation','m')"),
+            {"c": ids["course"]},
         )
 
     _db(body)

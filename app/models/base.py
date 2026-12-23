@@ -29,6 +29,10 @@ def created_at_col() -> Mapped[datetime]:
     return mapped_column(sa.DateTime(timezone=True), nullable=False, server_default=text("now()"))
 
 
+def updated_at_col() -> Mapped[datetime]:
+    return mapped_column(sa.DateTime(timezone=True), nullable=False, server_default=text("now()"))
+
+
 def org_id_col() -> Mapped[uuid.UUID]:
     """Tenant column. Deleting an organisation cascades to every tenant row."""
     return mapped_column(sa.Uuid, ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False)

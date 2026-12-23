@@ -67,4 +67,5 @@ class SearchHit(BaseModel):
     document_id: UUID
     content: str
     page_number: int | None = None
+    chunk_index: int | None = None
     score: float
