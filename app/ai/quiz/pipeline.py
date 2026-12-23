@@ -1,5 +1,6 @@
 from uuid import UUID
 
+from app.ai.quiz.cache import EmbeddingCache, QuizMetrics, SemanticVerdictCache
 from app.ai.quiz.state import QuizState
 
 from app.ai.quiz.dependencies import (
@@ -32,6 +33,9 @@ async def generate_quiz(
     judge_batch_size: int = DEFAULT_JUDGE_BATCH_SIZE,
     semantic_judge: QuizSemanticJudgeProtocol | None = None,
     enable_semantic_validation: bool = True,
+    use_short_refs: bool | None = None,
+    max_chunks_per_batch: int | None = None,
+    metrics: QuizMetrics | None = None,
 ) -> UUID:
 
     # Validate request
@@ -62,13 +66,23 @@ async def generate_quiz(
     if judge_batch_size < 1:
         raise ValueError("judge_batch_size must be at least 1.")
 
+    is_real_adapter = isinstance(llm, QuizLLMAdapter)
+    effective_short_refs = is_real_adapter if use_short_refs is None else use_short_refs
+
     effective_judge = semantic_judge
     if (
         effective_judge is None
         and enable_semantic_validation
-        and isinstance(llm, QuizLLMAdapter)
+        and is_real_adapter
     ):
         effective_judge = LLMModuleQuizJudge(course_id, batch_size=judge_batch_size)
+
+    judge_id = type(effective_judge).__name__ if effective_judge is not None else "none"
+    verdict_cache = SemanticVerdictCache(judge_id=judge_id)
+    embedding_cache = EmbeddingCache()
+    if metrics is not None:
+        metrics.requested_mcq = mcq_count
+        metrics.requested_fill_blank = fill_blank_count
 
     initial_state: QuizState = {
         "course_id": course_id,
@@ -78,7 +92,10 @@ async def generate_quiz(
         "fill_blank_count": fill_blank_count,
         "difficulty": difficulty,
         "language": language,
-        "repair_attempts": 0
+        "repair_attempts": 0,
+        "verdict_cache": verdict_cache,
+        "embedding_cache": embedding_cache,
+        "metrics": metrics,
     }
 
     graph = build_quiz_graph(
@@ -89,9 +106,16 @@ async def generate_quiz(
         generation_batch_size=generation_batch_size,
         judge_batch_size=judge_batch_size,
         semantic_judge=effective_judge,
+        use_short_refs=effective_short_refs,
+        max_chunks_per_batch=max_chunks_per_batch,
     )
 
-    final_state = await graph.ainvoke(initial_state)
+    try:
+        final_state = await graph.ainvoke(initial_state)
+    finally:
+        if metrics is not None and is_real_adapter:
+            metrics.prompt_tokens = getattr(llm, "prompt_tokens", 0)
+            metrics.completion_tokens = getattr(llm, "completion_tokens", 0)
 
     return final_state["quiz_id"]
 
@@ -112,6 +136,7 @@ async def regenerate_question(
     max_attempts: int = 2,
     duplicate_threshold: float = 0.90,
     judge_batch_size: int = DEFAULT_JUDGE_BATCH_SIZE,
+    use_short_refs: bool | None = None,
 ):
     """Regenerate a single quiz question while leaving the rest of the quiz unchanged.
 
@@ -127,9 +152,15 @@ async def regenerate_question(
     from app.ai.quiz.prompts import build_repair_prompt
     from app.ai.quiz.quality import (
         detect_duplicate_questions,
+        make_concept_fingerprint,
         validate_language_script,
         validate_question_quality,
         validate_question_sources,
+    )
+    from app.ai.quiz.refs import (
+        QuizReferenceMap,
+        SourceResolutionError,
+        select_compact_quiz_schema,
     )
     from app.ai.quiz.schemas import (
         MCQQuestion,
@@ -144,19 +175,29 @@ async def regenerate_question(
     if judge_batch_size < 1:
         raise ValueError("judge_batch_size must be at least 1.")
 
+    is_real_adapter = isinstance(llm, QuizLLMAdapter)
+    effective_short_refs = is_real_adapter if use_short_refs is None else use_short_refs
+    ref_map = QuizReferenceMap(chunks) if effective_short_refs else None
+
     effective_judge = semantic_judge
     if (
         effective_judge is None
         and enable_semantic_validation
-        and isinstance(llm, QuizLLMAdapter)
+        and is_real_adapter
     ):
         effective_judge = LLMModuleQuizJudge(course_id, batch_size=judge_batch_size)
 
     is_mcq = isinstance(question, MCQQuestion)
-    schema = select_quiz_schema(1 if is_mcq else 0, 0 if is_mcq else 1)
+    if effective_short_refs:
+        schema = select_compact_quiz_schema(
+            1 if is_mcq else 0, 0 if is_mcq else 1, enforce_exact_length=True
+        )
+    else:
+        schema = select_quiz_schema(1 if is_mcq else 0, 0 if is_mcq else 1)
     chunk_map = {c.chunk_id: c for c in chunks}
     source_text = "\n".join(c.content for c in chunks)
     accepted = list(accepted_questions or [])
+    accepted_fps = [make_concept_fingerprint(q) for q in accepted] if effective_short_refs else None
 
     # Pre-embed accepted quiz questions + combine with existing course embeddings.
     comparison_embeddings: list[list[float]] = list(existing_embeddings or [])
@@ -176,6 +217,8 @@ async def regenerate_question(
             accepted_questions=accepted,
             difficulty=difficulty,
             language=language,
+            ref_map=ref_map,
+            accepted_fingerprints=accepted_fps,
         )
         try:
             generated = await llm.generate_structured(prompt=prompt, schema=schema)
@@ -187,7 +230,16 @@ async def regenerate_question(
             errors = [f"Expected exactly 1 replacement question, got {len(generated.questions)}."]
             continue
 
-        candidate = generated.questions[0]
+        raw_candidate = generated.questions[0]
+        if ref_map is not None:
+            try:
+                candidate = ref_map.resolve_question(raw_candidate)
+            except SourceResolutionError as exc:
+                errors = [str(exc)]
+                continue
+        else:
+            candidate = raw_candidate
+
         if type(candidate) is not type(question):
             errors = ["Replacement question changed question type."]
             continue

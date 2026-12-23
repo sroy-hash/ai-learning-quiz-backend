@@ -15,6 +15,10 @@ class QuizLLMAdapter:
 
     def __init__(self, course_id: UUID):
         self.course_id = course_id
+        self.prompt_tokens = 0
+        self.completion_tokens = 0
+        self.generation_calls = 0
+        self.embedding_calls = 0
 
     async def generate_structured(
         self,
@@ -22,6 +26,7 @@ class QuizLLMAdapter:
         schema: type[T]
     ) -> T:
         start = time.perf_counter()
+        self.generation_calls += 1
         result = await chat(
             messages=[
                 ChatMessage(
@@ -33,12 +38,16 @@ class QuizLLMAdapter:
             caller="quiz_generation",
             course_id=str(self.course_id)
         )
+        p_tok = int(getattr(result, "prompt_tokens", 0) or 0)
+        c_tok = int(getattr(result, "completion_tokens", 0) or 0)
+        self.prompt_tokens += p_tok
+        self.completion_tokens += c_tok
         logger.info(
             "quiz_llm_call schema=%s elapsed=%.2fs prompt_tokens=%d completion_tokens=%d",
             schema.__name__,
             time.perf_counter() - start,
-            getattr(result, "prompt_tokens", 0),
-            getattr(result, "completion_tokens", 0),
+            p_tok,
+            c_tok,
         )
 
         if result.parsed is None:
@@ -53,7 +62,7 @@ class QuizLLMAdapter:
         self,
         texts: list[str]
     ) -> list[list[float]]:
-
+        self.embedding_calls += 1
         result = await embed(
             texts,
             caller="quiz_generation",

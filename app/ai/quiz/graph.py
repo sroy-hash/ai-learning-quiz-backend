@@ -57,6 +57,8 @@ def build_quiz_graph(
     generation_batch_size: int | None = None,
     judge_batch_size: int = DEFAULT_JUDGE_BATCH_SIZE,
     semantic_judge: QuizSemanticJudgeProtocol | None = None,
+    use_short_refs: bool = False,
+    max_chunks_per_batch: int | None = None,
 ):
 
     # Bind dependencies to individual nodes
@@ -72,6 +74,8 @@ def build_quiz_graph(
             llm,
             split_mixed_batches=split_mixed_batches,
             generation_batch_size=generation_batch_size,
+            use_short_refs=use_short_refs,
+            max_chunks_per_batch=max_chunks_per_batch,
         )
 
     async def validate(state: QuizState):
@@ -83,7 +87,11 @@ def build_quiz_graph(
         )
 
     async def repair(state: QuizState):
-        return await repair_node(state, llm)
+        return await repair_node(
+            state,
+            llm,
+            use_short_refs=use_short_refs,
+        )
 
     async def save(state: QuizState):
         return await save_node(state, repository)

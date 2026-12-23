@@ -394,8 +394,8 @@ async def test_default_generate_quiz_enables_semantic_judge_for_quiz_llm_adapter
                         "options": ["def", "return", "class", "import"],
                         "correct_index": 3,
                         "explanation": "The import keyword loads an external module.",
-                        "topic_id": str(chunk.topic_id),
-                        "source_chunk_ids": [str(chunk.chunk_id)],
+                        "topic_ref": "T1",
+                        "source_refs": ["S1"],
                     }
                 ]
             }

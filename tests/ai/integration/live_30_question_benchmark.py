@@ -1,10 +1,14 @@
 """Opt-in live large-scale quiz benchmark (default: 20 MCQs + 10 fill-in-the-blank).
 
 Run manually when evaluating a live provider (do NOT run in CI):
-    python -m tests.ai.integration.live_30_question_benchmark --batch-size 3 --judge-batch-size 3 --timeout 5400
+    python -m tests.ai.integration.live_30_question_benchmark \
+        --mcq-count 20 --fill-blank-count 10 \
+        --batch-size 3 --judge-batch-size 3 --max-chunks-per-batch 4 \
+        --timeout 5400 --output /tmp/quiz_30_report.json
 
-Uses a diverse multi-topic corpus so the model has enough distinct facts to
-generate 30+ conceptually unique, source-grounded questions.
+This is an in-memory AI pipeline benchmark (uses FakeQuizRepository).
+It NEVER persists invalid quizzes to the application database and ALWAYS writes
+a redacted diagnostic report when --output is provided (even on failure/timeout).
 """
 from __future__ import annotations
 
@@ -14,6 +18,7 @@ import json
 import logging
 import time
 from pathlib import Path
+from typing import Any
 from uuid import uuid4
 
 from app.ai.quiz import (
@@ -21,6 +26,7 @@ from app.ai.quiz import (
     SourceChunk,
     generate_quiz,
 )
+from app.ai.quiz.cache import QuizMetrics
 from app.ai.quiz.quality import (
     DEFAULT_JUDGE_BATCH_SIZE,
     check_mcq_balance,
@@ -171,12 +177,35 @@ class _StaticCorpusRetriever:
         return [c for c in self._chunks if c.topic_id in topic_set]
 
 
+def _format_progress(event: dict[str, Any]) -> str:
+    return (
+        f"Requested: {event['requested']} | "
+        f"Generated: {event['generated']}/{event['requested']} | "
+        f"Validated: {event['validated']}/{event['requested']} | "
+        f"Rejected: {event['rejected']} | "
+        f"Repaired: {event['repaired']} | "
+        f"Phase: {event['phase']} | "
+        f"Elapsed: {event['elapsed_seconds']:.1f}s"
+        + (f" ({event['note']})" if event.get("note") else "")
+    )
+
+
+def _save_report(report: dict[str, Any], output_path: str | None) -> None:
+    if not output_path:
+        return
+    path = Path(output_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    print(f"Saved benchmark diagnostic report to {path}", flush=True)
+
+
 async def run_benchmark(
     *,
     mcq_count: int,
     fill_blank_count: int,
     batch_size: int,
     judge_batch_size: int,
+    max_chunks_per_batch: int | None,
     timeout: int,
     output_path: str | None = None,
 ) -> int:
@@ -188,80 +217,112 @@ async def run_benchmark(
     repo = FakeQuizRepository()
     source_text = "\n".join(c.content for c in chunks)
 
+    metrics = QuizMetrics(
+        requested_mcq=mcq_count,
+        requested_fill_blank=fill_blank_count,
+        progress_callback=lambda ev: print(_format_progress(ev), flush=True),
+    )
+
     print(
-        f"Starting live quiz benchmark: mcq={mcq_count}, fill_blank={fill_blank_count}, "
-        f"batch_size={batch_size}, judge_batch_size={judge_batch_size}, timeout={timeout}s, "
+        f"Starting live in-memory quiz benchmark: mcq={mcq_count}, fill_blank={fill_blank_count}, "
+        f"batch_size={batch_size}, judge_batch_size={judge_batch_size}, "
+        f"max_chunks_per_batch={max_chunks_per_batch}, timeout={timeout}s, "
         f"corpus_chunks={len(chunks)}, topics={len(topic_ids)}",
         flush=True,
     )
+
     started = time.perf_counter()
-    quiz_id = await asyncio.wait_for(
-        generate_quiz(
-            course_id=course_id,
-            created_by=trainer_id,
-            topic_ids=topic_ids,
-            mcq_count=mcq_count,
-            fill_blank_count=fill_blank_count,
-            difficulty="medium",
-            retriever=retriever,
-            llm=llm,
-            repository=repo,
-            split_mixed_batches=True,
-            generation_batch_size=batch_size,
-            judge_batch_size=judge_batch_size,
-        ),
-        timeout=timeout,
-    )
-    elapsed = time.perf_counter() - started
-    quiz = repo.quizzes[quiz_id]["quiz"]
-    embs = repo.quizzes[quiz_id]["embeddings"]
-
-    actual_mcq = sum(1 for q in quiz.questions if q.type == "mcq")
-    actual_fb = sum(1 for q in quiz.questions if q.type == "fill_blank")
-    quality_issues = {
-        i: validate_question_quality(q) + validate_code_keyword_casing(q, source_text=source_text)
-        for i, q in enumerate(quiz.questions)
-        if validate_question_quality(q) or validate_code_keyword_casing(q, source_text=source_text)
-    }
-    source_issues = {
-        i: validate_question_sources(q, chunks)
-        for i, q in enumerate(quiz.questions)
-        if validate_question_sources(q, chunks)
-    }
-    dups = detect_conceptual_duplicates(
-        questions=list(quiz.questions),
-        text_embeddings=embs,
-        existing_embeddings=[],
-    )
-    balance = check_mcq_balance(quiz)
-    questions_dump = [q.model_dump(mode="json") for q in quiz.questions]
-
-    report = {
-        "elapsed_seconds": round(elapsed, 2),
+    report: dict[str, Any] = {
+        "status": "failed",
+        "mode": "in_memory_fake_repository",
         "requested": {"mcq": mcq_count, "fill_blank": fill_blank_count},
-        "generated": {"total": len(quiz.questions), "mcq": actual_mcq, "fill_blank": actual_fb},
         "batch_size": batch_size,
         "judge_batch_size": judge_batch_size,
-        "quality_issues": quality_issues,
-        "source_issues": source_issues,
-        "conceptual_duplicates": dups,
-        "mcq_balance": balance,
-        "questions": questions_dump,
+        "max_chunks_per_batch": max_chunks_per_batch,
+        "timeout_seconds": timeout,
     }
-    text = json.dumps(report, indent=2)
-    print(text, flush=True)
-    if output_path:
-        Path(output_path).write_text(text, encoding="utf-8")
-        print(f"Saved full benchmark report to {output_path}", flush=True)
+    exit_code = 1
 
-    ok = (
-        actual_mcq == mcq_count
-        and actual_fb == fill_blank_count
-        and not quality_issues
-        and not source_issues
-        and not dups
-    )
-    return 0 if ok else 1
+    try:
+        quiz_id = await asyncio.wait_for(
+            generate_quiz(
+                course_id=course_id,
+                created_by=trainer_id,
+                topic_ids=topic_ids,
+                mcq_count=mcq_count,
+                fill_blank_count=fill_blank_count,
+                difficulty="medium",
+                retriever=retriever,
+                llm=llm,
+                repository=repo,
+                split_mixed_batches=True,
+                generation_batch_size=batch_size,
+                judge_batch_size=judge_batch_size,
+                max_chunks_per_batch=max_chunks_per_batch,
+                metrics=metrics,
+            ),
+            timeout=timeout,
+        )
+        elapsed = time.perf_counter() - started
+        quiz = repo.quizzes[quiz_id]["quiz"]
+        embs = repo.quizzes[quiz_id]["embeddings"]
+
+        actual_mcq = sum(1 for q in quiz.questions if q.type == "mcq")
+        actual_fb = sum(1 for q in quiz.questions if q.type == "fill_blank")
+        quality_issues = {
+            i: validate_question_quality(q) + validate_code_keyword_casing(q, source_text=source_text)
+            for i, q in enumerate(quiz.questions)
+            if validate_question_quality(q) or validate_code_keyword_casing(q, source_text=source_text)
+        }
+        source_issues = {
+            i: validate_question_sources(q, chunks)
+            for i, q in enumerate(quiz.questions)
+            if validate_question_sources(q, chunks)
+        }
+        dups = detect_conceptual_duplicates(
+            questions=list(quiz.questions),
+            text_embeddings=embs,
+            existing_embeddings=[],
+        )
+        balance = check_mcq_balance(quiz)
+
+        ok = (
+            actual_mcq == mcq_count
+            and actual_fb == fill_blank_count
+            and not quality_issues
+            and not source_issues
+            and not dups
+        )
+        report.update(
+            {
+                "status": "passed" if ok else "failed_assertions",
+                "elapsed_seconds": round(elapsed, 2),
+                "generated": {"total": len(quiz.questions), "mcq": actual_mcq, "fill_blank": actual_fb},
+                "quality_issues": quality_issues,
+                "source_issues": source_issues,
+                "conceptual_duplicates": dups,
+                "mcq_balance": balance,
+                "questions": [q.model_dump(mode="json") for q in quiz.questions],
+            }
+        )
+        exit_code = 0 if ok else 1
+    except TimeoutError:
+        report["status"] = "timeout"
+        report["error"] = f"Benchmark exceeded timeout of {timeout} seconds."
+        report["elapsed_seconds"] = round(time.perf_counter() - started, 2)
+    except Exception as exc:
+        report["status"] = "error"
+        report["error_type"] = type(exc).__name__
+        report["error"] = str(exc)[:600]
+        report["elapsed_seconds"] = round(time.perf_counter() - started, 2)
+    finally:
+        metrics.prompt_tokens = getattr(llm, "prompt_tokens", 0)
+        metrics.completion_tokens = getattr(llm, "completion_tokens", 0)
+        report["metrics"] = metrics.to_dict()
+        print(json.dumps(report, indent=2), flush=True)
+        _save_report(report, output_path)
+
+    return exit_code
 
 
 def main() -> None:
@@ -274,6 +335,7 @@ def main() -> None:
     parser.add_argument("--fill-blank-count", type=int, default=10)
     parser.add_argument("--batch-size", type=int, default=3)
     parser.add_argument("--judge-batch-size", type=int, default=DEFAULT_JUDGE_BATCH_SIZE)
+    parser.add_argument("--max-chunks-per-batch", type=int, default=4)
     parser.add_argument("--timeout", type=int, default=5400)
     parser.add_argument("--output", type=str, default=None)
     args = parser.parse_args()
@@ -284,6 +346,7 @@ def main() -> None:
                 fill_blank_count=args.fill_blank_count,
                 batch_size=args.batch_size,
                 judge_batch_size=args.judge_batch_size,
+                max_chunks_per_batch=args.max_chunks_per_batch,
                 timeout=args.timeout,
                 output_path=args.output,
             )

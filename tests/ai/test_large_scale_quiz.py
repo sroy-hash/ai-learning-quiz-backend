@@ -87,7 +87,7 @@ async def test_30_questions_judged_in_batches_of_at_most_3(monkeypatch) -> None:
 
     assert len(batch_sizes) == 10
     assert all(sz <= 3 for sz in batch_sizes)
-    assert seen_indices == list(range(30))
+    assert seen_indices == [1, 2, 3] * 10
     assert set(verdicts.keys()) == set(range(30))
 
 
@@ -99,13 +99,14 @@ async def test_batch_verdict_detects_missing_duplicate_and_invalid_indices(monke
 
     async def fake_chat(messages, *, response_model=None, **kwargs):
         if response_model is QuizBatchSemanticVerdict:
-            # 10: valid, 11: duplicated (ambiguous!), 12: missing, 99: unexpected
+            # Local indices 1..3 map to original indices 10, 11, 12:
+            # 1 (orig 10): valid, 2 (orig 11): duplicated (ambiguous!), 3 (orig 12): missing, 99: unexpected
             return SimpleNamespace(
                 parsed=QuizBatchSemanticVerdict(
                     verdicts=[
-                        IndexedQuestionSemanticVerdict(index=10, supported_by_source=True, answer_is_correct=True, reason=""),
-                        IndexedQuestionSemanticVerdict(index=11, supported_by_source=True, answer_is_correct=True, reason=""),
-                        IndexedQuestionSemanticVerdict(index=11, supported_by_source=False, answer_is_correct=False, reason="Conflict"),
+                        IndexedQuestionSemanticVerdict(index=1, supported_by_source=True, answer_is_correct=True, reason=""),
+                        IndexedQuestionSemanticVerdict(index=2, supported_by_source=True, answer_is_correct=True, reason=""),
+                        IndexedQuestionSemanticVerdict(index=2, supported_by_source=False, answer_is_correct=False, reason="Conflict"),
                         IndexedQuestionSemanticVerdict(index=99, supported_by_source=True, answer_is_correct=True, reason="Bad"),
                     ]
                 ),
@@ -243,6 +244,7 @@ async def test_cross_batch_conceptual_duplicate_rejected_and_repaired() -> None:
     class _DupThenFixedLLM:
         def __init__(self):
             self.repair_called = False
+            self._vecs: dict[str, list[float]] = {}
 
         async def generate_structured(self, prompt, schema):
             if schema is GeneratedMCQQuiz:
@@ -294,12 +296,16 @@ async def test_cross_batch_conceptual_duplicate_rejected_and_repaired() -> None:
             )
 
         async def embed(self, texts):
-            # Orthogonal embeddings so deterministic same-answer overlap catches it.
+            # Deterministic content-keyed orthogonal embeddings so EmbeddingCache
+            # never collides across incremental repair passes.
             out = []
-            for idx, _ in enumerate(texts):
-                v = [0.0] * 16
-                v[idx % 16] = 1.0
-                out.append(v)
+            for t in texts:
+                if t not in self._vecs:
+                    idx = len(self._vecs)
+                    v = [0.0] * 16
+                    v[idx % 16] = 1.0
+                    self._vecs[t] = v
+                out.append(self._vecs[t])
             return out
 
     repo = FakeQuizRepository()

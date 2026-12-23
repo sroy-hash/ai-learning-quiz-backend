@@ -244,12 +244,12 @@ async def test_judge_batch_reduces_calls_and_falls_back_for_missing_index(monkey
     async def fake_chat(messages, *, response_model=None, **kwargs):
         calls.append(response_model.__name__)
         if response_model is QuizBatchSemanticVerdict:
-            # Return verdict ONLY for index 0 -> index 1 must fall back to single judge().
+            # Return verdict ONLY for local index 1 (orig 0) -> local index 2 (orig 1) falls back.
             return SimpleNamespace(
                 parsed=QuizBatchSemanticVerdict(
                     verdicts=[
                         IndexedQuestionSemanticVerdict(
-                            index=0,
+                            index=1,
                             supported_by_source=True,
                             answer_is_correct=True,
                             reason="Verified in batch.",

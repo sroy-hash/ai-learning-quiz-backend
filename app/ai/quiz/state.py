@@ -1,4 +1,4 @@
-from typing import TypedDict, NotRequired
+from typing import Any, TypedDict, NotRequired
 from uuid import UUID
 
 from app.ai.quiz.dependencies import SourceChunk
@@ -18,6 +18,7 @@ class QuizState(TypedDict):
 
     # Retrieved learning material
     chunks: NotRequired[list[SourceChunk]]
+    ref_map: NotRequired[Any]
 
     # Generated quiz
     generated_quiz: NotRequired[GeneratedQuiz]
@@ -33,6 +34,11 @@ class QuizState(TypedDict):
 
     # Repair tracking
     repair_attempts: int
+
+    # Request-scoped caches & observability (never persisted)
+    verdict_cache: NotRequired[Any]
+    embedding_cache: NotRequired[Any]
+    metrics: NotRequired[Any]
 
     # Final result
     quiz_id: NotRequired[UUID]
