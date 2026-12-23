@@ -39,6 +39,32 @@ from app.ai.tutor.state import TutorState
 MAX_REGENERATION_ATTEMPTS = 1
 logger = logging.getLogger(__name__)
 _CITATION_REF_RE = re.compile(r"\[(\d+)\]")
+_EVIDENCE_WORD_RE = re.compile(r"[a-z0-9_]+")
+_EVIDENCE_STOPWORDS = frozenset({
+    "the", "and", "for", "with", "from", "that", "this", "what", "which", "when",
+    "where", "who", "how", "why", "are", "was", "were", "have", "has", "had",
+    "does", "did", "can", "could", "will", "would", "should", "into", "over",
+    "under", "about", "uses", "used", "using", "your", "their", "they", "them",
+})
+
+
+def _evidence_tokens(text: str) -> set[str]:
+    stripped = _CITATION_REF_RE.sub(" ", text).casefold()
+    return {
+        tok
+        for tok in _EVIDENCE_WORD_RE.findall(stripped)
+        if len(tok) >= 3 and tok not in _EVIDENCE_STOPWORDS
+    }
+
+
+def _lexical_evidence_score(answer: str, source_text: str) -> float:
+    ans_tokens = _evidence_tokens(answer)
+    if not ans_tokens:
+        return 0.0
+    src_tokens = _evidence_tokens(source_text)
+    if not src_tokens:
+        return 0.0
+    return len(ans_tokens & src_tokens) / len(ans_tokens)
 _BLOCKED_MESSAGE = (
     "I cannot fulfill this request. Please ask a question about your course material."
 )
@@ -439,6 +465,57 @@ async def validate_and_ground_node(
         len(cited_chunks),
     )
     if not verdict.supported:
+        # Evidence-based citation repair: if the model cited the wrong retrieved
+        # source, check whether another retrieved chunk has strictly stronger
+        # lexical evidence and INDEPENDENTLY re-verify through grounding_checker.
+        if len(chunks) > 1 and cited_indices:
+            current_best = max(
+                _lexical_evidence_score(answer, chunks[i - 1].content)
+                for i in cited_indices
+            )
+            ranked_others = sorted(
+                (
+                    (_lexical_evidence_score(answer, chunks[i - 1].content), i)
+                    for i in range(1, len(chunks) + 1)
+                    if i not in cited_indices
+                ),
+                key=lambda item: (-item[0], item[1]),
+            )
+            for other_score, other_idx in ranked_others[:2]:
+                if other_score <= 0.0 or other_score <= current_best:
+                    break
+                candidate_answer = _CITATION_REF_RE.sub(f"[{other_idx}]", answer)
+                candidate_chunk = chunks[other_idx - 1]
+                try:
+                    recheck = await grounding_checker(
+                        judge_question,
+                        candidate_answer,
+                        [candidate_chunk],
+                    )
+                except Exception as exc:
+                    logger.warning(
+                        "tutor_citation_repair_verifier_error error_type=%s",
+                        type(exc).__name__,
+                    )
+                    break
+                if recheck.supported:
+                    repaired_citation = candidate_chunk.to_citation()
+                    logger.info(
+                        "tutor_citation_repaired from=%s to=[%d] evidence=%.2f->%.2f",
+                        cited_indices,
+                        other_idx,
+                        current_best,
+                        other_score,
+                    )
+                    return {
+                        "answer": candidate_answer,
+                        "citations": [repaired_citation],
+                        "citation_errors": [],
+                        "grounding_ok": True,
+                        "grounding_reason": "",
+                        "guardrail_flags": _append_flags(flags, "citation_repaired"),
+                    }
+
         return {
             "citations": [],
             "citation_errors": [],

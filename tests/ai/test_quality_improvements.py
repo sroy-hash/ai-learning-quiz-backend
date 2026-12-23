@@ -274,3 +274,78 @@ async def test_judge_batch_reduces_calls_and_falls_back_for_missing_index(monkey
     assert verdicts[0].reason == "Verified in batch."
     assert verdicts[1].reason == "Verified via fallback."
     assert calls == ["QuizBatchSemanticVerdict", "QuestionSemanticVerdict"]
+
+
+# ── Task 1 (follow-up): Evidence-based citation repair across source positions ──
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("target_pos", [0, 1, 2])
+async def test_citation_repair_selects_and_reverifies_matching_source(target_pos: int) -> None:
+    course_id = str(uuid4())
+    chunks = [
+        ContextChunk(chunk_id="c-a", document_name="a.txt", page_number=1, content="Lists are mutable sequences in square brackets."),
+        ContextChunk(chunk_id="c-b", document_name="b.txt", page_number=2, content="Tuples are immutable sequences in parentheses."),
+        ContextChunk(chunk_id="c-c", document_name="c.txt", page_number=3, content="The return keyword sends a value back from a function."),
+    ]
+    # Rotate chunks so the matching evidence sits at target_pos (0, 1, or 2)
+    evidence = chunks.pop(2)
+    chunks.insert(target_pos, evidence)
+    wrong_ref = 1 if target_pos != 0 else 2
+
+    async def retriever(query, cid):
+        return chunks
+
+    async def llm(messages):
+        return f"The return keyword sends a value back from a function [{wrong_ref}]."
+
+    judge_calls: list[list[str]] = []
+
+    async def judge(question, answer, cited):
+        judge_calls.append([c.chunk_id for c in cited])
+        supported = any(c.chunk_id == "c-c" for c in cited)
+        return GroundingVerdict(supported=supported, reason="" if supported else "Wrong chunk.")
+
+    res = await run_tutor(
+        course_id=course_id,
+        question="Which keyword sends a value back?",
+        retriever=retriever,
+        llm=llm,
+        grounding_checker=judge,
+    )
+    assert res.refused is False
+    assert res.grounding_ok is True
+    assert [c.chunk_id for c in res.citations] == ["c-c"]
+    assert f"[{target_pos + 1}]" in res.answer
+    assert "citation_repaired" in res.guardrail_flags
+    # First judge call rejected wrong chunk; second independently verified c-c!
+    assert len(judge_calls) == 2
+    assert judge_calls[1] == ["c-c"]
+
+
+@pytest.mark.asyncio
+async def test_citation_repair_still_refuses_unsupported_claim() -> None:
+    course_id = str(uuid4())
+    chunks = [
+        ContextChunk(chunk_id="c-1", document_name="a.txt", content="Lists use square brackets."),
+        ContextChunk(chunk_id="c-2", document_name="b.txt", content="Tuples use parentheses."),
+    ]
+
+    async def retriever(query, cid):
+        return chunks
+
+    async def llm(messages):
+        return "Quantum computers solve NP-hard problems in linear time [1]."
+
+    async def judge(question, answer, cited):
+        return GroundingVerdict(supported=False, reason="Unsupported claim.")
+
+    res = await run_tutor(
+        course_id=course_id,
+        question="How fast are quantum computers?",
+        retriever=retriever,
+        llm=llm,
+        grounding_checker=judge,
+    )
+    assert res.refused is True
+    assert res.citations == []
+    assert "citation_repaired" not in res.guardrail_flags
