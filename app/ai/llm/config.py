@@ -7,6 +7,7 @@ that's what keeps "one place to change a default" true.
 """
 from __future__ import annotations
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import PositiveInt
 
 class LLMSettings(BaseSettings):
    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
@@ -48,6 +49,7 @@ class LLMSettings(BaseSettings):
    # the URL of the running Ollama instance.
    ollama_host: str = "http://localhost:11434"
    ollama_num_predict: int = 1024
+   ollama_embedding_dimensions: PositiveInt | None = None
    # --- Request timeouts ------------------------------------------------
    request_timeout_seconds: float = 120.0
    @property
