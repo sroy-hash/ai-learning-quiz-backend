@@ -9,7 +9,7 @@ from app.ai.quiz.dependencies import (
     LLMClient,
     QuizRepository
 )
-from app.ai.quiz.quality import QuizSemanticJudgeProtocol
+from app.ai.quiz.quality import DEFAULT_JUDGE_BATCH_SIZE, QuizSemanticJudgeProtocol
 
 from app.ai.quiz.nodes import (
     retrieve_node,
@@ -55,6 +55,7 @@ def build_quiz_graph(
     *,
     split_mixed_batches: bool = False,
     generation_batch_size: int | None = None,
+    judge_batch_size: int = DEFAULT_JUDGE_BATCH_SIZE,
     semantic_judge: QuizSemanticJudgeProtocol | None = None,
 ):
 
@@ -78,6 +79,7 @@ def build_quiz_graph(
             state,
             llm,
             semantic_judge=semantic_judge,
+            judge_batch_size=judge_batch_size,
         )
 
     async def repair(state: QuizState):

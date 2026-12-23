@@ -23,9 +23,11 @@ from app.ai.quiz.dependencies import (
 )
 
 from app.ai.quiz.quality import (
+    DEFAULT_JUDGE_BATCH_SIZE,
     QuizSemanticJudgeProtocol,
     build_question_concept_text,
     detect_conceptual_duplicates,
+    validate_code_keyword_casing,
     validate_language_script,
     validate_question_quality,
     validate_question_sources,
@@ -174,6 +176,7 @@ async def validate_node(
     llm: LLMClient,
     *,
     semantic_judge: QuizSemanticJudgeProtocol | None = None,
+    judge_batch_size: int = DEFAULT_JUDGE_BATCH_SIZE,
 ) -> dict[str, Any]:
 
     quiz = state["generated_quiz"]
@@ -206,6 +209,13 @@ async def validate_node(
             )
         )
 
+        errors.extend(
+            validate_code_keyword_casing(
+                question,
+                source_text=source_text,
+            )
+        )
+
         text_parts = [question.text, question.explanation]
         if isinstance(question, MCQQuestion):
             text_parts.extend(question.options)
@@ -234,7 +244,10 @@ async def validate_node(
         t0 = time.perf_counter()
         judge_batch_fn = getattr(semantic_judge, "judge_batch", None)
         if callable(judge_batch_fn):
-            verdicts = await judge_batch_fn(judge_items)
+            try:
+                verdicts = await judge_batch_fn(judge_items, batch_size=judge_batch_size)
+            except TypeError:
+                verdicts = await judge_batch_fn(judge_items)
         else:
             verdicts = {
                 idx: await semantic_judge.judge(q, cited)

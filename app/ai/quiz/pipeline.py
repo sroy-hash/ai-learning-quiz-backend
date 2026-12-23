@@ -8,7 +8,11 @@ from app.ai.quiz.dependencies import (
     QuizRepository
 )
 from app.ai.quiz.llm_adapter import QuizLLMAdapter
-from app.ai.quiz.quality import LLMModuleQuizJudge, QuizSemanticJudgeProtocol
+from app.ai.quiz.quality import (
+    DEFAULT_JUDGE_BATCH_SIZE,
+    LLMModuleQuizJudge,
+    QuizSemanticJudgeProtocol,
+)
 
 
 async def generate_quiz(
@@ -25,6 +29,7 @@ async def generate_quiz(
     language: str = "en",
     split_mixed_batches: bool = False,
     generation_batch_size: int | None = None,
+    judge_batch_size: int = DEFAULT_JUDGE_BATCH_SIZE,
     semantic_judge: QuizSemanticJudgeProtocol | None = None,
     enable_semantic_validation: bool = True,
 ) -> UUID:
@@ -54,13 +59,16 @@ async def generate_quiz(
     # even when LangGraph is unavailable locally
     from app.ai.quiz.graph import build_quiz_graph
 
+    if judge_batch_size < 1:
+        raise ValueError("judge_batch_size must be at least 1.")
+
     effective_judge = semantic_judge
     if (
         effective_judge is None
         and enable_semantic_validation
         and isinstance(llm, QuizLLMAdapter)
     ):
-        effective_judge = LLMModuleQuizJudge(course_id)
+        effective_judge = LLMModuleQuizJudge(course_id, batch_size=judge_batch_size)
 
     initial_state: QuizState = {
         "course_id": course_id,
@@ -79,6 +87,7 @@ async def generate_quiz(
         repository=repository,
         split_mixed_batches=split_mixed_batches,
         generation_batch_size=generation_batch_size,
+        judge_batch_size=judge_batch_size,
         semantic_judge=effective_judge,
     )
 
@@ -102,6 +111,7 @@ async def regenerate_question(
     enable_semantic_validation: bool = True,
     max_attempts: int = 2,
     duplicate_threshold: float = 0.90,
+    judge_batch_size: int = DEFAULT_JUDGE_BATCH_SIZE,
 ):
     """Regenerate a single quiz question while leaving the rest of the quiz unchanged.
 
@@ -131,13 +141,16 @@ async def regenerate_question(
     if not chunks:
         raise ValueError("At least one source chunk is required.")
 
+    if judge_batch_size < 1:
+        raise ValueError("judge_batch_size must be at least 1.")
+
     effective_judge = semantic_judge
     if (
         effective_judge is None
         and enable_semantic_validation
         and isinstance(llm, QuizLLMAdapter)
     ):
-        effective_judge = LLMModuleQuizJudge(course_id)
+        effective_judge = LLMModuleQuizJudge(course_id, batch_size=judge_batch_size)
 
     is_mcq = isinstance(question, MCQQuestion)
     schema = select_quiz_schema(1 if is_mcq else 0, 0 if is_mcq else 1)

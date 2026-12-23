@@ -10,7 +10,8 @@ _MCQ_RULES = """MCQ RULES:
 - Double-check zero-based correct_index:
   0 = options[0], 1 = options[1], 2 = options[2], 3 = options[3].
 - Verify the option at options[correct_index] matches your explanation verbatim.
-- Keep option lengths reasonably similar and vary correct_index across questions."""
+- Keep option lengths reasonably similar and vary correct_index across questions.
+- Preserve exact casing for code keywords and identifiers (e.g., use lowercase 'def', 'return', 'import', never 'Def' or 'Return')."""
 
 _FILL_BLANK_RULES = """FILL-IN-THE-BLANK RULES (STRICT):
 - Every item must have type "fill_blank".
@@ -24,7 +25,8 @@ _FILL_BLANK_RULES = """FILL-IN-THE-BLANK RULES (STRICT):
   * GOOD: "Water freezes at _____ degrees Celsius." -> accepted_answers: ["0", "zero"]
   * BAD (REJECTED): "At what temperature does water freeze?"
 - Put only the exact missing word/phrase (and genuinely equivalent variants that fit the blank) in accepted_answers.
-- Never put distractors, unrelated answers, or redundant surrounding words in accepted_answers."""
+- Never put distractors, unrelated answers, or redundant surrounding words in accepted_answers.
+- Preserve exact casing for code keywords and identifiers (e.g., 'def', 'return', not 'Def')."""
 
 
 def _compact_sources(chunks: list[SourceChunk]) -> str:
