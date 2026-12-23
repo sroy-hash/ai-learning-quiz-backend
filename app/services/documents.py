@@ -29,10 +29,11 @@ async def _out(session: AsyncSession, docs: list[Document]) -> list[DocumentOut]
     ]
 
 
-async def _require(session: AsyncSession, document_id: UUID, lock: bool = False) -> Document:
+async def _require(session: AsyncSession, user: CurrentUser, document_id: UUID, lock: bool = False) -> Document:
     doc = await repo.get_document(session, document_id, lock)
     if doc is None:
         raise NotFound("Document not found")
+    await require_course(session, user, doc.course_id)
     return doc
 
 
@@ -88,12 +89,12 @@ async def list_documents(
 
 
 async def get_document(session: AsyncSession, user: CurrentUser, document_id: UUID) -> DocumentOut:
-    doc = await _require(session, document_id)
+    doc = await _require(session, user, document_id)
     return (await _out(session, [doc]))[0]
 
 
 async def retry(session: AsyncSession, user: CurrentUser, document_id: UUID) -> AiJob:
-    doc = await _require(session, document_id, lock=True)
+    doc = await _require(session, user, document_id, lock=True)
     if doc.status != "failed":
         raise Conflict("Only a failed document can be retried")
     await chunk_repo.delete_by_document(session, doc.course_id, doc.id)
@@ -112,7 +113,7 @@ async def retry(session: AsyncSession, user: CurrentUser, document_id: UUID) -> 
 
 
 async def delete_document(session: AsyncSession, user: CurrentUser, document_id: UUID) -> None:
-    doc = await _require(session, document_id)
+    doc = await _require(session, user, document_id)
     path = doc.storage_path
     await session.delete(doc)  # chunks and embeddings cascade
     await session.commit()
@@ -120,7 +121,7 @@ async def delete_document(session: AsyncSession, user: CurrentUser, document_id:
 
 
 async def list_chunks(session: AsyncSession, user: CurrentUser, document_id: UUID, p: PageParams) -> Page[ChunkOut]:
-    doc = await _require(session, document_id)
+    doc = await _require(session, user, document_id)
     stmt = chunk_repo.by_document_query(doc.course_id, doc.id)
     rows, total = await paginate(session, stmt, p.offset, p.page_size)
     items = [ChunkOut.model_validate(r) for r in rows]

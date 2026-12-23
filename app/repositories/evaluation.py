@@ -68,6 +68,19 @@ async def list_evaluation_runs(
     return list((await session.execute(stmt.order_by(EvaluationRun.created_at.desc()))).scalars().all())
 
 
+async def get_evaluation_run(session: AsyncSession, run_id: UUID) -> EvaluationRun | None:
+    return await session.get(EvaluationRun, run_id)
+
+
+async def list_evaluation_results(session: AsyncSession, run_id: UUID) -> list[EvaluationResult]:
+    stmt = (
+        select(EvaluationResult)
+        .where(EvaluationResult.run_id == run_id)
+        .order_by(EvaluationResult.created_at.asc())
+    )
+    return list((await session.execute(stmt)).scalars().all())
+
+
 async def save_evaluation_result(
     session: AsyncSession,
     *,

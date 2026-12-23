@@ -1,12 +1,21 @@
 """Course-scoped chunk queries matching ``01_schema.sql`` v2 (single-org Nisum)."""
 
+import asyncio
 from typing import Any
 from uuid import UUID
 
 from sqlalchemy import Select, delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.content import TSV_CONFIG, Document, DocumentChunk
+from app.models.content import EMBEDDING_DIM, TSV_CONFIG, Document, DocumentChunk
+
+
+async def _execute_serially(session: AsyncSession, stmt: Select) -> list[Any]:
+    """An AsyncSession cannot execute concurrent statements; serialize hybrid searches."""
+    info = getattr(session, "info", None)
+    lock = info.setdefault("chunk_search_lock", asyncio.Lock()) if isinstance(info, dict) else asyncio.Lock()
+    async with lock:
+        return list((await session.execute(stmt)).all())
 
 
 async def insert_chunks(
@@ -52,12 +61,14 @@ async def keyword_search(session: AsyncSession, course_id: UUID, query: str, top
         .order_by(score.desc())
         .limit(top_k)
     )
-    return list((await session.execute(stmt)).all())
+    return await _execute_serially(session, stmt)
 
 
 async def vector_search(
     session: AsyncSession, course_id: UUID, embedding: list[float], top_k: int
 ) -> list[Any]:
+    if len(embedding) != EMBEDDING_DIM:
+        raise ValueError(f"Expected {EMBEDDING_DIM}-dimensional query embedding, got {len(embedding)}.")
     distance = DocumentChunk.embedding.cosine_distance(embedding)
     stmt = (
         select(DocumentChunk, Document.filename, (1 - distance).label("score"))
@@ -66,4 +77,4 @@ async def vector_search(
         .order_by(distance)
         .limit(top_k)
     )
-    return list((await session.execute(stmt)).all())
+    return await _execute_serially(session, stmt)

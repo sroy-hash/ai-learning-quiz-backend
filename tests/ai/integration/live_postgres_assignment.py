@@ -100,7 +100,7 @@ async def main() -> None:
                     )
                 ).scalars().all()
                 assert len(criteria) > 0
-                max_total = sum(float(c.max_score) for c in criteria)
+                max_total = sum(float(c.max_marks) for c in criteria)
 
             print("\n2. Publishing assignment and verifying learner redaction...")
             url = f"/api/v1/assignments/{assignment_id}"

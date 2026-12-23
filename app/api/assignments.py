@@ -138,6 +138,7 @@ async def publish_assignment(
     assignment = await repo.get_assignment(session, assignment_id)
     if assignment is None:
         raise NotFound("Assignment not found")
+    await require_course(session, user, assignment.course_id)
     assignment.status = "published"
     await session.commit()
     return {"id": str(assignment.id), "status": assignment.status}
@@ -191,6 +192,10 @@ async def list_submissions(
     user: CurrentUser = Depends(require_role("trainer")),
     session: AsyncSession = Depends(get_session),
 ) -> list[dict]:
+    assignment = await repo.get_assignment(session, assignment_id)
+    if assignment is None:
+        raise NotFound("Assignment not found")
+    await require_course(session, user, assignment.course_id)
     rows = await repo.list_submissions(session, assignment_id)
     return [
         {
@@ -215,6 +220,10 @@ async def grade_submission(
     sub = await repo.get_submission(session, submission_id)
     if sub is None:
         raise NotFound("Submission not found")
+    assignment = await repo.get_assignment(session, sub.assignment_id)
+    if assignment is None:
+        raise NotFound("Assignment not found")
+    await require_course(session, user, assignment.course_id)
     criteria = {c.id: c for c in await repo.list_criteria(session, sub.assignment_id)}
     existing_scores = {sc.criterion_id: sc for sc in await repo.list_submission_scores(session, submission_id)}
 

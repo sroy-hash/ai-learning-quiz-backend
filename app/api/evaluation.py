@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_session
 from app.core.dependencies import CurrentUser, require_role
+from app.core.errors import NotFound
 from app.repositories import evaluation as repo
 from app.repositories import jobs as job_repo
 from app.services.courses import require_course
@@ -110,3 +111,35 @@ async def list_evaluation_runs(
         }
         for r in rows
     ]
+
+
+@router.get("/evaluations/{run_id}")
+async def get_evaluation_run(
+    run_id: UUID,
+    user: CurrentUser = Depends(require_role("admin")),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    run = await repo.get_evaluation_run(session, run_id)
+    if run is None:
+        raise NotFound("Evaluation run not found")
+    results = await repo.list_evaluation_results(session, run_id)
+    return {
+        "id": str(run.id),
+        "course_id": str(run.course_id) if run.course_id else None,
+        "job_id": str(run.job_id) if run.job_id else None,
+        "status": run.status,
+        "config": run.config,
+        "metrics": run.metrics,
+        "created_at": run.created_at.isoformat() if run.created_at else None,
+        "results": [
+            {
+                "id": str(res.id),
+                "case_id": str(res.case_id),
+                "answer": res.answer,
+                "contexts": res.contexts,
+                "metrics": res.metrics,
+                "error": res.error,
+            }
+            for res in results
+        ],
+    }
