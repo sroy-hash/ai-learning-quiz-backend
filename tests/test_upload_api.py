@@ -221,10 +221,11 @@ def test_upload_db_failure_cleans_up_orphaned_file(
     assert list(tmp_path.rglob("*.md")) == []
 
 
-def test_storage_upload_root_falls_back_when_default_is_readonly(
+def test_storage_upload_root_falls_back_only_in_local_dev(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(settings, "environment", "dev")
     monkeypatch.setattr(settings, "upload_dir", "/data/uploads")
 
     orig_mkdir = Path.mkdir
@@ -238,5 +239,44 @@ def test_storage_upload_root_falls_back_when_default_is_readonly(
 
     monkeypatch.setattr(Path, "mkdir", _patched_mkdir)
     resolved = storage.upload_root()
+    assert resolved.is_absolute()
     assert resolved == (tmp_path / "uploads").resolve()
     assert resolved.exists()
+
+
+def test_storage_upload_root_fails_clearly_in_production(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(settings, "environment", "production")
+    monkeypatch.setattr(settings, "upload_dir", "/data/uploads")
+
+    orig_mkdir = Path.mkdir
+
+    def _patched_mkdir(
+        self: Path, mode: int = 0o777, parents: bool = False, exist_ok: bool = False
+    ) -> None:
+        if str(self) == "/data/uploads":
+            raise OSError(30, "Read-only file system")
+        orig_mkdir(self, mode=mode, parents=parents, exist_ok=exist_ok)
+
+    monkeypatch.setattr(Path, "mkdir", _patched_mkdir)
+    with pytest.raises(RuntimeError, match="not writable"):
+        storage.upload_root()
+    assert not (tmp_path / "uploads").exists()
+
+
+def test_storage_upload_root_verifies_actual_writability_not_just_mkdir(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    readonly_dir = tmp_path / "readonly_uploads"
+    readonly_dir.mkdir()
+    monkeypatch.setattr(settings, "environment", "production")
+    monkeypatch.setattr(settings, "upload_dir", str(readonly_dir))
+
+    def _deny_write(*_args, **_kwargs):
+        raise PermissionError("Simulated read-only mount")
+
+    monkeypatch.setattr(storage.tempfile, "NamedTemporaryFile", _deny_write)
+    with pytest.raises(RuntimeError, match="not writable"):
+        storage.upload_root()

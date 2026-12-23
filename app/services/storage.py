@@ -5,6 +5,7 @@ SHA-256 content hashing, generated file names, never the user's file name.
 import hashlib
 import io
 import logging
+import tempfile
 import uuid
 import zipfile
 from pathlib import Path
@@ -24,23 +25,53 @@ MIME_TYPES = {
 }
 
 
+def _ensure_writable_dir(path: Path) -> Path:
+    """Create *path* and verify actual write access via a temporary probe file."""
+    path.mkdir(parents=True, exist_ok=True)
+    probe_path: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(dir=path, prefix=".write_check_", delete=False) as tmp:
+            probe_path = Path(tmp.name)
+            tmp.write(b"ok")
+    finally:
+        if probe_path is not None:
+            probe_path.unlink(missing_ok=True)
+    return path.resolve()
+
+
 def upload_root() -> Path:
-    """Return a writable upload root, falling back to ./uploads if default /data/uploads is read-only."""
+    """Return a verified-writable absolute upload root shared by API and worker.
+
+    Falls back to ``./uploads`` only when running in an explicitly configured
+    local development environment (``ENVIRONMENT`` in dev/development/local)
+    and the default ``/data/uploads`` directory is not writable. Production
+    environments fail clearly on any storage error.
+    """
     configured = Path(settings.upload_dir)
     try:
-        configured.mkdir(parents=True, exist_ok=True)
-        return configured
-    except OSError:
-        if settings.upload_dir != "/data/uploads":
-            raise
+        return _ensure_writable_dir(configured)
+    except OSError as exc:
+        if not settings.is_local_dev or settings.upload_dir != "/data/uploads":
+            raise RuntimeError(
+                f"Configured upload directory {configured!s} is not writable "
+                f"(ENVIRONMENT={settings.environment!r}): {exc}"
+            ) from exc
         fallback = Path("uploads").resolve()
-        fallback.mkdir(parents=True, exist_ok=True)
+        try:
+            resolved = _ensure_writable_dir(fallback)
+        except OSError as fallback_exc:
+            raise RuntimeError(
+                f"Default upload directory {configured!s} and local fallback {fallback!s} "
+                f"are not writable: {fallback_exc}"
+            ) from fallback_exc
         logger.warning(
-            "Default upload_dir %s is not writable; using local fallback %s",
+            "Default upload_dir %s is not writable (%s); using local dev fallback %s "
+            "(ensure API and worker share the same working directory or set UPLOAD_DIR).",
             settings.upload_dir,
-            fallback,
+            exc,
+            resolved,
         )
-        return fallback
+        return resolved
 
 
 def _content_matches(suffix: str, data: bytes) -> bool:

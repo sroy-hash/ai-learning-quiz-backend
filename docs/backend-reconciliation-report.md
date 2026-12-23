@@ -141,3 +141,32 @@ All real AI pipelines remain intact and wired to backend workers/routes:
 - `tests/test_cors_and_openapi.py` — CORS & OpenAPI contract tests
 - `tests/ai/integration/live_postgres_*.py` & `run_live_postgres_suite.py` — hardened & chained (committed separately at `177ad2d`; `max_marks` fix in follow-up commit)
 - `docs/backend-reconciliation-report.md` — this report
+
+---
+
+## 9. Final Focused Review Hardening
+
+Following the initial reconciliation (`337 passed, 1 skipped`), five targeted fixes were applied without touching `app/ai/`, migrations, or database architecture:
+
+1. **CORS backward compatibility** ([app/core/config.py](file:///Users/tbkumar/ai-learning-quiz-backend/app/core/config.py), `.env.example`, `tests/test_cors_and_openapi.py`):
+   - Explicit `CORS_ORIGINS` takes precedence over legacy `CORS_ORIGIN`.
+   - When `CORS_ORIGINS` is unset, `CORS_ORIGIN` is honored.
+   - When neither is configured, defaults to `http://localhost:5173,http://localhost:3000`.
+   - Wildcard origins (`*` and patterns containing `*`) raise `ValueError` after normalization.
+2. **Storage writability & environment gating** ([app/services/storage.py](file:///Users/tbkumar/ai-learning-quiz-backend/app/services/storage.py), `tests/test_upload_api.py`):
+   - `_ensure_writable_dir()` verifies actual write access with a temporary probe file (unlinked immediately), not just `mkdir`.
+   - Fallback to `./uploads` is permitted **only** when `ENVIRONMENT` is explicitly `dev`/`development`/`local` and `UPLOAD_DIR` is the default `/data/uploads`.
+   - Production defaults (`environment="production"`) fail clearly with `RuntimeError`.
+   - Always returns a resolved absolute path shared by API and worker (with warning log if dev fallback is used).
+3. **Authorization regression fix** ([app/services/courses.py](file:///Users/tbkumar/ai-learning-quiz-backend/app/services/courses.py), `tests/test_reconciliation_authz_and_eval.py`):
+   - `require_course()` now rejects non-owner trainers (`user.role == "trainer" and course.created_by != user.user_id`) with `403 Forbidden`, while course owners and admins retain access.
+   - Verified across `publish_assignment`, `list_submissions`, `grade_submission`, `get_document`, `list_chunks`, `retry`, and `delete_document`.
+4. **Evaluation detail endpoint verification** (`tests/test_reconciliation_authz_and_eval.py`):
+   - Verified `GET /api/v1/evaluations/{run_id}` returns `200` with run metadata and results for admins, `404` for nonexistent runs, `403` for trainers/learners, and `401` when unauthenticated.
+5. **Live PostgreSQL explicit allowlist** ([tests/ai/integration/live_postgres_common.py](file:///Users/tbkumar/ai-learning-quiz-backend/tests/ai/integration/live_postgres_common.py), `tests/test_reconciliation_authz_and_eval.py`):
+   - Replaced blacklist checks with explicit allowlists: schemes `{"postgresql", "postgresql+asyncpg"}`, hosts `{"localhost", "127.0.0.1", "::1", "ai-postgres-test"}`, databases `{"ai_learning_test", "ai_learning_live"}`.
+
+**Final automated verification (`ai-dev` + `ai-postgres-test`):**
+- `python -m compileall -q app`: passed
+- `python -m pip check`: `No broken requirements found.`
+- `pytest tests/ -q -rs`: **`355 passed, 1 skipped in 7.12s`** (+18 regression tests)

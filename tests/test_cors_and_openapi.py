@@ -9,12 +9,51 @@ from app.core.config import Settings
 from app.main import create_app
 
 
-def test_parsed_cors_origins_supports_comma_separated_and_blocks_wildcard() -> None:
-    s = Settings(
+def test_cors_origins_precedence_and_defaults() -> None:
+    # 1. Explicit CORS_ORIGINS takes precedence over legacy CORS_ORIGIN.
+    explicit = Settings(
         jwt_secret="x" * 32,
-        cors_origins="http://localhost:5173, http://localhost:3000/, *, http://localhost:5173",
+        cors_origins="https://app.example.com, https://admin.example.com/, https://app.example.com",
+        cors_origin="http://legacy.example.com",
     )
-    assert s.parsed_cors_origins() == ["http://localhost:5173", "http://localhost:3000"]
+    assert explicit.parsed_cors_origins() == [
+        "https://app.example.com",
+        "https://admin.example.com",
+    ]
+
+    # 2. If CORS_ORIGINS is unset, honor legacy CORS_ORIGIN.
+    legacy = Settings(
+        jwt_secret="x" * 32,
+        cors_origins=None,
+        cors_origin="http://legacy.example.com/",
+    )
+    assert legacy.parsed_cors_origins() == ["http://legacy.example.com"]
+
+    # 3. If neither is configured, allow localhost:5173 and localhost:3000.
+    defaults = Settings(
+        jwt_secret="x" * 32,
+        cors_origins=None,
+        cors_origin=None,
+    )
+    assert defaults.parsed_cors_origins() == [
+        "http://localhost:5173",
+        "http://localhost:3000",
+    ]
+
+
+@pytest.mark.parametrize(
+    "bad_origins",
+    [
+        "*",
+        "http://localhost:5173, *",
+        "https://*",
+        "http://*.example.com",
+    ],
+)
+def test_cors_rejects_wildcard_origins_after_normalization(bad_origins: str) -> None:
+    s = Settings(jwt_secret="x" * 32, cors_origins=bad_origins)
+    with pytest.raises(ValueError, match="Wildcard CORS origin"):
+        s.parsed_cors_origins()
 
 
 def test_cors_preflight_allows_configured_dev_origins_only(monkeypatch: pytest.MonkeyPatch) -> None:

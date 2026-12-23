@@ -6,7 +6,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.dependencies import CurrentUser
-from app.core.errors import NotFound, ValidationFailed
+from app.core.errors import Forbidden, NotFound, ValidationFailed
 from app.models.content import Course, Enrollment, Topic
 from app.repositories import courses as repo
 from app.schemas.common import Page, PageParams
@@ -24,12 +24,14 @@ from app.schemas.courses import (
 
 
 async def require_course(session: AsyncSession, user: CurrentUser, course_id: UUID) -> Course:
-    """404 for a missing course, or one a learner is not enrolled in."""
+    """404 for a missing or unenrolled learner course; 403 for a non-owner trainer."""
     course = await repo.get_course(session, course_id)
     if course is None or (
         user.role == "learner" and not await repo.is_enrolled(session, course_id, user.user_id)
     ):
         raise NotFound("Course not found")
+    if user.role == "trainer" and course.created_by != user.user_id:
+        raise Forbidden("You do not have access to this course")
     return course
 
 

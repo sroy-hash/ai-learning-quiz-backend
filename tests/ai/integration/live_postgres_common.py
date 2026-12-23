@@ -30,15 +30,9 @@ from app.repositories import jobs as job_repo
 from app.services.job_handlers import build_default_handlers
 from app.worker import process_job
 
-_BLOCKED_DB_KEYWORDS = ("prod", "production", "staging", "supabase", "neon", "rds")
-_BLOCKED_HOST_SUFFIXES = (
-    ".supabase.co",
-    ".supabase.com",
-    ".amazonaws.com",
-    ".azure.com",
-    ".googleapis.com",
-)
-_ALLOWED_DB_SUFFIXES = ("_live", "_test")
+_ALLOWED_SCHEMES = {"postgresql+asyncpg", "postgresql"}
+_ALLOWED_HOSTS = {"localhost", "127.0.0.1", "::1", "ai-postgres-test"}
+_ALLOWED_DATABASES = {"ai_learning_test", "ai_learning_live"}
 
 LIVE_MATERIAL_FILENAME = "python_basics.md"
 LIVE_MATERIAL_CONTENT = """# Python Basics
@@ -95,30 +89,29 @@ def require_live_postgres_opt_in() -> None:
 
 
 def validate_isolated_database_url(database_url: str) -> str:
+    """Strictly allowlist only explicitly approved local test/live PostgreSQL targets."""
     url = (database_url or "").strip()
     if not url:
         raise SystemExit("DATABASE_URL must be set for live PostgreSQL scripts.")
 
     parsed = urlparse(url)
+    scheme = (parsed.scheme or "").lower()
     host = (parsed.hostname or "").lower()
     db_name = (parsed.path or "").lstrip("/").lower()
 
-    if any(host.endswith(suffix) for suffix in _BLOCKED_HOST_SUFFIXES):
+    if scheme not in _ALLOWED_SCHEMES:
         raise SystemExit(
-            f"Refusing to run live PostgreSQL script against remote/managed host: {host!r}."
+            f"Unsupported database scheme {scheme!r}; expected one of {sorted(_ALLOWED_SCHEMES)}."
         )
-    if any(keyword in host for keyword in _BLOCKED_DB_KEYWORDS):
+    if host not in _ALLOWED_HOSTS:
         raise SystemExit(
-            f"Refusing to run live PostgreSQL script against non-isolated host: {host!r}."
+            f"Database host {host!r} is not in the explicit local allowlist "
+            f"{sorted(_ALLOWED_HOSTS)}."
         )
-    if any(keyword in db_name for keyword in _BLOCKED_DB_KEYWORDS):
+    if db_name not in _ALLOWED_DATABASES:
         raise SystemExit(
-            f"Refusing to run live PostgreSQL script against non-isolated database: {db_name!r}."
-        )
-    if not db_name.endswith(_ALLOWED_DB_SUFFIXES):
-        raise SystemExit(
-            f"Database name {db_name!r} must end with one of {_ALLOWED_DB_SUFFIXES} "
-            "to prevent accidental execution against a shared or production database."
+            f"Database name {db_name!r} is not in the explicit local allowlist "
+            f"{sorted(_ALLOWED_DATABASES)}."
         )
     return url
 
