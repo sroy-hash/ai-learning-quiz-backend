@@ -16,13 +16,15 @@ _FILL_BLANK_RULES = """FILL-IN-THE-BLANK RULES (STRICT):
 - Every item must have type "fill_blank".
 - Write a declarative sentence with the target word replaced by EXACTLY FIVE underscores: _____
 - NEVER write a normal question ending with '?' and NEVER omit _____.
-- GOOD format example (do NOT copy its topic):
-  "text": "Water freezes at _____ degrees Celsius."
-  "accepted_answers": ["0", "zero"]
-- BAD format example (REJECTED):
-  "text": "At what temperature does water freeze?"
-- Put only the correct word/phrase (and true equivalent variants) in accepted_answers.
-- Never put distractors or unrelated answers in accepted_answers."""
+- Substitute EACH accepted answer into _____ and verify the resulting sentence is grammatically AND factually correct:
+  * GOOD: "Python lists are enclosed in _____ brackets." -> accepted_answers: ["square"]
+    (Reads naturally: "Python lists are enclosed in square brackets.")
+  * BAD (REJECTED): "Python lists are enclosed in _____ brackets." -> accepted_answers: ["[]"]
+    (Nonsensical: "Python lists are enclosed in [] brackets." - do NOT put symbols when a word fits!)
+  * GOOD: "Water freezes at _____ degrees Celsius." -> accepted_answers: ["0", "zero"]
+  * BAD (REJECTED): "At what temperature does water freeze?"
+- Put only the exact missing word/phrase (and genuinely equivalent variants that fit the blank) in accepted_answers.
+- Never put distractors, unrelated answers, or redundant surrounding words in accepted_answers."""
 
 
 def _compact_sources(chunks: list[SourceChunk]) -> str:

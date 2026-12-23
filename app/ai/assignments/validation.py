@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import math
+import re
 
 from app.ai.assignments.schemas import (
     AssignmentEvaluation,
@@ -10,6 +11,56 @@ from app.ai.assignments.schemas import (
 )
 from app.ai.quiz.dependencies import SourceChunk
 from app.ai.quiz.quality import validate_language_script
+
+_OBJ_TOKEN_RE = re.compile(r"[a-z0-9_]+")
+_OBJ_STOPWORDS = frozenset({
+    "the", "and", "for", "with", "from", "that", "this", "into", "using", "used",
+    "how", "what", "when", "where", "which", "both", "each", "their", "about",
+    "explain", "describe", "understand", "demonstrate", "identify", "compare",
+    "contrast", "apply", "analyze", "define", "list", "show", "write", "create",
+    "differentiate", "between", "python", "basics", "concepts", "key", "main",
+})
+
+
+def _domain_terms(text: str) -> set[str]:
+    return {
+        tok
+        for tok in _OBJ_TOKEN_RE.findall(text.casefold())
+        if len(tok) >= 4 and tok not in _OBJ_STOPWORDS
+    }
+
+
+def _term_stem_match(term: str, corpus_tokens: set[str]) -> bool:
+    if term in corpus_tokens:
+        return True
+    stem = term.rstrip("s") if len(term) > 4 else term
+    return any(tok == stem or tok.startswith(stem) or stem.startswith(tok.rstrip("s")) for tok in corpus_tokens if len(tok) >= 4)
+
+
+def validate_objective_coverage(assignment: GeneratedAssignment) -> list[str]:
+    """Ensure assignment tasks collectively cover each declared learning objective."""
+    errors: list[str] = []
+    combined_task_text = " ".join(
+        f"{t.title} {t.prompt} {' '.join(t.expected_solution_points)}"
+        for t in assignment.tasks
+    )
+    task_tokens = _domain_terms(combined_task_text)
+    if not task_tokens:
+        return errors
+
+    for idx, objective in enumerate(assignment.learning_objectives):
+        obj_terms = _domain_terms(objective)
+        if not obj_terms:
+            continue
+        missing = sorted(t for t in obj_terms if not _term_stem_match(t, task_tokens))
+        # Flag when an objective has concrete domain terms and a majority (or any
+        # distinct key term in a short objective) is completely absent from tasks.
+        if missing and len(missing) >= max(1, (len(obj_terms) + 1) // 2):
+            errors.append(
+                f"Learning objective {idx + 1} ({objective!r}) is not covered by the assignment tasks "
+                f"(missing concepts: {', '.join(missing[:4])})."
+            )
+    return errors
 
 
 def validate_assignment(
@@ -88,6 +139,7 @@ def validate_assignment(
     errors.extend(
         validate_language_script(all_text, language=language, source_text=source_text)
     )
+    errors.extend(validate_objective_coverage(assignment))
 
     return errors
 

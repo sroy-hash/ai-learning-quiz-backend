@@ -306,16 +306,32 @@ async def generate_node(
             feedback_parts.append("Grounding feedback: " + prior_reason)
         if feedback_parts:
             valid_refs = ", ".join(f"[{i}]" for i in range(1, len(chunks) + 1))
+            prior_answer = (state.get("answer") or "").strip()
+            prior_cited_indices, _, _ = _extract_citation_indices(prior_answer, chunks) if prior_answer else ([], [], [])
+            wrong_cite_hint = ""
+            if prior_cited_indices and len(chunks) > 1:
+                bad_refs = ", ".join(f"[{i}]" for i in prior_cited_indices)
+                other_refs = ", ".join(
+                    f"[{i}]" for i in range(1, len(chunks) + 1) if i not in prior_cited_indices
+                )
+                if other_refs:
+                    wrong_cite_hint = (
+                        f" The source(s) you cited ({bad_refs}) did NOT support that claim. "
+                        f"Re-read the other source(s) ({other_refs}) inside <course_material> "
+                        f"and cite the exact id that actually contains the fact."
+                    )
             messages.append(
                 {
                     "role": "user",
                     "content": (
                         "Your previous answer failed verification ("
                         + " | ".join(feedback_parts)
-                        + "). Rewrite your answer using ONLY facts from "
-                        "<course_material>. End EVERY factual sentence with a "
-                        f"valid source number ({valid_refs}), e.g. \"... [1].\" "
-                        f"Only if the sources truly do not contain the answer, "
+                        + ")."
+                        + wrong_cite_hint
+                        + " Rewrite your answer using ONLY facts from "
+                        "<course_material>. End EVERY factual sentence with the "
+                        f"exact supporting source number ({valid_refs}), e.g. \"... [2].\" "
+                        f"Only if NONE of the sources contain the answer, "
                         f"reply with exactly: {NOT_FOUND_MESSAGE}"
                     ),
                 }
@@ -393,9 +409,17 @@ async def validate_and_ground_node(
             "guardrail_flags": _append_flags(flags, "grounding_skipped"),
         }
 
+    sanitized_q = mask_pii(state["sanitized_question"])
+    rewritten_q = mask_pii(state.get("rewritten_query") or "")
+    judge_question = (
+        f"{sanitized_q} (Standalone query: {rewritten_q})"
+        if rewritten_q and rewritten_q.casefold() != sanitized_q.casefold()
+        else sanitized_q
+    )
+
     try:
         verdict = await grounding_checker(
-            mask_pii(state["sanitized_question"]),
+            judge_question,
             answer,
             cited_chunks,
         )

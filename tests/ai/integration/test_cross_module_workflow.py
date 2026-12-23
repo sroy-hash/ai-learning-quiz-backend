@@ -113,9 +113,9 @@ async def test_single_ingest_feeds_quiz_tutor_and_assignments(tmp_path, monkeypa
     }
     fb_payload = {
         "type": "fill_blank",
-        "text": "RAG fuses keyword and semantic search using _____.",
-        "accepted_answers": ["Reciprocal Rank Fusion"],
-        "explanation": "The text names Reciprocal Rank Fusion.",
+        "text": "RAG helps ground _____ model answers.",
+        "accepted_answers": ["language"],
+        "explanation": "The text states RAG grounds language model answers.",
         "topic_id": str(topic_id),
         "source_chunk_ids": [str(shared_chunk_id)],
     }
@@ -133,17 +133,17 @@ async def test_single_ingest_feeds_quiz_tutor_and_assignments(tmp_path, monkeypa
             raise AssertionError(f"Unexpected schema {schema}")
 
         async def embed(self, texts):
-            # Deterministic distinct unit vectors per question text across quizzes
-            basis = {
-                mcq_payload["text"]: [1.0, 0.0, 0.0, 0.0],
-                fb_payload["text"]: [0.0, 1.0, 0.0, 0.0],
-            }
+            # Deterministic distinct unit vectors per question / concept string
             out = []
-            for text in texts:
-                if text in basis:
-                    out.append(basis[text])
+            for idx, text in enumerate(texts):
+                if mcq_payload["text"] in text:
+                    out.append([1.0, 0.0, 0.0, 0.0])
+                elif fb_payload["text"] in text or "ground language model" in text:
+                    out.append([0.0, 1.0, 0.0, 0.0])
                 else:
-                    raise AssertionError(f"Unexpected question text: {text!r}")
+                    vec = [0.0, 0.0, 0.0, 0.0]
+                    vec[min(idx + 2, 3)] = 1.0
+                    out.append(vec)
             return out
 
     quiz_llm = _TypedQuizLLM()

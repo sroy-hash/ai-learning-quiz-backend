@@ -17,7 +17,9 @@ SYSTEM_PROMPT = (
     "Rules:\n"
     "1. Every factual sentence must end with the source number that supports "
     "it in square brackets, like [1] or [2]. Valid source numbers are the id "
-    "attributes on <source id=\"...\">. Example: \"Python lists are mutable [1].\"\n"
+    "attributes on <source id=\"...\">. Match EACH sentence to the EXACT "
+    "<source id=\"N\"> whose text states that fact — never default to [1] "
+    "if the fact is actually inside [2]. Example: \"Python lists are mutable [1].\"\n"
     "   Never omit the [n] citation.\n"
     "2. If the sources do not contain the answer, reply with exactly: "
     + NOT_FOUND_MESSAGE

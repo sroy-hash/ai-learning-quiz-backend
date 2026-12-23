@@ -24,6 +24,8 @@ from app.ai.quiz.dependencies import (
 
 from app.ai.quiz.quality import (
     QuizSemanticJudgeProtocol,
+    build_question_concept_text,
+    detect_conceptual_duplicates,
     validate_language_script,
     validate_question_quality,
     validate_question_sources,
@@ -190,7 +192,9 @@ async def validate_node(
 
     chunk_map = {c.chunk_id: c for c in chunks}
 
-    # Step 2: Validate individual questions (deterministic + language + optional semantic judge)
+    # Step 2: Validate individual questions (deterministic + language + optional batched semantic judge)
+    judge_items: list[tuple[int, MCQQuestion | FillBlankQuestion, list]] = []
+
     for index, question in enumerate(quiz.questions):
 
         errors = validate_question_quality(question)
@@ -215,34 +219,49 @@ async def validate_node(
             )
         )
 
-        if not errors and semantic_judge is not None:
+        if errors:
+            rejected_questions[index] = errors
+        elif semantic_judge is not None:
             # Verify grounding strictly against ONLY the chunks cited by this question.
             cited_chunks = [
                 chunk_map[cid]
                 for cid in question.source_chunk_ids
                 if cid in chunk_map
             ]
-            t0 = time.perf_counter()
-            verdict = await semantic_judge.judge(question, cited_chunks)
+            judge_items.append((index, question, cited_chunks))
+
+    if judge_items and semantic_judge is not None:
+        t0 = time.perf_counter()
+        judge_batch_fn = getattr(semantic_judge, "judge_batch", None)
+        if callable(judge_batch_fn):
+            verdicts = await judge_batch_fn(judge_items)
+        else:
+            verdicts = {
+                idx: await semantic_judge.judge(q, cited)
+                for idx, q, cited in judge_items
+            }
+        batch_elapsed = time.perf_counter() - t0
+        for index, _question, _cited in judge_items:
+            verdict = verdicts[index]
             logger.info(
-                "quiz_semantic_judge index=%d supported=%s correct=%s elapsed=%.2fs reason=%s",
+                "quiz_semantic_judge index=%d supported=%s correct=%s batch_elapsed=%.2fs reason=%s",
                 index,
                 verdict.supported_by_source,
                 verdict.answer_is_correct,
-                time.perf_counter() - t0,
+                batch_elapsed,
                 verdict.reason,
             )
+            q_errors: list[str] = []
             if not verdict.supported_by_source:
-                errors.append(
+                q_errors.append(
                     f"Question is not supported by source material: {verdict.reason}"
                 )
             if not verdict.answer_is_correct:
-                errors.append(
+                q_errors.append(
                     f"Marked answer is incorrect according to source material: {verdict.reason}"
                 )
-
-        if errors:
-            rejected_questions[index] = errors
+            if q_errors:
+                rejected_questions[index] = q_errors
 
     if rejected_questions or count_errors:
         logger.info(
@@ -284,15 +303,29 @@ async def validate_node(
         if index not in rejected_questions
     ]
 
+    candidate_questions = [
+        quiz.questions[index]
+        for index in candidate_indices
+    ]
+
     candidate_embeddings = [
         embeddings[index]
         for index in candidate_indices
     ]
 
-    # Step 6: Detect semantic duplicates
-    duplicates = detect_duplicate_questions(
-        new_embeddings=candidate_embeddings,
-        existing_embeddings=state["existing_embeddings"]
+    # Step 6: Detect surface AND conceptual duplicates (MCQ<->MCQ, FB<->FB, MCQ<->FB)
+    concept_embeddings: list[list[float]] | None = None
+    if len(candidate_questions) > 1:
+        concept_texts = [build_question_concept_text(q) for q in candidate_questions]
+        raw_concepts = await llm.embed(concept_texts)
+        if len(raw_concepts) == len(candidate_questions):
+            concept_embeddings = raw_concepts
+
+    duplicates = detect_conceptual_duplicates(
+        questions=candidate_questions,
+        text_embeddings=candidate_embeddings,
+        existing_embeddings=state["existing_embeddings"],
+        concept_embeddings=concept_embeddings,
     )
 
     # Step 7: Map duplicate indices to original indices
