@@ -1,9 +1,10 @@
 # Large-Scale Quiz Generation Readiness (`full-integration`)
 
-**Date:** 2026-12-23
+**Date:** 2026-12-24
 **Branch:** `full-integration`
 **Baseline Commit:** `8a8e01a` (`355 passed, 1 skipped`)
-**Current Automated Result:** **`366 passed, 1 skipped in 7.83s`** (PostgreSQL `ai_learning_test` + `compileall` + `pip check` clean)
+**Current Automated Result:** **`370 passed, 1 skipped in 10.97s`** (PostgreSQL `ai_learning_test` + `compileall` + `pip check` clean)
+**Pending Live Verification:** 15-question (Stage B re-run after duplicate-repair fix) and 30-question (Stage C) live benchmarks.
 **Models (unchanged):** `gemma3:4b` (chat/judge), `qwen3-embedding:4b` (`1536` dims) on local Ollama CPU (~10 GB RAM, 2 cores). Provider independence preserved for Azure OpenAI, OpenAI, and Anthropic.
 
 ---
@@ -66,7 +67,7 @@
 Executed inside `ai-dev` against PostgreSQL `ai-postgres-test` (`ai_learning_test`):
 - `python -m compileall -q app`: **Passed**
 - `python -m pip check`: **Passed** (`No broken requirements found.`)
-- `pytest tests/ -q -rs`: **`366 passed, 1 skipped in 7.83s`**
+- `pytest tests/ -q -rs`: **`370 passed, 1 skipped in 10.97s`**
   - Skipped: `tests/tutor/test_llm_connection.py:90` (opt-in real LLM test)
 - `git diff --check`: **Passed**
 
