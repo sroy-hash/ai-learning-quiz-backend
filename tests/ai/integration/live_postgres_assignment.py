@@ -19,6 +19,7 @@ from tests.ai.integration.live_postgres_common import (
     LiveFixtureState,
     bearer_headers,
     claim_and_run_job,
+    create_synthetic_user,
     ensure_course_and_document,
     ensure_enrolled_learner,
     prepare_runtime,
@@ -133,12 +134,21 @@ async def main() -> None:
             assert all(float(s.ai_score) <= max_total for s in relevant_scores)
             print(f"Relevant submission score: {relevant_total:.2f}/{max_total:.2f}")
 
-            print("\n4. Grading irrelevant submission to verify task relevance...")
+            print("\n4. Grading irrelevant submission from a second learner to verify task relevance...")
+            learner2_id = await create_synthetic_user(sf, "learner", "Live Test Learner 2")
+            enroll_resp = client.post(
+                f"/api/v1/courses/{course_id}/enrollments",
+                json={"user_ids": [str(learner2_id)]},
+                headers=trainer,
+            )
+            assert enroll_resp.status_code == 201, enroll_resp.text
+            learner2 = bearer_headers(learner2_id, "learner")
+
             _, _, irrelevant_total = await _submit_and_grade(
                 client,
                 sf,
                 url,
-                learner,
+                learner2,
                 "My favorite meal is tomato soup with toasted sourdough bread.",
                 len(criteria),
             )

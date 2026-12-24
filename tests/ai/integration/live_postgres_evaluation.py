@@ -80,7 +80,7 @@ async def main() -> None:
                 for result in results:
                     assert result.error is None
                     assert result.answer is not None and result.answer.strip()
-                    assert isinstance(result.contexts, list)
+                    assert result.contexts is None or isinstance(result.contexts, list)
                     assert isinstance(result.metrics, dict)
 
             state.save(state_path)

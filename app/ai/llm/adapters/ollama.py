@@ -1,15 +1,16 @@
 from __future__ import annotations
 
 import json
+import logging
 import time
 from collections.abc import AsyncIterator
 
 import httpx
-from ollama import AsyncClient
+from ollama import AsyncClient, ResponseError
 from pydantic import BaseModel
 from tenacity import (
     retry,
-    retry_if_exception_type,
+    retry_if_exception,
     stop_after_attempt,
     wait_exponential,
 )
@@ -23,12 +24,44 @@ from ..schemas import (
     StructuredOutputError,
 )
 
+logger = logging.getLogger(__name__)
 
-RETRYABLE = (
+_RETRYABLE_HTTP_ERRORS = (
     httpx.ConnectError,
     httpx.ReadTimeout,
     httpx.ConnectTimeout,
+    httpx.RemoteProtocolError,
 )
+_RETRYABLE_STATUS_CODES = frozenset({500, 502, 503, 504})
+_RETRYABLE_MESSAGE_MARKERS = (
+    "unexpected eof",
+    "connection reset",
+    "runner process has terminated",
+    "server busy",
+)
+
+
+def _is_retryable_ollama_error(exc: BaseException) -> bool:
+    """Retry only transient transport/server failures; never retry 4xx or schema errors."""
+    if isinstance(exc, _RETRYABLE_HTTP_ERRORS):
+        return True
+    if isinstance(exc, ResponseError):
+        if getattr(exc, "status_code", None) in _RETRYABLE_STATUS_CODES:
+            return True
+        msg = str(exc).lower()
+        return any(marker in msg for marker in _RETRYABLE_MESSAGE_MARKERS)
+    return False
+
+
+def _log_retry(retry_state) -> None:
+    exc = retry_state.outcome.exception() if retry_state.outcome else None
+    status = getattr(exc, "status_code", None)
+    logger.warning(
+        "ollama_transient_retry attempt=%d error=%s status=%s",
+        retry_state.attempt_number,
+        type(exc).__name__,
+        status,
+    )
 
 
 class OllamaAdapter(LLMAdapter):
@@ -44,8 +77,9 @@ class OllamaAdapter(LLMAdapter):
     @retry(
         reraise=True,
         stop=stop_after_attempt(3),
-        wait=wait_exponential(multiplier=1, min=1, max=10),
-        retry=retry_if_exception_type(RETRYABLE),
+        wait=wait_exponential(multiplier=2, min=2, max=10),
+        retry=retry_if_exception(_is_retryable_ollama_error),
+        before_sleep=_log_retry,
     )
     async def chat(
         self,
@@ -62,12 +96,16 @@ class OllamaAdapter(LLMAdapter):
 
         if settings.ollama_num_predict > 0:
             options["num_predict"] = settings.ollama_num_predict
+        if settings.ollama_num_ctx is not None:
+            options["num_ctx"] = settings.ollama_num_ctx
 
         kwargs: dict = {
             "model": model,
             "messages": [m.model_dump() for m in messages],
             "options": options,
         }
+        if settings.ollama_keep_alive is not None:
+            kwargs["keep_alive"] = settings.ollama_keep_alive
 
         if response_model is not None:
             kwargs["format"] = response_model.model_json_schema()
@@ -114,8 +152,9 @@ class OllamaAdapter(LLMAdapter):
     @retry(
         reraise=True,
         stop=stop_after_attempt(3),
-        wait=wait_exponential(multiplier=1, min=1, max=10),
-        retry=retry_if_exception_type(RETRYABLE),
+        wait=wait_exponential(multiplier=2, min=2, max=10),
+        retry=retry_if_exception(_is_retryable_ollama_error),
+        before_sleep=_log_retry,
     )
     async def embed(
         self,
@@ -130,6 +169,8 @@ class OllamaAdapter(LLMAdapter):
             "model": model,
             "input": texts,
         }
+        if settings.ollama_embed_keep_alive is not None:
+            kwargs["keep_alive"] = settings.ollama_embed_keep_alive
 
         dimensions = settings.ollama_embedding_dimensions
 

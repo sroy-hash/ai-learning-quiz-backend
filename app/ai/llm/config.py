@@ -49,6 +49,9 @@ class LLMSettings(BaseSettings):
    # the URL of the running Ollama instance.
    ollama_host: str = "http://localhost:11434"
    ollama_num_predict: int = 1024
+   ollama_num_ctx: PositiveInt | None = None
+   ollama_keep_alive: str | int | None = None
+   ollama_embed_keep_alive: str | int | None = None
    ollama_embedding_dimensions: PositiveInt | None = None
    # --- Request timeouts ------------------------------------------------
    request_timeout_seconds: float = 120.0

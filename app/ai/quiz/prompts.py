@@ -28,8 +28,8 @@ _FILL_BLANK_RULES = """FILL-IN-THE-BLANK RULES (STRICT):
     (Reads naturally: "Python lists are enclosed in square brackets.")
   * BAD (REJECTED): "Python lists are enclosed in _____ brackets." -> accepted_answers: ["[]"]
     (Nonsensical: "Python lists are enclosed in [] brackets." - do NOT put symbols when a word fits!)
-  * GOOD: "Water freezes at _____ degrees Celsius." -> accepted_answers: ["0", "zero"]
   * BAD (REJECTED): "At what temperature does water freeze?"
+  * Do NOT copy unrelated words or units from these examples into your generated sentence.
 - Put only the exact missing word/phrase (and genuinely equivalent variants that fit the blank) in accepted_answers.
 - Never put distractors, unrelated answers, or redundant surrounding words in accepted_answers.
 - Preserve exact casing for code keywords and identifiers (e.g., 'def', 'return', not 'Def')."""

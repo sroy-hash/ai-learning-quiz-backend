@@ -23,7 +23,9 @@ class QuizLLMAdapter:
     async def generate_structured(
         self,
         prompt: str,
-        schema: type[T]
+        schema: type[T],
+        *,
+        temperature: float = 0.0,
     ) -> T:
         start = time.perf_counter()
         self.generation_calls += 1
@@ -35,6 +37,7 @@ class QuizLLMAdapter:
                 )
             ],
             response_model=schema,
+            temperature=temperature,
             caller="quiz_generation",
             course_id=str(self.course_id)
         )

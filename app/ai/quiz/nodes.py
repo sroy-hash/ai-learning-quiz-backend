@@ -92,17 +92,32 @@ def _select_repair_chunks(
     all_chunks: list[SourceChunk],
     *,
     max_chunks: int = DEFAULT_REPAIR_MAX_CHUNKS,
+    avoid_cited: bool = False,
 ) -> list[SourceChunk]:
-    """Return focused chunks for repairing one question (cited first, then same topic)."""
+    """Return focused chunks for repairing one question.
+
+    When ``avoid_cited`` is True (e.g. for duplicate rejections), deprioritizes
+    the rejected question's own cited chunks so the model writes about a fresh fact.
+    """
     chunk_map = {c.chunk_id: c for c in all_chunks}
+    cited_set = set(question.source_chunk_ids)
     selected: list[SourceChunk] = []
     seen: set = set()
 
-    for cid in question.source_chunk_ids:
-        chunk = chunk_map.get(cid)
-        if chunk is not None and chunk.chunk_id not in seen:
-            selected.append(chunk)
-            seen.add(chunk.chunk_id)
+    if not avoid_cited:
+        for cid in question.source_chunk_ids:
+            chunk = chunk_map.get(cid)
+            if chunk is not None and chunk.chunk_id not in seen:
+                selected.append(chunk)
+                seen.add(chunk.chunk_id)
+    else:
+        # Prefer uncited chunks first to break duplicate loops.
+        for chunk in all_chunks:
+            if len(selected) >= max_chunks:
+                break
+            if chunk.chunk_id not in cited_set and chunk.chunk_id not in seen:
+                selected.append(chunk)
+                seen.add(chunk.chunk_id)
 
     for chunk in all_chunks:
         if len(selected) >= max_chunks:
@@ -630,10 +645,16 @@ async def repair_node(
     for index, errors in state["rejected_questions"].items():
         rejected_question = questions[index]
         is_mcq = isinstance(rejected_question, MCQQuestion)
+        is_duplicate = any(
+            marker in e.lower()
+            for e in errors
+            for marker in ("similar to", "conceptually similar", "same fact")
+        )
         repair_chunks = _select_repair_chunks(
             rejected_question,
             chunks,
             max_chunks=max_chunks_per_repair,
+            avoid_cited=is_duplicate,
         )
 
         prompt = build_repair_prompt(
@@ -662,10 +683,17 @@ async def repair_node(
             metrics.generation_calls += 1
 
         try:
-            replacement_quiz = await llm.generate_structured(
-                prompt=prompt,
-                schema=replacement_schema,
-            )
+            try:
+                replacement_quiz = await llm.generate_structured(
+                    prompt=prompt,
+                    schema=replacement_schema,
+                    temperature=0.35 if is_duplicate else 0.15,
+                )
+            except TypeError:
+                replacement_quiz = await llm.generate_structured(
+                    prompt=prompt,
+                    schema=replacement_schema,
+                )
         except (ValidationError, StructuredOutputError):
             if metrics is not None:
                 metrics.generation_failures += 1

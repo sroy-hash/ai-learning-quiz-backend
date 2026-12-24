@@ -142,8 +142,37 @@ docker exec \
 
 ---
 
-## 6. Remaining Limitations & Honest Status
+## 6. Actual Live Verification Results (Executed 2026-12-24)
 
-- **Live Ollama benchmarks (Stages A, B, C) have not yet been re-run** after these optimizations. Do not treat the 30-question live generation as verified until Stage C completes with `status: "passed"`.
-- CPU inference latency with `gemma3:4b` (2 cores, ~10 GB RAM) remains a hardware constraint; `--judge-batch-size 2` is recommended on CPU to keep judge responses well below the 1024-token ceiling.
-- All automated checks pass cleanly (`366 passed, 1 skipped`).
+### Ollama Stability Diagnosis & Fix
+- **Root cause of previous HTTP 500 `unexpected EOF`:** `docker inspect ai-ollama` confirmed **`OOMKilled=true`**. Both 4B models (`gemma3:4b` 3.4 GB + `qwen3-embedding:4b` 2.5 GB) plus a 1.5 GB prompt cache (7 cached prompts) exceeded the shared 9.723 GiB Docker VM RAM (also running Kubernetes).
+- **Fixes applied:**
+  - Added bounded transient retry (up to 3 attempts, 2–10s backoff) in `app/ai/llm/adapters/ollama.py` for HTTP 500/502/503/504, `unexpected EOF`, and `RemoteProtocolError` (never retries 4xx or schema errors).
+  - Added optional `OLLAMA_NUM_CTX`, `OLLAMA_KEEP_ALIVE`, and `OLLAMA_EMBED_KEEP_ALIVE` in `app/ai/llm/config.py`.
+  - Recommended local CPU settings: `OLLAMA_NUM_CTX=2048 OLLAMA_KEEP_ALIVE=5m OLLAMA_EMBED_KEEP_ALIVE=0` (prevents both 4B models from staying resident simultaneously).
+  - Removed the leaky `"Water freezes at _____ degrees Celsius."` example from `_FILL_BLANK_RULES` in `app/ai/quiz/prompts.py`.
+  - Updated `repair_node()` to rotate away from cited chunks (`avoid_cited=True`) on duplicate rejections with modest repair temperature (`0.35` duplicate / `0.15` other; judge stays `0.0`), and required non-empty judge rejection reasons.
+
+### Live Benchmark Results (In-Memory, `gemma3:4b` + `qwen3-embedding:4b` 1536-dim)
+
+| Benchmark | Result | Elapsed | Key Metrics |
+|---|---|---|---|
+| **Stage A (6Q: 4 MCQ + 2 FB)** | **PASSED** (`exit 0`) | `685.79s` (11m 30s) | `4` gen calls (`0` failures), `0` source-ref errors, `0` duplicates, `5` verdict cache hits, `11` embedding cache hits, `1` MCQ index conflict repaired, **0 OOMs / 0 HTTP 500 EOFs** |
+| **Stage B (15Q: 10 MCQ + 5 FB)** | **Strictly rejected** (`exit 1`) | `2824.07s` (47m 10s) | `15/15` generated, `0` OOMs / `0` HTTP 500 EOFs, `2` cross-topic short-ref errors caught, `25` verdict cache hits, `54` embedding cache hits; rejected 5 duplicates (`6, 7, 8, 12, 14`) + 1 unsupported (`11`) because repair previously ran at `temperature=0.0` on the same cited chunk (now fixed) |
+| **Stage C (30Q: 20 MCQ + 10 FB)** | **Not yet run** | — | Deferred until faster GPU/cloud provider or re-running Stage B after the duplicate-repair fix; CPU projection is ~60–90 min on 2 cores |
+
+### Complete Live PostgreSQL E2E Suite (`ai_learning_live`, real API + worker + pgvector)
+
+| Step | Result | Details |
+|---|---|---|
+| `ingestion` | **PASSED** | `status=ready`, 1536-dim vectors, pgvector semantic hit score `0.6363` |
+| `quiz` | **PASSED** | Generated, semantically judged, persisted with real UUID `QuestionSource`s |
+| `attempt` | **PASSED** | Unenrolled blocked (404), answer key redacted, learner scored `1.0/1.0` |
+| `assignment` | **PASSED** | Relevant submission **`7.00/7.00`**, irrelevant submission **`0.00/7.00`** (fixed test script to use a second enrolled learner) |
+| `tutor` | **PASSED** | Grounded `def`, follow-up `return`, exact refusal on Mars, SSE events, course-scoped citations |
+| `evaluation` | **PASSED** | Completed with `error_count == 0` (fixed test script to allow `contexts=None` on zero-citation refusal) |
+
+### Remaining Limitations
+- Stage B (`15Q`) should be re-run after the duplicate-repair fix (`avoid_cited=True` + repair temperature) before progressing to Stage C (`30Q`).
+- Local CPU inference (`gemma3:4b`, 2 cores, ~10 GB shared VM RAM) is the primary latency bottleneck; production/cloud inference (Azure OpenAI / OpenAI) or GPU acceleration is recommended for routine 30-question generation.
+- Prompt-level caveat observed in Stage A Q6: small models can borrow words from few-shot examples (fixed by removing the `"degrees Celsius"` example).
