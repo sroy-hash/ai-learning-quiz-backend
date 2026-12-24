@@ -37,6 +37,25 @@ def _basis_vec(index: int, dim: int = 40) -> list[float]:
     return v
 
 
+class _DeterministicEmbedder:
+    """Order- and PYTHONHASHSEED-independent, collision-free orthogonal fake embedder."""
+
+    def __init__(self, dim: int = 128) -> None:
+        self._dim = dim
+        self._vectors: dict[str, list[float]] = {}
+
+    def embed_texts(self, texts: list[str]) -> list[list[float]]:
+        out: list[list[float]] = []
+        for text in texts:
+            if text not in self._vectors:
+                idx = len(self._vectors)
+                if idx >= self._dim:
+                    raise RuntimeError(f"Exceeded deterministic basis capacity ({self._dim}).")
+                self._vectors[text] = _basis_vec(idx, dim=self._dim)
+            out.append(self._vectors[text])
+        return out
+
+
 def _make_chunks(topic_count: int = 2, per_topic: int = 2) -> tuple[list[SourceChunk], list]:
     topics = [uuid4() for _ in range(topic_count)]
     chunks = []
@@ -209,6 +228,8 @@ def test_missing_and_excessive_batch_questions_handled_deterministically() -> No
     ]
     call_idx = 0
 
+    embedder = _DeterministicEmbedder()
+
     class _FakeLLM:
         async def generate_structured(self, prompt: str, schema):
             nonlocal call_idx
@@ -217,7 +238,7 @@ def test_missing_and_excessive_batch_questions_handled_deterministically() -> No
             return resp
 
         async def embed(self, texts: list[str]) -> list[list[float]]:
-            return [_basis_vec(abs(hash(t)) % 40) for t in texts]
+            return embedder.embed_texts(texts)
 
     async def run() -> None:
         quiz_id = await generate_quiz(
@@ -261,6 +282,7 @@ def test_incremental_repair_preserves_accepted_and_reuses_verdict_cache() -> Non
     q1_fixed = _compact_mcq(1)
 
     gen_calls = 0
+    embedder = _DeterministicEmbedder()
 
     class _FakeLLM:
         async def generate_structured(self, prompt: str, schema):
@@ -271,7 +293,7 @@ def test_incremental_repair_preserves_accepted_and_reuses_verdict_cache() -> Non
             return SimpleNamespace(questions=[q1_fixed])
 
         async def embed(self, texts: list[str]) -> list[list[float]]:
-            return [_basis_vec(idx + abs(hash(t)) % 20) for idx, t in enumerate(texts)]
+            return embedder.embed_texts(texts)
 
     class _CountingJudge:
         async def judge(self, question, cited_chunks):
