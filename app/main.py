@@ -18,6 +18,7 @@ from app.api.jobs import router as jobs_router
 from app.api.organizations import router as organizations_router
 from app.api.quizzes import router as quizzes_router
 from app.api.tutor import router as tutor_router
+from app.api.users import router as users_router
 from app.core.config import settings
 from app.core.errors import AppError, build_error_payload
 from app.db.session import engine
@@ -29,10 +30,11 @@ app = FastAPI(
     description=(
         "AI Learning & Quiz Platform Backend API.\n\n"
         "**Authentication & RBAC:** Click **Authorize** above and paste a signed "
-        "Bearer JWT access token (without the `Bearer ` prefix). All 71 protected "
+        "Bearer JWT access token (without the `Bearer ` prefix). All protected "
         "operations enforce centralized RBAC (`app/core/rbac.py`) using the existing "
         "roles: `super_admin`, `admin`, `trainer`, and `learner`. Public endpoints: "
-        "`/`, `/health`, `/api/v1/auth/signup`, and `/api/v1/auth/login`."
+        "`/`, `/health`, `/api/v1/auth/signup`, `/api/v1/auth/login`, "
+        "`/api/v1/auth/refresh`, and `/api/v1/auth/accept-invite`."
     ),
 )
 
@@ -51,13 +53,24 @@ app.add_middleware(
 )
 
 
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    return response
+
+
 @app.exception_handler(StarletteHTTPException)
 async def http_exception_handler(_request: Request, exc: StarletteHTTPException):
+    headers = getattr(exc, "headers", None)
     if isinstance(exc.detail, dict) and "error" in exc.detail:
-        return JSONResponse(status_code=exc.status_code, content=exc.detail)
+        return JSONResponse(status_code=exc.status_code, content=exc.detail, headers=headers)
     return JSONResponse(
         status_code=exc.status_code,
         content=build_error_payload("http_error", str(exc.detail)),
+        headers=headers,
     )
 
 
@@ -102,6 +115,7 @@ async def integrity_error_handler(_request: Request, exc: IntegrityError):
 # Register all API v1 routers
 API_V1_PREFIX = "/api/v1"
 app.include_router(auth_router, prefix=API_V1_PREFIX)
+app.include_router(users_router, prefix=API_V1_PREFIX)
 app.include_router(organizations_router, prefix=API_V1_PREFIX)
 app.include_router(courses_router, prefix=API_V1_PREFIX)
 app.include_router(course_documents_router, prefix=API_V1_PREFIX)

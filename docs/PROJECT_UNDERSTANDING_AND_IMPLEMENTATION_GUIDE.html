@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Learning &amp; Quiz Platform — Project Understanding &amp; Implementation Guide</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --bg-alt: #f5f5f7;
+      --fg: #111111;
+      --fg-muted: #515154;
+      --fg-subtle: #86868b;
+      --border: #e5e5e7;
+      --card: #ffffff;
+      --code-bg: #111113;
+      --code-fg: #f5f5f7;
+      --accent: #111111;
+      --accent-fg: #ffffff;
+      --sidebar-w: 268px;
+      --radius: 14px;
+      --ok-bg: #eef7f0;
+      --ok-fg: #14532d;
+      --warn-bg: #fef7e6;
+      --warn-fg: #78350f;
+      --pend-bg: #f3f4f6;
+      --pend-fg: #374151;
+    }
+    body.dark {
+      --bg: #0a0a0c;
+      --bg-alt: #141417;
+      --fg: #f5f5f7;
+      --fg-muted: #b0b0b5;
+      --fg-subtle: #787880;
+      --border: #2a2a2e;
+      --card: #121215;
+      --code-bg: #1a1a1f;
+      --code-fg: #f5f5f7;
+      --accent: #f5f5f7;
+      --accent-fg: #0a0a0c;
+      --ok-bg: #0f2918;
+      --ok-fg: #86efac;
+      --warn-bg: #2e200a;
+      --warn-fg: #fcd34d;
+      --pend-bg: #1f2024;
+      --pend-fg: #d1d5db;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      line-height: 1.62;
+      -webkit-font-smoothing: antialiased;
+      transition: background .2s ease, color .2s ease;
+    }
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .layout { display: flex; min-height: 100vh; }
+    aside {
+      width: var(--sidebar-w);
+      position: fixed; top: 0; left: 0; bottom: 0;
+      background: var(--bg-alt);
+      border-right: 1px solid var(--border);
+      padding: 22px 16px;
+      overflow-y: auto;
+      z-index: 40;
+    }
+    .brand { font-weight: 700; font-size: 14px; letter-spacing: -.02em; margin-bottom: 4px; }
+    .brand-sub { font-size: 11.5px; color: var(--fg-subtle); margin-bottom: 16px; }
+    .toc a {
+      display: block; padding: 7px 10px; border-radius: 8px;
+      color: var(--fg-muted); text-decoration: none; font-size: 13px;
+      margin-bottom: 2px; transition: background .15s, color .15s;
+    }
+    .toc a:hover, .toc a.active { background: var(--card); color: var(--fg); font-weight: 500; }
+    .sidebar-actions { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); display: flex; gap: 8px; }
+    .btn {
+      border: 1px solid var(--border); background: var(--card); color: var(--fg);
+      padding: 7px 12px; border-radius: 999px; font-size: 12px; font-weight: 500; cursor: pointer;
+    }
+    .btn:hover { border-color: var(--fg); }
+    .mobile-bar {
+      display: none; position: sticky; top: 0; z-index: 50;
+      background: var(--bg-alt); border-bottom: 1px solid var(--border);
+      padding: 12px 16px; align-items: center; justify-content: space-between;
+    }
+    main { margin-left: var(--sidebar-w); flex: 1; padding: 48px 44px 100px; max-width: 1160px; }
+    section { padding: 44px 0; border-bottom: 1px solid var(--border); }
+    section:last-of-type { border-bottom: none; }
+    .eyebrow { font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--fg-subtle); margin-bottom: 8px; }
+    h1 { font-size: clamp(32px, 4.5vw, 52px); line-height: 1.06; letter-spacing: -.035em; margin-bottom: 16px; }
+    h2 { font-size: clamp(24px, 3vw, 32px); letter-spacing: -.025em; margin-bottom: 12px; }
+    h3 { font-size: 17px; letter-spacing: -.015em; margin: 18px 0 8px; }
+    p.lead { font-size: 17.5px; color: var(--fg-muted); max-width: 760px; line-height: 1.55; }
+    p { color: var(--fg-muted); font-size: 14.5px; margin-top: 8px; }
+    ul { margin: 10px 0 0 18px; color: var(--fg-muted); font-size: 14px; display: flex; flex-direction: column; gap: 5px; }
+    .stats {
+      margin-top: 28px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .stat {
+      border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 18px 20px; background: var(--card);
+    }
+    .stat-num { font-size: 28px; font-weight: 700; letter-spacing: -.03em; }
+    .stat-lbl { font-size: 12.5px; color: var(--fg-subtle); margin-top: 2px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 18px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 18px; }
+    .card { border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; background: var(--card); }
+    .card-alt { border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; background: var(--bg-alt); }
+    .svg-box {
+      margin-top: 18px; border: 1px solid var(--border); border-radius: var(--radius);
+      background: var(--bg-alt); padding: 16px; overflow-x: auto;
+    }
+    .svg-box svg { display: block; width: 100%; height: auto; min-width: 680px; }
+    pre {
+      margin-top: 12px; background: var(--code-bg); color: var(--code-fg);
+      padding: 14px 16px; border-radius: 10px; overflow-x: auto; font-size: 12.5px; line-height: 1.55;
+      border: 1px solid var(--border);
+    }
+    .table-wrap {
+      margin-top: 16px; border: 1px solid var(--border); border-radius: var(--radius); overflow-x: auto;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+    th {
+      background: var(--bg-alt); padding: 11px 14px; font-size: 11px; text-transform: uppercase;
+      letter-spacing: .06em; color: var(--fg-subtle); border-bottom: 1px solid var(--border);
+    }
+    td { padding: 10px 14px; border-bottom: 1px solid var(--border); color: var(--fg-muted); vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+    td strong { color: var(--fg); }
+    .badge {
+      display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    }
+    .b-ok { background: var(--ok-bg); color: var(--ok-fg); }
+    .b-warn { background: var(--warn-bg); color: var(--warn-fg); }
+    .b-pend { background: var(--pend-bg); color: var(--pend-fg); }
+    .pill { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; font-family: ui-monospace, monospace; }
+    .pill-solid { background: var(--accent); color: var(--accent-fg); }
+    .pill-out { border: 1px solid var(--border); color: var(--fg-muted); }
+    .m-badge { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 5px; font-family: ui-monospace, monospace; border: 1px solid var(--border); color: var(--fg); }
+    details.acc {
+      border: 1px solid var(--border); border-radius: var(--radius);
+      margin-top: 10px; background: var(--card); overflow: hidden;
+    }
+    details.acc summary {
+      padding: 15px 18px; cursor: pointer; font-weight: 600; font-size: 14.5px;
+      display: flex; align-items: center; justify-content: space-between; list-style: none;
+    }
+    details.acc summary:hover { background: var(--bg-alt); }
+    .acc-body { padding: 0 18px 18px; border-top: 1px solid var(--border); }
+    .search {
+      width: 100%; max-width: 440px; padding: 10px 16px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--bg-alt); color: var(--fg);
+      font-size: 13.5px; margin-top: 12px; outline: none;
+    }
+    .search:focus { border-color: var(--fg); background: var(--card); }
+    .note {
+      margin-top: 14px; padding: 12px 16px; border-left: 3px solid var(--fg);
+      background: var(--bg-alt); border-radius: 0 10px 10px 0; font-size: 13.5px; color: var(--fg-muted);
+    }
+    @media (max-width: 920px) {
+      .mobile-bar { display: flex; }
+      aside { transform: translateX(-100%); transition: transform .2s ease; }
+      aside.open { transform: translateX(0); }
+      main { margin-left: 0; padding: 24px 18px 80px; }
+      .stats, .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="mobile-bar">
+    <strong>AI Learning &amp; Quiz Platform</strong>
+    <div style="display:flex;gap:8px;">
+      <button class="btn" id="themeBtnM" type="button">Theme</button>
+      <button class="btn" id="menuBtn" type="button">Menu</button>
+    </div>
+  </div>
+
+  <div class="layout">
+    <aside id="sidebar">
+      <div class="brand">AI Learning &amp; Quiz Backend</div>
+      <div class="brand-sub">Project Understanding &amp; Guide</div>
+      <nav class="toc" id="toc">
+        <a href="#overview">1. Project Overview</a>
+        <a href="#architecture">2. System Architecture</a>
+        <a href="#modules">3. Backend Modules</a>
+        <a href="#database">4. Database &amp; ER Diagram</a>
+        <a href="#antigravity">5. What Antigravity Did</a>
+        <a href="#auth">6. Authentication &amp; RBAC</a>
+        <a href="#api">7. API &amp; Frontend Integration</a>
+        <a href="#ai">8. AI &amp; Document Processing</a>
+        <a href="#status">9. Status &amp; Pending Work</a>
+        <a href="#endpoints">10. Full 75-Endpoint Explorer</a>
+      </nav>
+      <div class="sidebar-actions">
+        <button class="btn" id="themeBtn" type="button">Dark / Light</button>
+        <button class="btn" id="expandBtn" type="button">Expand All</button>
+      </div>
+    </aside>
+
+    <main>
+      <!-- HERO -->
+      <section id="overview" style="padding-top:16px;">
+        <div class="eyebrow">Technical Understanding Document &nbsp;&middot;&nbsp; Offline Self-Contained</div>
+        <h1>AI Learning &amp; Quiz Platform</h1>
+        <p class="lead">
+          A complete, plain-English guide explaining what this FastAPI backend does, how every layer connects to Supabase PostgreSQL and Storage, what work has been completed, what Antigravity implemented and verified, and what still remains before full AI production launch.
+        </p>
+
+        <div class="stats">
+          <div class="stat"><div class="stat-num">75</div><div class="stat-lbl">OpenAPI operations (71 protected, 4 public)</div></div>
+          <div class="stat"><div class="stat-num">26</div><div class="stat-lbl">Live Supabase PostgreSQL tables</div></div>
+          <div class="stat"><div class="stat-num">4</div><div class="stat-lbl">RBAC roles (super_admin, admin, trainer, learner)</div></div>
+          <div class="stat"><div class="stat-num">5</div><div class="stat-lbl">Background job types in ai_jobs</div></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>What problem does it solve?</h3>
+            <p>Trainers spend hours turning PDF/DOCX notes into quizzes, assignments, and feedback. Learners need quick answers grounded strictly in their course material. This backend centralizes course content, automates document ingestion, tracks quiz attempts &amp; auto-marking, manages assignments, streams grounded tutor answers, and records AI usage analytics.</p>
+          </div>
+          <div class="card">
+            <h3>Who uses the platform?</h3>
+            <ul>
+              <li><strong>Super Admin:</strong> Manages organizations and all platform roles (including <code>super_admin</code>).</li>
+              <li><strong>Admin:</strong> Oversees all courses, promotes learners/trainers/admins, views token usage &amp; evaluations.</li>
+              <li><strong>Trainer:</strong> Manages own/enrolled courses, uploads documents, creates/publishes quizzes &amp; assignments, grades submissions, reviews analytics.</li>
+              <li><strong>Learner:</strong> Accesses enrolled courses, takes published quizzes, submits assignments, chats with the AI tutor, views own progress.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. ARCHITECTURE -->
+      <section id="architecture">
+        <div class="eyebrow">02 &nbsp;&middot;&nbsp; System Design</div>
+        <h2>System Architecture</h2>
+        <p class="lead">Layered FastAPI architecture: routers handle HTTP only, services hold business rules, repositories run async SQLAlchemy queries, and long-running work flows through the PostgreSQL <code>ai_jobs</code> queue.</p>
+
+        <div class="svg-box">
+          <svg viewBox="0 0 920 280" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Layered backend architecture diagram">
+            <defs>
+              <marker id="arr" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+                <path d="M0,0 L0,6 L9,3 z" fill="currentColor" opacity="0.65"/>
+              </marker>
+            </defs>
+            <g fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.5">
+              <rect x="18" y="34" width="142" height="84" rx="12" fill="currentColor" fill-opacity="0.04"/>
+              <rect x="192" y="34" width="142" height="84" rx="12" fill="currentColor" fill-opacity="0.04"/>
+              <rect x="366" y="34" width="142" height="84" rx="12" fill="currentColor" fill-opacity="0.04"/>
+              <rect x="540" y="34" width="142" height="84" rx="12" fill="currentColor" fill-opacity="0.04"/>
+              <rect x="714" y="20" width="186" height="68" rx="12" fill="currentColor" fill-opacity="0.06"/>
+              <rect x="714" y="102" width="186" height="64" rx="12" fill="currentColor" fill-opacity="0.04"/>
+              <rect x="366" y="180" width="316" height="74" rx="12" fill="currentColor" fill-opacity="0.05"/>
+              <rect x="714" y="180" width="186" height="74" rx="12" fill="currentColor" fill-opacity="0.04"/>
+              <line x1="160" y1="76" x2="190" y2="76" marker-end="url(#arr)"/>
+              <line x1="334" y1="76" x2="364" y2="76" marker-end="url(#arr)"/>
+              <line x1="508" y1="76" x2="538" y2="76" marker-end="url(#arr)"/>
+              <line x1="682" y1="54" x2="712" y2="54" marker-end="url(#arr)"/>
+              <line x1="682" y1="98" x2="712" y2="128" marker-end="url(#arr)"/>
+              <line x1="437" y1="118" x2="437" y2="178" marker-end="url(#arr)"/>
+              <line x1="682" y1="217" x2="712" y2="217" marker-end="url(#arr)"/>
+              <line x1="807" y1="180" x2="807" y2="90" stroke-dasharray="4 4" marker-end="url(#arr)"/>
+            </g>
+            <g fill="currentColor" font-family="-apple-system, sans-serif" text-anchor="middle">
+              <text x="89" y="68" font-size="13" font-weight="700">Frontend Client</text>
+              <text x="89" y="88" font-size="11" opacity="0.7">localhost:5173 / 3000</text>
+              <text x="89" y="103" font-size="10.5" opacity="0.6">Bearer JWT + CORS</text>
+
+              <text x="263" y="68" font-size="13" font-weight="700">API Routers</text>
+              <text x="263" y="88" font-size="11" opacity="0.7">app/api/*.py</text>
+              <text x="263" y="103" font-size="10.5" opacity="0.6">HTTP + Pydantic + RBAC</text>
+
+              <text x="437" y="68" font-size="13" font-weight="700">Services Layer</text>
+              <text x="437" y="88" font-size="11" opacity="0.7">app/services/*.py</text>
+              <text x="437" y="103" font-size="10.5" opacity="0.6">Rules, marking, scope</text>
+
+              <text x="611" y="68" font-size="13" font-weight="700">Repositories</text>
+              <text x="611" y="88" font-size="11" opacity="0.7">app/repositories/*.py</text>
+              <text x="611" y="103" font-size="10.5" opacity="0.6">SQLAlchemy 2 Async</text>
+
+              <text x="807" y="50" font-size="13" font-weight="700">Supabase PostgreSQL</text>
+              <text x="807" y="69" font-size="11" opacity="0.7">26 tables + pgvector</text>
+
+              <text x="807" y="130" font-size="13" font-weight="700">Supabase Storage</text>
+              <text x="807" y="149" font-size="11" opacity="0.7">bucket: documents</text>
+
+              <text x="524" y="210" font-size="13" font-weight="700">AI Handoff Adapter (app/services/ai_provider.py)</text>
+              <text x="524" y="230" font-size="11" opacity="0.7">Deterministic DB-grounded logic (ready for LLM / LangGraph / RAGAS swap)</text>
+
+              <text x="807" y="210" font-size="13" font-weight="700">Job Worker</text>
+              <text x="807" y="230" font-size="11" opacity="0.7">app/workers/job_worker.py</text>
+            </g>
+          </svg>
+        </div>
+
+        <div class="grid-3">
+          <div class="card-alt">
+            <h3>1. Request Lifecycle</h3>
+            <p>Browser sends request → <code>CORSMiddleware</code> validates origin → <code>HTTPBearer</code> decodes JWT → <code>app/core/rbac.py</code> checks role → service verifies course/owner scope → repository executes async SQL → JSON response or standard <code>{"error": ...}</code>.</p>
+          </div>
+          <div class="card-alt">
+            <h3>2. Document Ingestion Flow</h3>
+            <p><code>POST /courses/{id}/documents</code> validates extension/size (25 MB), hashes SHA-256, uploads bytes under a UUID filename, inserts <code>documents</code> + <code>ai_jobs(type="ingest")</code>, returns <code>202</code>. Worker downloads, extracts, chunks, and sets <code>status="ready"</code>.</p>
+          </div>
+          <div class="card-alt">
+            <h3>3. Background Job Queue</h3>
+            <p>No Redis/Celery broker needed. Workers poll <code>ai_jobs</code> using <code>FOR UPDATE SKIP LOCKED</code>, execute with timeouts, retry with exponential backoff (max 3), recover jobs stuck &gt;10 minutes, and write <code>usage_events</code>.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. MODULES -->
+      <section id="modules">
+        <div class="eyebrow">03 &nbsp;&middot;&nbsp; Codebase Walkthrough</div>
+        <h2>Backend Modules</h2>
+        <p class="lead">Click any module to inspect its files, endpoints, database tables, internal flow, and current status.</p>
+
+        <details class="acc" open>
+          <summary><span>Auth &amp; Role Management</span><span class="badge b-ok">Completed &amp; Verified</span></summary>
+          <div class="acc-body">
+            <ul>
+              <li><strong>Files:</strong> <code>app/api/auth.py</code>, <code>app/services/auth_service.py</code>, <code>app/repositories/user_repository.py</code>, <code>app/schemas/auth.py</code>, <code>app/core/security.py</code>, <code>app/core/auth.py</code>, <code>app/core/rbac.py</code></li>
+              <li><strong>Endpoints:</strong> <code>POST /api/v1/auth/signup</code>, <code>POST /api/v1/auth/login</code>, <code>PATCH /api/v1/users/{user_id}/role</code></li>
+              <li><strong>Tables:</strong> <code>users</code> (Argon2id <code>password_hash</code>, <code>is_active</code>, <code>last_login_at</code>, <code>role</code>)</li>
+              <li><strong>Rules:</strong> Signup forces <code>role="learner"</code>; duplicate email returns <code>409</code>; wrong login returns generic <code>401</code>; inactive returns <code>403</code>; <code>admin</code> cannot assign/edit <code>super_admin</code>; last active admin cannot be demoted (<code>409</code>).</li>
+            </ul>
+          </div>
+        </details>
+
+        <details class="acc">
+          <summary><span>Organizations (super_admin only)</span><span class="badge b-ok">Completed &amp; Verified</span></summary>
+          <div class="acc-body">
+            <ul>
+              <li><strong>Files:</strong> <code>app/api/organizations.py</code>, <code>app/services/organization_service.py</code>, <code>app/repositories/organization_repository.py</code>, <code>app/models/organization.py</code>, <code>app/schemas/organization.py</code></li>
+              <li><strong>Endpoints:</strong> <code>POST/GET /api/v1/organizations</code>, <code>GET/PATCH/DELETE /api/v1/organizations/{organization_id}</code></li>
+              <li><strong>Tables:</strong> <code>organizations</code> (<code>id</code>, <code>name</code>, <code>slug</code> unique, <code>plan</code> in <code>free|pro</code>, <code>created_at</code>)</li>
+              <li><strong>Rules:</strong> Strictly <code>require_super_admin</code> (<code>admin</code>/<code>trainer</code>/<code>learner</code> → <code>403</code>). Lowercase hyphenated slug validation. Standalone table (not wired into multi-tenant <code>org_id</code> columns).</li>
+            </ul>
+          </div>
+        </details>
+
+        <details class="acc">
+          <summary><span>Courses, Topics &amp; Enrolments</span><span class="badge b-ok">Completed &amp; Verified</span></summary>
+          <div class="acc-body">
+            <ul>
+              <li><strong>Files:</strong> <code>app/api/courses.py</code>, <code>app/services/course_service.py</code>, <code>app/repositories/course_repository.py</code>, <code>app/schemas/course.py</code>, <code>app/models/reference.py</code></li>
+              <li><strong>Endpoints:</strong> 12 CRUD endpoints covering courses, topics, and enrolments (including <code>all_learners=true</code> bulk enroll).</li>
+              <li><strong>Tables:</strong> <code>courses</code>, <code>topics</code>, <code>enrollments</code>, <code>users</code></li>
+              <li><strong>Rules:</strong> Trainers only access courses they own (<code>created_by</code>) or are enrolled in (<code>404</code> otherwise); learners only see enrolled courses.</li>
+            </ul>
+          </div>
+        </details>
+
+        <details class="acc">
+          <summary><span>Documents &amp; Document Processing</span><span class="badge b-ok">Completed &amp; Verified</span></summary>
+          <div class="acc-body">
+            <ul>
+              <li><strong>Files:</strong> <code>app/api/course_documents.py</code>, <code>app/api/documents.py</code> (legacy), <code>app/services/course_document_service.py</code>, <code>app/repositories/document_repository.py</code>, <code>app/services/storage_service.py</code>, <code>app/services/document_processor.py</code>, <code>app/services/chunking_service.py</code>, <code>app/services/document_status_service.py</code>, <code>app/workers/document_worker.py</code></li>
+              <li><strong>Endpoints:</strong> <code>POST/GET /courses/{id}/documents</code>, <code>GET /documents/{id}/chunks</code>, <code>POST /courses/{id}/search</code>, plus 6 legacy RBAC-protected <code>/documents/*</code> endpoints.</li>
+              <li><strong>Processing:</strong> Real extraction for PDF (+ <code>page_count</code>), DOCX (paragraphs + tables), TXT/MD (UTF-8 BOM / latin-1), overlapping chunking (1000 chars, 200 overlap, no redundant tail chunk), max 25 MB, UUID storage path. Retry queues a new <code>ingest</code> job and returns <code>job_id</code>.</li>
+            </ul>
+          </div>
+        </details>
+
+        <details class="acc">
+          <summary><span>Quizzes, Questions, Attempts &amp; Auto-Marking</span><span class="badge b-ok">Completed &amp; Verified</span></summary>
+          <div class="acc-body">
+            <ul>
+              <li><strong>Files:</strong> <code>app/api/quizzes.py</code>, <code>app/api/attempts.py</code>, <code>app/services/quiz_service.py</code>, <code>app/services/attempt_service.py</code>, <code>app/services/marking_service.py</code>, <code>app/repositories/quiz_repository.py</code>, <code>app/repositories/attempt_repository.py</code>, <code>app/models/quiz.py</code>, <code>app/models/attempt.py</code></li>
+              <li><strong>Tables:</strong> <code>quizzes</code>, <code>questions</code>, <code>question_sources</code>, <code>attempts</code>, <code>attempt_answers</code></li>
+              <li><strong>Rules:</strong> Drafts-only edits (<code>409</code>); publish validates ≥1 valid question (<code>422</code>); CSV/JSON export; learners see <code>published</code> only and never see answer keys prematurely; shuffled per-learner question order; duplicate attempt &amp; double submit return <code>409</code>; server-side MCQ &amp; normalized <code>fill_blank</code> grading.</li>
+            </ul>
+          </div>
+        </details>
+
+        <details class="acc">
+          <summary><span>Assignments &amp; Submissions</span><span class="badge b-ok">Completed &amp; Verified</span></summary>
+          <div class="acc-body">
+            <ul>
+              <li><strong>Files:</strong> <code>app/api/assignments.py</code>, <code>app/services/assignment_service.py</code>, <code>app/repositories/assignment_repository.py</code>, <code>app/models/assignment.py</code>, <code>app/schemas/assignment.py</code></li>
+              <li><strong>Tables:</strong> <code>assignments</code>, <code>assignment_criteria</code>, <code>submissions</code>, <code>submission_scores</code>, <code>ai_jobs</code></li>
+              <li><strong>Rules:</strong> <code>model_answer</code> (marking guide) is always <code>null</code> for learners; submission detects <code>is_late</code>, prevents duplicates (<code>409</code>), and queues a <code>grading</code> job; trainer final grade overrides AI draft grade.</li>
+            </ul>
+          </div>
+        </details>
+
+        <details class="acc">
+          <summary><span>Tutor Conversations (SSE Streaming)</span><span class="badge b-warn">DB-Grounded Adapter</span></summary>
+          <div class="acc-body">
+            <ul>
+              <li><strong>Files:</strong> <code>app/api/tutor.py</code>, <code>app/services/tutor_service.py</code>, <code>app/repositories/tutor_repository.py</code>, <code>app/models/tutor.py</code>, <code>app/services/ai_provider.py</code></li>
+              <li><strong>Tables:</strong> <code>tutor_conversations</code>, <code>tutor_messages</code>, <code>tutor_message_citations</code>, <code>document_chunks</code>, <code>usage_events</code></li>
+              <li><strong>Flow:</strong> Strict owner isolation (<code>404</code>). Streams <code>text/event-stream</code> events: <code>token</code>, <code>citations</code>, <code>done</code>. Uses keyword-overlap retrieval over real <code>document_chunks</code> until live LLM/RAG is plugged in.</li>
+            </ul>
+          </div>
+        </details>
+
+        <details class="acc">
+          <summary><span>Background Jobs, Worker, Analytics, Usage &amp; Evaluation</span><span class="badge b-ok">Completed &amp; Verified</span></summary>
+          <div class="acc-body">
+            <ul>
+              <li><strong>Files:</strong> <code>app/api/jobs.py</code>, <code>app/api/analytics.py</code>, <code>app/api/evaluation.py</code>, <code>app/workers/job_worker.py</code>, <code>app/services/job_service.py</code>, <code>app/services/usage_service.py</code>, <code>app/services/analytics_service.py</code>, <code>app/services/evaluation_service.py</code></li>
+              <li><strong>Tables:</strong> <code>ai_jobs</code>, <code>usage_events</code>, <code>eval_cases</code>, <code>evaluation_runs</code>, <code>evaluation_results</code></li>
+              <li><strong>Features:</strong> <code>FOR UPDATE SKIP LOCKED</code> prevents duplicate claims; exponential backoff (max 3 retries); stuck-job recovery after 10 min; quiz stats, weak topics, learner progress, monthly usage by kind/day, eval runs &amp; metrics.</li>
+            </ul>
+          </div>
+        </details>
+      </section>
+
+      <!-- 4. DATABASE -->
+      <section id="database">
+        <div class="eyebrow">04 &nbsp;&middot;&nbsp; Data Layer</div>
+        <h2>Database Schema &amp; ER Diagram (26 Tables)</h2>
+        <p class="lead">All tables already exist in Supabase PostgreSQL 17 (<code>public</code> schema). Zero schema modifications were performed during development or testing.</p>
+
+        <div class="svg-box">
+          <svg viewBox="0 0 920 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Simplified ER diagram of key tables">
+            <g fill="currentColor" fill-opacity="0.04" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.4">
+              <rect x="20" y="20" width="145" height="62" rx="10"/>
+              <rect x="20" y="106" width="145" height="58" rx="10"/>
+              <rect x="220" y="20" width="150" height="62" rx="10"/>
+              <rect x="220" y="114" width="150" height="56" rx="10"/>
+              <rect x="220" y="202" width="150" height="56" rx="10"/>
+              <rect x="430" y="20" width="160" height="62" rx="10"/>
+              <rect x="430" y="106" width="160" height="58" rx="10"/>
+              <rect x="430" y="190" width="160" height="62" rx="10"/>
+              <rect x="430" y="274" width="160" height="52" rx="10"/>
+              <rect x="655" y="20" width="165" height="62" rx="10"/>
+              <rect x="655" y="106" width="165" height="58" rx="10"/>
+              <rect x="655" y="190" width="165" height="62" rx="10"/>
+              <rect x="655" y="274" width="165" height="52" rx="10"/>
+              <rect x="20" y="202" width="145" height="124" rx="10"/>
+            </g>
+            <g fill="none" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.2">
+              <line x1="165" y1="51" x2="220" y2="51"/>
+              <line x1="295" y1="82" x2="295" y2="114"/>
+              <line x1="295" y1="82" x2="220" y2="230"/>
+              <line x1="370" y1="45" x2="430" y2="45"/>
+              <line x1="370" y1="62" x2="430" y2="221"/>
+              <line x1="510" y1="82" x2="510" y2="106"/>
+              <line x1="590" y1="51" x2="655" y2="51"/>
+              <line x1="590" y1="221" x2="655" y2="135"/>
+              <line x1="510" y1="252" x2="510" y2="274"/>
+              <line x1="737" y1="82" x2="737" y2="106"/>
+              <line x1="737" y1="164" x2="737" y2="190"/>
+              <line x1="737" y1="252" x2="737" y2="274"/>
+            </g>
+            <g fill="currentColor" font-family="-apple-system, sans-serif" font-size="11.5" text-anchor="middle">
+              <text x="92" y="47" font-weight="700">users</text>
+              <text x="92" y="65" opacity="0.65" font-size="10">id, email, role, hash</text>
+
+              <text x="92" y="131" font-weight="700">organizations</text>
+              <text x="92" y="149" opacity="0.65" font-size="10">standalone: slug, plan</text>
+
+              <text x="92" y="228" font-weight="700">Platform Ops</text>
+              <text x="92" y="248" opacity="0.7" font-size="10">ai_jobs (queue)</text>
+              <text x="92" y="266" opacity="0.7" font-size="10">usage_events</text>
+              <text x="92" y="284" opacity="0.7" font-size="10">eval_cases</text>
+              <text x="92" y="302" opacity="0.7" font-size="10">evaluation_runs/results</text>
+
+              <text x="295" y="47" font-weight="700">courses</text>
+              <text x="295" y="65" opacity="0.65" font-size="10">id, title, created_by</text>
+
+              <text x="295" y="139" font-weight="700">topics</text>
+              <text x="295" y="156" opacity="0.65" font-size="10">course_id, position</text>
+
+              <text x="295" y="227" font-weight="700">enrollments</text>
+              <text x="295" y="244" opacity="0.65" font-size="10">course_id, user_id</text>
+
+              <text x="510" y="47" font-weight="700">documents</text>
+              <text x="510" y="65" opacity="0.65" font-size="10">hash, status, counts</text>
+
+              <text x="510" y="131" font-weight="700">document_chunks</text>
+              <text x="510" y="148" opacity="0.65" font-size="10">content, vector(1536)</text>
+
+              <text x="510" y="216" font-weight="700">quizzes &amp; questions</text>
+              <text x="510" y="234" opacity="0.65" font-size="10">mcq / fill_blank</text>
+
+              <text x="510" y="304" font-weight="700">attempts &amp; answers</text>
+
+              <text x="737" y="47" font-weight="700">assignments</text>
+              <text x="737" y="65" opacity="0.65" font-size="10">tasks, model_answer</text>
+
+              <text x="737" y="131" font-weight="700">submissions</text>
+              <text x="737" y="148" opacity="0.65" font-size="10">ai_grade, final_marks</text>
+
+              <text x="737" y="216" font-weight="700">tutor_conversations</text>
+              <text x="737" y="234" opacity="0.65" font-size="10">user_id, course_id</text>
+
+              <text x="737" y="304" font-weight="700">messages &amp; citations</text>
+            </g>
+          </svg>
+        </div>
+        <div class="note">Additional existing tables in Supabase not yet exposed via API routes: <code>invitations</code>, <code>refresh_tokens</code>, <code>question_sources</code> (used via foreign keys / seed data).</div>
+      </section>
+
+      <!-- 5. WHAT ANTIGRAVITY DID -->
+      <section id="antigravity">
+        <div class="eyebrow">05 &nbsp;&middot;&nbsp; Change Attribution</div>
+        <h2>What Antigravity Implemented &amp; Fixed</h2>
+        <div class="grid-2">
+          <div class="card">
+            <h3>A. Already Existing Before Changes</h3>
+            <ul>
+              <li>DevOps templates (<code>Dockerfile</code>, <code>docker-compose.yml</code>, <code>ci.yml</code>, <code>.env*.example</code>)</li>
+              <li>FastAPI skeleton (<code>app/main.py</code>), DB engine/session (<code>app/db/*</code>), config (<code>app/core/config.py</code>)</li>
+              <li>Initial document upload/list/get/delete routes, Supabase Storage client, basic PDF/DOCX/TXT extractor, chunker, and worker skeleton</li>
+              <li>Live Supabase schema (25 seeded tables; <code>organizations</code> created separately by team)</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>B. Newly Implemented</h3>
+            <ul>
+              <li>Centralized RBAC (<code>app/core/rbac.py</code>), <code>HTTPBearer</code> JWT (<code>app/core/auth.py</code>), Argon2id security (<code>app/core/security.py</code>)</li>
+              <li>Auth &amp; Role Management (<code>app/api/auth.py</code>), Organizations (<code>app/api/organizations.py</code>)</li>
+              <li>Courses, Topics &amp; Enrolments (<code>app/api/courses.py</code>)</li>
+              <li>Course-scoped Documents, Chunks &amp; Search (<code>app/api/course_documents.py</code>)</li>
+              <li>Quizzes, Attempts/Auto-Marking, Assignments, Tutor SSE, Jobs/Worker, Analytics/Usage, Evaluation (full router/service/repo/model/schema stacks)</li>
+            </ul>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Key Fix / Modification</th><th>Why It Was Necessary</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Removed ORM-level ForeignKeys on <code>Document</code></strong></td><td>Prevented <code>NoReferencedTableError</code> 500 errors on live upload/delete before other ORM models existed.</td></tr>
+              <tr><td><strong><code>JSONB(none_as_null=True)</code> on nullable JSONB fields</strong></td><td>Fixed PostgreSQL <code>questions_shape</code> CHECK violation where Python <code>None</code> wrote JSON <code>'null'</code> instead of SQL <code>NULL</code>.</td></tr>
+              <tr><td><strong>Omitted unanswered <code>attempt_answers</code> rows on submit</strong></td><td>Prevented <code>NOT NULL</code> failure on <code>attempt_answers.answer</code> while still marking unanswered items as <code>0</code> points.</td></tr>
+              <tr><td><strong>Fixed redundant trailing overlap chunk</strong></td><td>Added <code>if end &gt;= len(cleaned_text): break</code> so 1000-char text emits 1 chunk instead of 2.</td></tr>
+              <tr><td><strong>Added <code>CORSMiddleware</code> for <code>localhost:5173</code> &amp; <code>3000</code></strong></td><td>Unblocked browser requests from Vite and Next.js/CRA frontend dev servers.</td></tr>
+              <tr><td><strong>Unified error shape via <code>StarletteHTTPException</code> handler</strong></td><td>Stopped <code>documents.py</code> from wrapping errors inside <code>{"detail": ...}</code> so frontend uses one parser.</td></tr>
+              <tr><td><strong>Added <code>ingest</code> job queueing on <code>POST /documents/{id}/retry</code></strong></td><td>Ensured <code>job_worker.py</code> actually picks up retried documents and returns <code>job_id</code>.</td></tr>
+              <tr><td><strong>Secured legacy <code>/api/v1/documents/*</code> &amp; added trainer course scope</strong></td><td>Closed unauthenticated access and prevented cross-course data leakage (<code>404</code> on other trainer's courses).</td></tr>
+              <tr><td><strong>Added <code>HTTPBearer</code> scheme (<code>BearerAuth</code>)</strong></td><td>Enabled Swagger UI's green <strong>Authorize</strong> button and lock icons on all 71 protected endpoints.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 6. AUTH -->
+      <section id="auth">
+        <div class="eyebrow">06 &nbsp;&middot;&nbsp; Security</div>
+        <h2>Authentication &amp; RBAC</h2>
+        <p class="lead">Every protected endpoint requires <code>Authorization: Bearer &lt;access_token&gt;</code> signed with <code>HS256</code> (default 30 min expiry). Passwords use Argon2id via <code>argon2-cffi</code> and hashes are never returned.</p>
+        <div class="grid-2">
+          <div class="card-alt">
+            <h3>Signup (<code>POST /api/v1/auth/signup</code>)</h3>
+            <pre>{
+  "full_name": "Jane Doe",
+  "email": "jane@example.com",
+  "password": "strong-password"
+}</pre>
+            <p>Always assigns <code>role: "learner"</code> regardless of client input. Returns <code>201</code> with <code>access_token</code>, <code>token_type: "bearer"</code>, and <code>user</code>.</p>
+          </div>
+          <div class="card-alt">
+            <h3>Login (<code>POST /api/v1/auth/login</code>)</h3>
+            <pre>{
+  "access_token": "&lt;jwt&gt;",
+  "token_type": "bearer",
+  "user": {
+    "id": "&lt;uuid&gt;",
+    "full_name": "Jane Doe",
+    "email": "jane@example.com",
+    "role": "learner"
+  }
+}</pre>
+            <p>Wrong credentials → generic <code>401</code>. Inactive account → <code>403</code>. Refresh tokens and logout are not implemented yet.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. API & FRONTEND -->
+      <section id="api">
+        <div class="eyebrow">07 &nbsp;&middot;&nbsp; Frontend Integration</div>
+        <h2>API Conventions &amp; CORS</h2>
+        <div class="grid-3">
+          <div class="card"><h3>Base URLs</h3><p>Base: <code>http://localhost:8000</code><br/>Prefix: <code>/api/v1</code><br/>Health: <code>/health</code><br/>Swagger: <code>/docs</code><br/>ReDoc: <code>/redoc</code><br/>OpenAPI: <code>/openapi.json</code></p></div>
+          <div class="card"><h3>CORS Origins</h3><p><code>http://localhost:5173</code> (Vite)<br/><code>http://localhost:3000</code> (Next/CRA)<br/>Credentials allowed, no wildcard <code>*</code>. Unauthorized origins rejected.</p></div>
+          <div class="card"><h3>Standard Error Shape</h3><pre>{"error":{"code":"not_found","message":"...","details":[]}}</pre></div>
+        </div>
+        <div class="note">See <code>docs/FRONTEND_BACKEND_INTEGRATION_GUIDE.md</code>, <code>docs/AUTHENTICATION_GUIDE.md</code>, <code>docs/API_ENDPOINT_INVENTORY.md</code>, <code>docs/API_IMPLEMENTATION_STATUS.md</code>, and <code>docs/openapi.json</code> (importable directly into Postman).</div>
+      </section>
+
+      <!-- 8. AI -->
+      <section id="ai">
+        <div class="eyebrow">08 &nbsp;&middot;&nbsp; AI Reality Check</div>
+        <h2>AI &amp; Document Processing Status</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Capability</th><th>Status</th><th>Actual Implementation</th></tr></thead>
+            <tbody>
+              <tr><td><strong>PDF / DOCX / TXT / MD extraction</strong></td><td><span class="badge b-ok">Fully integrated</span></td><td>Real parsing via <code>pypdf</code>, <code>python-docx</code>, UTF-8/latin-1 decoding.</td></tr>
+              <tr><td><strong>Text chunking</strong></td><td><span class="badge b-ok">Fully integrated</span></td><td>Character window (1000) with overlap (200) &amp; token count estimate.</td></tr>
+              <tr><td><strong>Supabase Storage upload/download/delete</strong></td><td><span class="badge b-ok">Fully integrated</span></td><td>UUID filenames, 25 MB limit, safe DB-first deletion.</td></tr>
+              <tr><td><strong>Chunk embeddings &amp; pgvector search</strong></td><td><span class="badge b-pend">Pending AI team</span></td><td><code>document_chunks.embedding</code> is <code>vector(1536) NOT NULL</code>; no embedding SDK installed yet.</td></tr>
+              <tr><td><strong>Quiz &amp; Assignment generation</strong></td><td><span class="badge b-warn">DB-grounded adapter</span></td><td><code>app/services/ai_provider.py</code> generates draft records from real topics/chunks.</td></tr>
+              <tr><td><strong>AI grading &amp; Evaluation metrics</strong></td><td><span class="badge b-warn">DB-grounded adapter</span></td><td>Deterministic scoring over real criteria/eval cases (RAGAS not yet connected).</td></tr>
+              <tr><td><strong>Tutor SSE streaming</strong></td><td><span class="badge b-warn">DB-grounded adapter</span></td><td>Streams <code>token</code>/<code>citations</code>/<code>done</code> with real chunk citations using keyword overlap.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 9. STATUS -->
+      <section id="status">
+        <div class="eyebrow">09 &nbsp;&middot;&nbsp; Roadmap</div>
+        <h2>Status &amp; Prioritized Pending Work</h2>
+        <div class="grid-2">
+          <div class="card">
+            <h3>Verified Working</h3>
+            <ul>
+              <li>Live E2E suite (<code>qa_final_e2e.py</code>): <strong>106/106 PASS</strong> across all 26 tables (including live Organizations CRUD).</li>
+              <li>Strict read-only RBAC suite (<code>qa_readonly_live.py</code>): <strong>73/73 PASS</strong>.</li>
+              <li>Isolated mocked RBAC/write suite: <strong>116/116 PASS</strong>.</li>
+              <li>Auth/Roles suite: <strong>34/34 PASS</strong>; Organizations suite: <strong>46/46 PASS</strong>.</li>
+              <li>CORS &amp; frontend-fix verification: <strong>5/5 PASS</strong>.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Prioritized Pending Items</h3>
+            <ul>
+              <li><strong>High:</strong> Plug live LLM / LangGraph / RAGAS / <code>pgvector</code> embeddings into <code>ai_provider.py</code> and <code>document_worker.py</code>.</li>
+              <li><strong>Medium:</strong> Add <code>/auth/refresh</code>, <code>/auth/logout</code>, <code>/auth/me</code>, and <code>/invitations</code> (tables already exist).</li>
+              <li><strong>Medium:</strong> Add rate limiting (60/min general, 10/min AI).</li>
+              <li><strong>Low:</strong> Wire multi-tenant <code>org_id</code> scoping if team decides to move beyond single-tenant mode.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- 10. ENDPOINT EXPLORER -->
+      <section id="endpoints">
+        <div class="eyebrow">10 &nbsp;&middot;&nbsp; Complete Reference</div>
+        <h2>All 75 Registered Endpoints</h2>
+        <p class="lead">Generated directly from <code>docs/openapi.json</code>. Filter by path, method, module tag, role, or auth type.</p>
+        <input class="search" id="epSearch" type="text" placeholder="Filter endpoints (e.g. quizzes, DELETE, super_admin, Public, tutor)..." />
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Method</th><th>Path</th><th>Module</th><th>Auth</th><th>Allowed Roles</th></tr></thead>
+            <tbody id="epBody">
+              <tr data-ep="get / general public public"><td><span class="m-badge m-get">GET</span></td><td><code>/</code></td><td>General</td><td><span class="pill pill-out">Public</span></td><td>Public</td></tr>
+<tr data-ep="get /api/v1/analytics/courses/{course_id}/weak-topics analytics staff (course-scoped) bearerauth"><td><span class="m-badge m-get">GET</span></td><td><code>/api/v1/analytics/courses/{course_id}/weak-topics</code></td><td>Analytics</td><td><span class="pill pill-solid">BearerAuth</span></td><td>staff (course-scoped)</td></tr>
+<tr data-ep="get /api/v1/analytics/quizzes/{quiz_id} analytics staff (course-scoped) bearerauth"><td><span class="m-badge m-get">GET</span></td><td><code>/api/v1/analytics/quizzes/{quiz_id}</code></td><td>Analytics</td><td><span class="pill pill-solid">BearerAuth</span></td><td>staff (course-scoped)</td></tr>
+<tr data-ep="get /api/v1/analytics/usage analytics super_admin, admin bearerauth"><td><span class="m-badge m-get">GET</span></td><td><code>/api/v1/analytics/usage</code></td><td>Analytics</td><td><span class="pill pill-solid">BearerAuth</span></td><td>super_admin, admin</td></tr>
+<tr data-ep="get /api/v1/assignments/{assignment_id} assignments all 4 roles (scoped) bearerauth"><td><span class="m-badge m-get">GET</span></td><td><code>/api/v1/assignments/{assignment_id}</code></td><td>Assignments</td><td><span class="pill pill-solid">BearerAuth</span></td><td>all 4 roles (scoped)</td></tr>
+<tr data-ep="put /api/v1/assignments/{assignment_id} assignments staff (course-scoped) bearerauth"><td><span class="m-badge m-put">PUT</span></td><td><code>/api/v1/assignments/{assignment_id}</code></td><td>Assignments</td><td><span class="pill pill-solid">BearerAuth</span></td><td>staff (course-scoped)</td></tr>
+<tr data-ep="post /api/v1/assignments/{assignment_id}/publish assignments staff (course-scoped) bearerauth"><td><span class="m-badge m-post">POST</span></td><td><code>/api/v1/assignments/{assignment_id}/publish</code></td><td>Assignments</td><td><span class="pill pill-solid">BearerAuth</span></td><td>staff (course-scoped)</td></tr>
+<tr data-ep="get /api/v1/assignments/{assignment_id}/submissions assignments staff (course-scoped) bearerauth"><td><span class="m-badge m-get">GET</span></td><td><code>/api/v1/assignments/{assignment_id}/submissions</code></td><td>Assignments</td><td><span class="pill pill-solid">BearerAuth</span></td><td>staff (course-scoped)</td></tr>
+<tr data-ep="post /api/v1/assignments/{assignment_id}/submissions assignments learner bearerauth"><td><span class="m-badge m-post">POST</span></td><td><code>/api/v1/assignments/{assignment_id}/submissions</code></td><td>Assignments</td><td><span class="pill pill-solid">BearerAuth</span></td><td>learner</td></tr>
+<tr data-ep="get /api/v1/attempts/{attempt_id} attempts all 4 roles (scoped) bearerauth"><td><span class="m-badge m-get">GET</span></td><td><code>/api/v1/attempts/{attempt_id}</code></td><td>Attempts</td><td><span class="pill pill-solid">BearerAuth</span></td><td>all 4 roles (scoped)</td></tr>
+<tr data-ep="put /api/v1/attempts/{attempt_id}/answers attempts learner bearerauth"><td><span class="m-badge m-put">PUT</span></td><td><code>/api/v1/attempts/{attempt_id}/answers</code></td><td>Attempts</td><td><span class="pill pill-solid">BearerAuth</span></td><td>learner</td></tr>
+<tr data-ep="post /api/v1/attempts/{attempt_id}/submit attempts learner bearerauth"><td><span class="m-badge m-post">POST</span></td><td><code>/api/v1/attempts/{attempt_id}/submit</code></td><td>Attempts</td><td><span class="pill pill-solid">BearerAuth</span></td><td>learner</td></tr>
+<tr data-ep="post /api/v1/auth/login auth public public"><td><span class="m-badge m-post">POST</span></td><td><code>/api/v1/auth/login</code></td><td>Auth</td><td><span class="pill pill-out">Public</span></td><td>Public</td></tr>
+<tr data-ep="post /api/v1/auth/signup auth public (learner forced) public"><td><span class="m-badge m-post">POST</span></td><td><code>/api/v1/auth/signup</code></td><td>Auth</td><td><span class="pill pill-out">Public</span></td><td>Public (learner forced)</td></tr>
+<tr data-ep="get /api/v1/courses courses all 4 roles (scoped) bearerauth"><td><span class="m-badge m-get">GET</span></td><td><code>/api/v1/courses</code></td><td>Courses</td><td><span class="pill pill-solid">BearerAuth</span></td><td>all 4 roles (scoped)</td></tr>
+<tr data-ep="post /api/v1/courses courses staff (course-scoped) bearerauth"><td><span class="m-badge m-post">POST</span></td><td><code>/api/v1/courses</code></td><td>Courses</td><td><span class="pill pill-solid">BearerAuth</span></td><td>staff (course-scoped)</td></tr>
+<tr data-ep="delete /api/v1/courses/{course_id} courses staff (course-scoped) bearerauth"><td><span class="m-badge m-delete">DELETE</span></td><td><code>/api/v1/courses/{course_id}</code></td><td>Courses</td><td><span class="pill pill-solid">BearerAuth</span></td><td>staff (course-scoped)</td></tr>
+<tr data-ep="get /api/v1/courses/{course_id} courses all 4 roles (scoped) bearerauth"><td><span class="m-badge m-get">GET</span></td><td><code>/api/v1/courses/{course_id}</code></td><td>Courses</td><td><span class="pill pill-solid">BearerAuth</span></td><td>all 4 roles (scoped)</td></tr>
+<tr data-ep="patch /api/v1/courses/{course_id} courses staff (course-scoped) bearerauth"><td><span class="m-badge m-patch">PATCH</span></td><td><code>/api/v1/courses/{course_id}</code></td><td>Courses</td><td><span class="pill pill-solid">BearerAuth</span></td><td>staff (course-scoped)</td></tr>
+<tr data-ep="get /api/v1/courses/{course_id}/assignments assignments all 4 roles (scoped) bearerauth"><td><span class="m-badge m-get">GET</span></td><td><code>/api/v1/courses/{course_id}/assignments</code></td><td>Assignments</td><td><span class="pill pill-solid">BearerAuth</span></td><td>all 4 roles (scoped)</td></tr>
+<tr data-ep="post /api/v1/courses/{course_id}/assignments assignments staff (course-scoped) bearerauth"><td><span class="m-badge m-post">POST</span></td><td><code>/api/v1/courses/{course_id}/assignments</code></td><td>Assignments</td><td><span class="pill pill-solid">BearerAuth</span></td><td>staff (course-scoped)</td></tr>
+<tr data-ep="post /api/v1/courses/{course_id}/assignments/generate assignments staff (course-scoped) bearerauth"><td><span class="m-badge m-post">POST</span></td><td><code>/api/v1/courses/{course_id}/assignments/generate</code></td><td>Assignments</td><td><span class="pill pill-solid">BearerAuth</span></td><td>staff (course-scoped)</td></tr>
+<tr data-ep="get /api/v1/courses/{course_id}/documents documents staff (course-scoped) bearerauth"><td><span class="m-badge m-get">GET</span></td><td><code>/api/v1/courses/{course_id}/documents</code></td><td>Documents</td><td><span class="pill pill-solid">BearerAuth</span></td><td>staff (course-scoped)</td></tr>
+<tr data-ep="post /api/v1/courses/{course_id}/documents documents staff (course-scoped) bearerauth"><td><span class="m-badge m-post">POST</span></td><td><code>/api/v1/courses/{course_id}/documents</code></td><td>Documents</td><td><span class="pill pill-solid">BearerAuth</span></td><td>staff (course-scoped)</td></tr>
+<tr data-ep="get /api/v1/courses/{course_id}/enrollments courses staff (course-scoped) bearerauth"><td><span class="m-badge m-get">GET</span></td><td><code>/api/v1/courses/{course_id}/enrollments</code></td><td>Courses</td><td><span class="pill pill-solid">BearerAuth</span></td><td>staff (course-scoped)</td></tr>
+<tr data-ep="post /api/v1/courses/{course_id}/enrollments courses staff (course-scoped) bearerauth"><td><span class="m-badge m-post">POST</span></td><td><code>/api/v1/courses/{course_id}/enrollments</code></td><td>Courses</td><td><span class="pill pill-solid">BearerAuth</span></td><td>staff (course-scoped)</td></tr>
+<tr data-ep="delete /api/v1/courses/{course_id}/enrollments/{user_id} courses staff (course-scoped) bearerauth"><td><span class="m-badge m-delete">DELETE</span></td><td><code>/api/v1/courses/{course_id}/enrollments/{user_id}</code></td><td>Courses</td><td><span class="pill pill-solid">BearerAuth</span></td><td>staff (course-scoped)</td></tr>
+<tr data-ep="get /api/v1/courses/{course_id}/eval-cases evaluation staff (course-scoped) bearerauth"><td><span class="m-badge m-get">GET</span></td><td><code>/api/v1/courses/{course_id}/eval-cases</code></td><td>Evaluation</td><td><span class="pill pill-solid">BearerAuth</span></td><td>staff (course-scoped)</td></tr>
+<tr data-ep="post /api/v1/courses/{course_id}/eval-cases evaluation staff (course-scoped) bearerauth"><td><span class="m-badge m-post">POST</span></td><td><code>/api/v1/courses/{course_id}/eval-cases</code></td><td>Evaluation</td><td><span class="pill pill-solid">BearerAuth</span></td><td>staff (course-scoped)</td></tr>
+<tr data-ep="post /api/v1/courses/{course_id}/evaluations evaluation super_admin, admin bearerauth"><td><span class="m-badge m-post">POST</span></td><td><code>/api/v1/courses/{course_id}/evaluations</code></td><td>Evaluation</td><td><span class="pill pill-solid">BearerAuth</span></td><td>super_admin, admin</td></tr>
+<tr data-ep="get /api/v1/courses/{course_id}/quizzes quizzes all 4 roles (scoped) bearerauth"><td><span class="m-badge m-get">GET</span></td><td><code>/api/v1/courses/{course_id}/quizzes</code></td><td>Quizzes</td><td><span class="pill pill-solid">BearerAuth</span></td><td>all 4 roles (scoped)</td></tr>
+<tr data-ep="post /api/v1/courses/{course_id}/quizzes quizzes staff (course-scoped) bearerauth"><td><span class="m-badge m-post">POST</span></td><td><code>/api/v1/courses/{course_id}/quizzes</code></td><td>Quizzes</td><td><span class="pill pill-solid">BearerAuth</span></td><td>staff (course-scoped)</td></tr>
+<tr data-ep="post /api/v1/courses/{course_id}/quizzes/generate quizzes staff (course-scoped) bearerauth"><td><span class="m-badge m-post">POST</span></td><td><code>/api/v1/courses/{course_id}/quizzes/generate</code></td><td>Quizzes</td><td><span class="pill pill-solid">BearerAuth</span></td><td>staff (course-scoped)</td></tr>
+<tr data-ep="post /api/v1/courses/{course_id}/search documents staff (course-scoped) bearerauth"><td><span class="m-badge m-post">POST</span></td><td><code>/api/v1/courses/{course_id}/search</code></td><td>Documents</td><td><span class="pill pill-solid">BearerAuth</span></td><td>staff (course-scoped)</td></tr>
+<tr data-ep="get /api/v1/courses/{course_id}/topics courses all 4 roles (scoped) bearerauth"><td><span class="m-badge m-get">GET</span></td><td><code>/api/v1/courses/{course_id}/topics</code></td><td>Courses</td><td><span class="pill pill-solid">BearerAuth</span></td><td>all 4 roles (scoped)</td></tr>
+<tr data-ep="post /api/v1/courses/{course_id}/topics courses staff (course-scoped) bearerauth"><td><span class="m-badge m-post">POST</span></td><td><code>/api/v1/courses/{course_id}/topics</code></td><td>Courses</td><td><span class="pill pill-solid">BearerAuth</span></td><td>staff (course-scoped)</td></tr>
+<tr data-ep="get /api/v1/courses/{course_id}/tutor/conversations tutor all 4 roles (scoped) bearerauth"><td><span class="m-badge m-get">GET</span></td><td><code>/api/v1/courses/{course_id}/tutor/conversations</code></td><td>Tutor</td><td><span class="pill pill-solid">BearerAuth</span></td><td>all 4 roles (scoped)</td></tr>
+<tr data-ep="post /api/v1/courses/{course_id}/tutor/conversations tutor all 4 roles (scoped) bearerauth"><td><span class="m-badge m-post">POST</span></td><td><code>/api/v1/courses/{course_id}/tutor/conversations</code></td><td>Tutor</td><td><span class="pill pill-solid">BearerAuth</span></td><td>all 4 roles (scoped)</td></tr>
+<tr data-ep="get /api/v1/documents/ documents staff (course-scoped) bearerauth"><td><span class="m-badge m-get">GET</span></td><td><code>/api/v1/documents/</code></td><td>Documents</td><td><span class="pill pill-solid">BearerAuth</span></td><td>staff (course-scoped)</td></tr>
+<tr data-ep="post /api/v1/documents/upload documents staff (course-scoped) bearerauth"><td><span class="m-badge m-post">POST</span></td><td><code>/api/v1/documents/upload</code></td><td>Documents</td><td><span class="pill pill-solid">BearerAuth</span></td><td>staff (course-scoped)</td></tr>
+<tr data-ep="delete /api/v1/documents/{document_id} documents staff (course-scoped) bearerauth"><td><span class="m-badge m-delete">DELETE</span></td><td><code>/api/v1/documents/{document_id}</code></td><td>Documents</td><td><span class="pill pill-solid">BearerAuth</span></td><td>staff (course-scoped)</td></tr>
+<tr data-ep="get /api/v1/documents/{document_id} documents staff (course-scoped) bearerauth"><td><span class="m-badge m-get">GET</span></td><td><code>/api/v1/documents/{document_id}</code></td><td>Documents</td><td><span class="pill pill-solid">BearerAuth</span></td><td>staff (course-scoped)</td></tr>
+<tr data-ep="get /api/v1/documents/{document_id}/chunks documents staff (course-scoped) bearerauth"><td><span class="m-badge m-get">GET</span></td><td><code>/api/v1/documents/{document_id}/chunks</code></td><td>Documents</td><td><span class="pill pill-solid">BearerAuth</span></td><td>staff (course-scoped)</td></tr>
+<tr data-ep="post /api/v1/documents/{document_id}/retry documents staff (course-scoped) bearerauth"><td><span class="m-badge m-post">POST</span></td><td><code>/api/v1/documents/{document_id}/retry</code></td><td>Documents</td><td><span class="pill pill-solid">BearerAuth</span></td><td>staff (course-scoped)</td></tr>
+<tr data-ep="get /api/v1/documents/{document_id}/status documents staff (course-scoped) bearerauth"><td><span class="m-badge m-get">GET</span></td><td><code>/api/v1/documents/{document_id}/status</code></td><td>Documents</td><td><span class="pill pill-solid">BearerAuth</span></td><td>staff (course-scoped)</td></tr>
+<tr data-ep="get /api/v1/evaluations evaluation super_admin, admin bearerauth"><td><span class="m-badge m-get">GET</span></td><td><code>/api/v1/evaluations</code></td><td>Evaluation</td><td><span class="pill pill-solid">BearerAuth</span></td><td>super_admin, admin</td></tr>
+<tr data-ep="get /api/v1/evaluations/{run_id} evaluation super_admin, admin bearerauth"><td><span class="m-badge m-get">GET</span></td><td><code>/api/v1/evaluations/{run_id}</code></td><td>Evaluation</td><td><span class="pill pill-solid">BearerAuth</span></td><td>super_admin, admin</td></tr>
+<tr data-ep="get /api/v1/jobs/{job_id} jobs all 4 roles (scoped) bearerauth"><td><span class="m-badge m-get">GET</span></td><td><code>/api/v1/jobs/{job_id}</code></td><td>Jobs</td><td><span class="pill pill-solid">BearerAuth</span></td><td>all 4 roles (scoped)</td></tr>
+<tr data-ep="get /api/v1/me/attempts attempts learner bearerauth"><td><span class="m-badge m-get">GET</span></td><td><code>/api/v1/me/attempts</code></td><td>Attempts</td><td><span class="pill pill-solid">BearerAuth</span></td><td>learner</td></tr>
+<tr data-ep="get /api/v1/me/progress analytics learner bearerauth"><td><span class="m-badge m-get">GET</span></td><td><code>/api/v1/me/progress</code></td><td>Analytics</td><td><span class="pill pill-solid">BearerAuth</span></td><td>learner</td></tr>
+<tr data-ep="get /api/v1/organizations organizations super_admin bearerauth"><td><span class="m-badge m-get">GET</span></td><td><code>/api/v1/organizations</code></td><td>Organizations</td><td><span class="pill pill-solid">BearerAuth</span></td><td>super_admin</td></tr>
+<tr data-ep="post /api/v1/organizations organizations super_admin bearerauth"><td><span class="m-badge m-post">POST</span></td><td><code>/api/v1/organizations</code></td><td>Organizations</td><td><span class="pill pill-solid">BearerAuth</span></td><td>super_admin</td></tr>
+<tr data-ep="delete /api/v1/organizations/{organization_id} organizations super_admin bearerauth"><td><span class="m-badge m-delete">DELETE</span></td><td><code>/api/v1/organizations/{organization_id}</code></td><td>Organizations</td><td><span class="pill pill-solid">BearerAuth</span></td><td>super_admin</td></tr>
+<tr data-ep="get /api/v1/organizations/{organization_id} organizations super_admin bearerauth"><td><span class="m-badge m-get">GET</span></td><td><code>/api/v1/organizations/{organization_id}</code></td><td>Organizations</td><td><span class="pill pill-solid">BearerAuth</span></td><td>super_admin</td></tr>
+<tr data-ep="patch /api/v1/organizations/{organization_id} organizations super_admin bearerauth"><td><span class="m-badge m-patch">PATCH</span></td><td><code>/api/v1/organizations/{organization_id}</code></td><td>Organizations</td><td><span class="pill pill-solid">BearerAuth</span></td><td>super_admin</td></tr>
+<tr data-ep="delete /api/v1/quizzes/{quiz_id} quizzes staff (course-scoped) bearerauth"><td><span class="m-badge m-delete">DELETE</span></td><td><code>/api/v1/quizzes/{quiz_id}</code></td><td>Quizzes</td><td><span class="pill pill-solid">BearerAuth</span></td><td>staff (course-scoped)</td></tr>
+<tr data-ep="get /api/v1/quizzes/{quiz_id} quizzes staff (course-scoped) bearerauth"><td><span class="m-badge m-get">GET</span></td><td><code>/api/v1/quizzes/{quiz_id}</code></td><td>Quizzes</td><td><span class="pill pill-solid">BearerAuth</span></td><td>staff (course-scoped)</td></tr>
+<tr data-ep="put /api/v1/quizzes/{quiz_id} quizzes staff (course-scoped) bearerauth"><td><span class="m-badge m-put">PUT</span></td><td><code>/api/v1/quizzes/{quiz_id}</code></td><td>Quizzes</td><td><span class="pill pill-solid">BearerAuth</span></td><td>staff (course-scoped)</td></tr>
+<tr data-ep="get /api/v1/quizzes/{quiz_id}/attempts attempts staff (course-scoped) bearerauth"><td><span class="m-badge m-get">GET</span></td><td><code>/api/v1/quizzes/{quiz_id}/attempts</code></td><td>Attempts</td><td><span class="pill pill-solid">BearerAuth</span></td><td>staff (course-scoped)</td></tr>
+<tr data-ep="post /api/v1/quizzes/{quiz_id}/attempts attempts learner bearerauth"><td><span class="m-badge m-post">POST</span></td><td><code>/api/v1/quizzes/{quiz_id}/attempts</code></td><td>Attempts</td><td><span class="pill pill-solid">BearerAuth</span></td><td>learner</td></tr>
+<tr data-ep="get /api/v1/quizzes/{quiz_id}/export quizzes staff (course-scoped) bearerauth"><td><span class="m-badge m-get">GET</span></td><td><code>/api/v1/quizzes/{quiz_id}/export</code></td><td>Quizzes</td><td><span class="pill pill-solid">BearerAuth</span></td><td>staff (course-scoped)</td></tr>
+<tr data-ep="post /api/v1/quizzes/{quiz_id}/publish quizzes staff (course-scoped) bearerauth"><td><span class="m-badge m-post">POST</span></td><td><code>/api/v1/quizzes/{quiz_id}/publish</code></td><td>Quizzes</td><td><span class="pill pill-solid">BearerAuth</span></td><td>staff (course-scoped)</td></tr>
+<tr data-ep="post /api/v1/quizzes/{quiz_id}/questions quizzes staff (course-scoped) bearerauth"><td><span class="m-badge m-post">POST</span></td><td><code>/api/v1/quizzes/{quiz_id}/questions</code></td><td>Quizzes</td><td><span class="pill pill-solid">BearerAuth</span></td><td>staff (course-scoped)</td></tr>
+<tr data-ep="delete /api/v1/quizzes/{quiz_id}/questions/{question_id} quizzes staff (course-scoped) bearerauth"><td><span class="m-badge m-delete">DELETE</span></td><td><code>/api/v1/quizzes/{quiz_id}/questions/{question_id}</code></td><td>Quizzes</td><td><span class="pill pill-solid">BearerAuth</span></td><td>staff (course-scoped)</td></tr>
+<tr data-ep="put /api/v1/quizzes/{quiz_id}/questions/{question_id} quizzes staff (course-scoped) bearerauth"><td><span class="m-badge m-put">PUT</span></td><td><code>/api/v1/quizzes/{quiz_id}/questions/{question_id}</code></td><td>Quizzes</td><td><span class="pill pill-solid">BearerAuth</span></td><td>staff (course-scoped)</td></tr>
+<tr data-ep="post /api/v1/quizzes/{quiz_id}/questions/{question_id}/regenerate quizzes staff (course-scoped) bearerauth"><td><span class="m-badge m-post">POST</span></td><td><code>/api/v1/quizzes/{quiz_id}/questions/{question_id}/regenerate</code></td><td>Quizzes</td><td><span class="pill pill-solid">BearerAuth</span></td><td>staff (course-scoped)</td></tr>
+<tr data-ep="post /api/v1/quizzes/{quiz_id}/unpublish quizzes staff (course-scoped) bearerauth"><td><span class="m-badge m-post">POST</span></td><td><code>/api/v1/quizzes/{quiz_id}/unpublish</code></td><td>Quizzes</td><td><span class="pill pill-solid">BearerAuth</span></td><td>staff (course-scoped)</td></tr>
+<tr data-ep="patch /api/v1/submissions/{submission_id}/grade assignments staff (course-scoped) bearerauth"><td><span class="m-badge m-patch">PATCH</span></td><td><code>/api/v1/submissions/{submission_id}/grade</code></td><td>Assignments</td><td><span class="pill pill-solid">BearerAuth</span></td><td>staff (course-scoped)</td></tr>
+<tr data-ep="delete /api/v1/topics/{topic_id} courses staff (course-scoped) bearerauth"><td><span class="m-badge m-delete">DELETE</span></td><td><code>/api/v1/topics/{topic_id}</code></td><td>Courses</td><td><span class="pill pill-solid">BearerAuth</span></td><td>staff (course-scoped)</td></tr>
+<tr data-ep="patch /api/v1/topics/{topic_id} courses staff (course-scoped) bearerauth"><td><span class="m-badge m-patch">PATCH</span></td><td><code>/api/v1/topics/{topic_id}</code></td><td>Courses</td><td><span class="pill pill-solid">BearerAuth</span></td><td>staff (course-scoped)</td></tr>
+<tr data-ep="delete /api/v1/tutor/conversations/{conversation_id} tutor all 4 roles (scoped) bearerauth"><td><span class="m-badge m-delete">DELETE</span></td><td><code>/api/v1/tutor/conversations/{conversation_id}</code></td><td>Tutor</td><td><span class="pill pill-solid">BearerAuth</span></td><td>all 4 roles (scoped)</td></tr>
+<tr data-ep="get /api/v1/tutor/conversations/{conversation_id} tutor all 4 roles (scoped) bearerauth"><td><span class="m-badge m-get">GET</span></td><td><code>/api/v1/tutor/conversations/{conversation_id}</code></td><td>Tutor</td><td><span class="pill pill-solid">BearerAuth</span></td><td>all 4 roles (scoped)</td></tr>
+<tr data-ep="post /api/v1/tutor/conversations/{conversation_id}/messages tutor all 4 roles (scoped) bearerauth"><td><span class="m-badge m-post">POST</span></td><td><code>/api/v1/tutor/conversations/{conversation_id}/messages</code></td><td>Tutor</td><td><span class="pill pill-solid">BearerAuth</span></td><td>all 4 roles (scoped)</td></tr>
+<tr data-ep="patch /api/v1/users/{user_id}/role auth, roles super_admin, admin bearerauth"><td><span class="m-badge m-patch">PATCH</span></td><td><code>/api/v1/users/{user_id}/role</code></td><td>Auth, Roles</td><td><span class="pill pill-solid">BearerAuth</span></td><td>super_admin, admin</td></tr>
+<tr data-ep="get /health general public public"><td><span class="m-badge m-get">GET</span></td><td><code>/health</code></td><td>General</td><td><span class="pill pill-out">Public</span></td><td>Public</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const sidebar = document.getElementById("sidebar");
+    document.getElementById("menuBtn").addEventListener("click", () => sidebar.classList.toggle("open"));
+    document.querySelectorAll(".toc a").forEach(a => a.addEventListener("click", () => sidebar.classList.remove("open")));
+
+    const toggleTheme = () => document.body.classList.toggle("dark");
+    document.getElementById("themeBtn").addEventListener("click", toggleTheme);
+    document.getElementById("themeBtnM").addEventListener("click", toggleTheme);
+
+    let allExpanded = false;
+    document.getElementById("expandBtn").addEventListener("click", (e) => {
+      allExpanded = !allExpanded;
+      document.querySelectorAll("details.acc").forEach(d => d.open = allExpanded);
+      e.target.textContent = allExpanded ? "Collapse All" : "Expand All";
+    });
+
+    document.getElementById("epSearch").addEventListener("input", (e) => {
+      const q = e.target.value.trim().toLowerCase();
+      document.querySelectorAll("#epBody tr").forEach(tr => {
+        tr.style.display = !q || tr.dataset.ep.includes(q) ? "" : "none";
+      });
+    });
+
+    const sections = document.querySelectorAll("main section");
+    const links = document.querySelectorAll(".toc a");
+    window.addEventListener("scroll", () => {
+      let cur = "";
+      sections.forEach(sec => { if (window.scrollY >= sec.offsetTop - 120) cur = sec.id; });
+      links.forEach(a => a.classList.toggle("active", a.getAttribute("href") === "#" + cur));
+    });
+  </script>
+</body>
+</html>

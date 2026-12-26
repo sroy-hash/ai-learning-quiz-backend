@@ -34,6 +34,12 @@ class CurrentUser:
     email: str
     full_name: str
     role: str
+    organisation: uuid.UUID | None = None
+    is_active: bool = True
+
+    @property
+    def is_super_admin(self) -> bool:
+        return self.role == "super_admin"
 
     @property
     def is_admin(self) -> bool:
@@ -73,6 +79,10 @@ async def get_current_user(
     except jwt.InvalidTokenError as error:
         raise unauthorized("Invalid access token.") from error
 
+    token_type = payload.get("type")
+    if token_type is not None and token_type != "access":
+        raise unauthorized("Invalid token type. Access token required.")
+
     raw_user_id = payload.get("user_id") or payload.get("sub")
     if not raw_user_id:
         raise unauthorized("Access token is missing user identifier.")
@@ -93,6 +103,8 @@ async def get_current_user(
         email=user.email,
         full_name=user.full_name,
         role=user.role,
+        organisation=user.organisation,
+        is_active=user.is_active,
     )
 
 

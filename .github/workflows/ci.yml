@@ -1,8 +1,8 @@
-name: Backend CI (Foundation Template)
+name: Backend CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, "backend/**"]
   pull_request:
     branches: [main]
 
@@ -29,38 +29,34 @@ jobs:
           test -f .env.example
           test -f README.md
 
-  # ============================================================================
-  # PENDING DEVELOPER INTEGRATION
-  # Uncomment and customize these jobs once Python dependencies and FastAPI/
-  # LangGraph/RAG application modules are implemented by the development team.
-  # ============================================================================
-  # python-quality-checks:
-  #   name: Lint, Type Check, and Import Validation
-  #   runs-on: ubuntu-latest
-  #   steps:
-  #     - uses: actions/checkout@v4
-  #     - uses: actions/setup-python@v5
-  #       with:
-  #         python-version: "3.12"
-  #         cache: "pip"
-  #         cache-dependency-path: requirements.txt
-  #     - name: Install dependencies
-  #       run: |
-  #         python -m pip install --upgrade pip
-  #         pip install -r requirements.txt
-  #     - name: Run linter
-  #       run: ruff check app migrations
-  #     - name: Run type checker
-  #       run: mypy app
-  #
-  # docker-build:
-  #   name: Build Application Docker Image
-  #   runs-on: ubuntu-latest
-  #   steps:
-  #     - uses: actions/checkout@v4
-  #     - uses: docker/setup-buildx-action@v3
-  #     - uses: docker/build-push-action@v6
-  #       with:
-  #         context: .
-  #         push: false
-  #         tags: ai-learning-quiz-backend:ci
+  automated-tests:
+    name: Automated Unit & API Test Suite
+    runs-on: ubuntu-latest
+
+    env:
+      RUN_LIVE_TESTS: "0"
+      DATABASE_URL: "postgresql+asyncpg://postgres:postgres@localhost:5432/test_ci_unused"
+      SUPABASE_URL: "https://example.supabase.co"
+      SUPABASE_SERVICE_ROLE_KEY: "ci-dummy-key"
+      JWT_SECRET_KEY: "ci-only-dummy-jwt-secret-key-for-unit-tests-123456"
+      JWT_ALGORITHM: "HS256"
+      ENVIRONMENT: "test"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: requirements-dev.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+
+      - name: Run unit & API tests with coverage (no live Supabase writes)
+        run: |
+          coverage run --source=app -m unittest discover -s tests -v
+          coverage report --show-missing

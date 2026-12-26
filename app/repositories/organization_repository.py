@@ -51,3 +51,18 @@ async def get_organization_by_slug(
 ) -> Organization | None:
     result = await db.execute(select(Organization).where(Organization.slug == slug))
     return result.scalar_one_or_none()
+
+
+async def get_organization_by_name(
+    db: AsyncSession,
+    name: str,
+) -> Organization | None:
+    """Return the first organization matching name (case-insensitive, oldest first)."""
+    normalized = name.strip().lower()
+    result = await db.execute(
+        select(Organization)
+        .where(func.lower(func.btrim(Organization.name)) == normalized)
+        .order_by(Organization.created_at.asc(), Organization.id.asc())
+        .limit(1)
+    )
+    return result.scalar_one_or_none()
