@@ -1,0 +1,1246 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Learners &amp; Enrolment — Meridian Learn</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'prussian-slate': '#284B63',
+        'ming-teal': '#3C6E71',
+        'graphite': '#353535',
+        'platinum-gray': '#D9D9D9',
+        'pure-white': '#FFFFFF',
+        'primary': '#284B63',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#E6F2FF',
+        'on-primary-container': '#0C344A',
+        'secondary': '#3C6E71',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#C6FAFD',
+        'on-secondary-container': '#003739',
+        'surface': '#FCFCFF',
+        'surface-container-low': '#F3F0F0',
+        'surface-container': '#ECEFEF',
+        'surface-container-high': '#E4E2E1',
+        'surface-container-lowest': '#FFFFFF',
+        'on-surface': '#353535',
+        'on-surface-variant': '#5A5F64',
+        'outline': '#72787D',
+        'outline-variant': '#D9D9D9',
+        'success': '#1B6D24',
+        'on-success': '#FFFFFF',
+        'success-container': '#C8FFBF',
+        'on-success-container': '#003909',
+        'warning': '#9B4500',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFEDE5',
+        'on-warning-container': '#532200',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690005',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Text:wght@500;600;700&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    aside[data-sidebar] {
+      transition: width 220ms cubic-bezier(0.2, 0, 0, 1), padding 220ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    aside[data-sidebar][data-collapsed="true"] {
+      width: 72px;
+      padding-left: 12px;
+      padding-right: 12px;
+    }
+    aside[data-sidebar] [data-sidebar-arrow] {
+      transition: transform 220ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    aside[data-sidebar][data-collapsed="true"] [data-sidebar-arrow] {
+      transform: rotate(180deg);
+    }
+    aside[data-sidebar][data-collapsed="true"] .flex.flex-col.min-w-0,
+    aside[data-sidebar][data-collapsed="true"] > div > a > .flex.flex-col,
+    aside[data-sidebar][data-collapsed="true"] nav a span[data-design-text-token],
+    aside[data-sidebar][data-collapsed="true"] nav a [data-component-type="badge"],
+    aside[data-sidebar][data-collapsed="true"] [data-sidebar-signout] span[data-design-text-token] {
+      display: none;
+    }
+    aside[data-sidebar][data-collapsed="true"] > div > a,
+    aside[data-sidebar][data-collapsed="true"] nav a,
+    aside[data-sidebar][data-collapsed="true"] > div:last-child > div,
+    aside[data-sidebar][data-collapsed="true"] [data-sidebar-signout] {
+      justify-content: center;
+      padding-left: 0;
+      padding-right: 0;
+    }
+  
+    /* Meridian Subtle Motion System */
+    @keyframes meridianEnter {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes meridianSurfaceIn {
+      from { opacity: 0; transform: translateY(4px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes meridianBarIn {
+      from { opacity: 0.7; transform: scaleY(0.88); }
+      to { opacity: 1; transform: scaleY(1); }
+    }
+    main > * {
+      animation: meridianEnter 220ms cubic-bezier(0.2, 0, 0, 1) both;
+    }
+    main > *:nth-child(2) { animation-delay: 40ms; }
+    main > *:nth-child(3) { animation-delay: 80ms; }
+    main > *:nth-child(4) { animation-delay: 120ms; }
+    main > *:nth-child(5) { animation-delay: 160ms; }
+    main > *:nth-child(6) { animation-delay: 180ms; }
+    button, a, input, select, textarea, [role="tab"], summary {
+      transition: background-color 160ms cubic-bezier(0.2, 0, 0, 1), border-color 160ms cubic-bezier(0.2, 0, 0, 1), color 160ms cubic-bezier(0.2, 0, 0, 1), box-shadow 160ms cubic-bezier(0.2, 0, 0, 1), transform 160ms cubic-bezier(0.2, 0, 0, 1), opacity 160ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    button:active:not(:disabled), [role="tab"]:active {
+      transform: scale(0.985);
+    }
+    aside[data-sidebar] nav a .material-symbols-outlined {
+      transition: color 160ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    main article,
+    main section > .grid > div[class*="border-outline-variant"],
+    main section > .grid > article {
+      transition: border-color 180ms cubic-bezier(0.2, 0, 0, 1), box-shadow 180ms cubic-bezier(0.2, 0, 0, 1), transform 180ms cubic-bezier(0.2, 0, 0, 1), background-color 180ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    main article:hover,
+    main section > .grid > article:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(40, 75, 99, 0.06);
+    }
+    tbody tr {
+      transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    tbody tr:hover {
+      background-color: rgba(40, 75, 99, 0.03);
+    }
+    div[style*="width:"] {
+      transition: width 240ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    .items-end > div > div[class*="rounded-t"] {
+      transform-origin: bottom;
+      animation: meridianBarIn 240ms cubic-bezier(0.2, 0, 0, 1) both;
+    }
+    [role="dialog"]:not([hidden]) > div,
+    [role="menu"]:not([hidden]),
+    #notif-dropdown:not([hidden]),
+    #profile-dropdown:not([hidden]),
+    aside#mob-sidebar:not([hidden]) {
+      animation: meridianSurfaceIn 180ms cubic-bezier(0.2, 0, 0, 1) both;
+    }
+    [role="alert"]:not([hidden]),
+    #upload-feedback:not([hidden]),
+    [id*="toast"]:not([hidden]) {
+      animation: meridianEnter 180ms cubic-bezier(0.2, 0, 0, 1) both;
+    }
+    details[open] > *:not(summary) {
+      animation: meridianEnter 180ms cubic-bezier(0.2, 0, 0, 1) both;
+    }
+    #drop-zone, [data-dropzone] {
+      transition: border-color 180ms cubic-bezier(0.2, 0, 0, 1), background-color 180ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      main > *,
+      .items-end > div > div[class*="rounded-t"],
+      [role="dialog"]:not([hidden]) > div,
+      [role="menu"]:not([hidden]),
+      #notif-dropdown:not([hidden]),
+      #profile-dropdown:not([hidden]),
+      aside#mob-sidebar:not([hidden]),
+      [role="alert"]:not([hidden]),
+      #upload-feedback:not([hidden]),
+      [id*="toast"]:not([hidden]),
+      details[open] > *:not(summary) { animation: none !important; }
+      button, a, input, select, textarea, [role="tab"], summary,
+      aside[data-sidebar], aside[data-sidebar] [data-sidebar-arrow], aside[data-sidebar] nav a .material-symbols-outlined,
+      main article, main section > .grid > div[class*="border-outline-variant"], main section > .grid > article,
+      tbody tr, div[style*="width:"], #drop-zone, [data-dropzone] { transition: none !important; }
+      button:active:not(:disabled), [role="tab"]:active, main article:hover, main section > .grid > article:hover { transform: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased">
+  <div class="min-h-screen flex flex-col bg-surface">
+    <div class="flex-1 flex min-w-0">
+    <!-- Persistent Left Navigation Rail (Shell Parity) -->
+    <aside class="relative w-60 shrink-0 bg-surface-container-lowest border-r border-outline-variant flex flex-col justify-between p-gutter-lg" data-sidebar data-collapsed="false">
+      <button type="button" data-sidebar-toggle aria-label="Collapse sidebar" aria-expanded="true" class="absolute -right-3.5 top-[72px] z-20 inline-flex items-center justify-center w-7 h-7 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:text-primary hover:border-outline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+        <span data-sidebar-arrow class="material-symbols-outlined text-body-md" aria-hidden="true">chevron_left</span>
+      </button>
+      <div class="flex flex-col gap-gutter-xl">
+        <a href="../trainer-dashboard/TrainerDashboard.html" class="flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded bg-primary text-on-primary shrink-0">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">school</span>
+          </span>
+          <div class="flex flex-col">
+            <span class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Meridian Learn</span>
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Trainer Portal</span>
+          </div>
+        </a>
+
+        <nav aria-label="Primary navigation" class="flex flex-col gap-gutter-xs">
+          <a href="../trainer-dashboard/TrainerDashboard.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-variant font-label text-label-lg hover:bg-surface-container-low hover:text-on-surface">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">dashboard</span>
+            <span data-design-text-token="label-lg">Dashboard</span>
+          </a>
+          <a href="../learners-enrolment/LearnersEnrolment.html" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-primary text-on-primary font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">menu_book</span>
+            <span data-design-text-token="label-lg">Course Setup</span>
+          </a>
+          <a href="../quiz-list/QuizList.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-variant font-label text-label-lg hover:bg-surface-container-low hover:text-on-surface">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">quiz</span>
+            <span data-design-text-token="label-lg">Quizzes</span>
+          </a>
+          <a href="../assignments-trainer/AssignmentsTrainer.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-variant font-label text-label-lg hover:bg-surface-container-low hover:text-on-surface">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">assignment</span>
+            <span data-design-text-token="label-lg">Assignments</span>
+          </a>
+          <a href="../ai-quality-report/AIQualityReport.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-variant font-label text-label-lg hover:bg-surface-container-low hover:text-on-surface">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">insights</span>
+            <span data-design-text-token="label-lg">AI Quality</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="pt-gutter-md border-t border-outline-variant flex flex-col gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm">
+        <div class="w-9 h-9 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center font-label text-label-md shrink-0">
+          <span data-design-text-token="label-md">RO</span>
+        </div>
+        <div class="flex flex-col min-w-0">
+          <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Roshmi</span>
+          <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Role: Trainer</span>
+        </div>
+      </div>
+        <a href="../log-in/LogIn.html" data-sidebar-signout class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-error font-label text-label-lg hover:bg-error-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-error">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">logout</span>
+          <span data-design-text-token="label-lg">Sign Out</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <header class="bg-surface-container-lowest border-b border-outline-variant px-gutter-xl py-gutter-md flex items-center justify-between gap-gutter-md relative z-30">
+        <div class="flex items-center gap-gutter-sm">
+          <a href="../trainer-dashboard/TrainerDashboard.html" class="font-label text-label-md text-on-surface-variant hover:text-on-surface" data-design-text-token="label-md">Dashboard</a>
+          <span class="text-outline-variant" aria-hidden="true">/</span>
+          <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Learners &amp; Enrolment</span>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm">
+          <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums hidden sm:inline">Wed, Dec 16, 2026</span>
+          <div class="relative">
+            <button id="notif-bell-btn" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Open notifications" aria-expanded="false" class="relative inline-flex items-center justify-center w-10 h-10 rounded bg-surface-container-lowest text-on-surface border border-outline-variant hover:bg-surface-container-low">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">notifications</span>
+              <span id="notif-unread-badge" class="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-secondary text-on-secondary font-mono text-label-sm flex items-center justify-center tabular-nums">6</span>
+            </button>
+            <div id="notif-dropdown" hidden class="absolute right-0 mt-2 w-[380px] bg-surface-container-lowest border border-outline-variant rounded-md shadow-lg z-50 flex flex-col overflow-hidden">
+              <header class="px-gutter-md py-gutter-sm border-b border-outline-variant flex items-center justify-between gap-gutter-sm bg-surface-container-low">
+                <div class="flex items-center gap-gutter-xs">
+                  <span class="font-title text-title-md text-on-surface">Notifications</span>
+                  <span id="notif-header-count" class="rounded-full bg-secondary-container text-on-secondary-container px-2 py-0.5 font-mono text-[11px] tabular-nums">6 unread</span>
+                </div>
+                <button id="notif-mark-all-btn" type="button" class="font-label text-label-sm text-primary hover:underline">Mark All as Read</button>
+              </header>
+              <div class="px-gutter-md py-gutter-xs border-b border-outline-variant flex items-center gap-gutter-xs" role="tablist" aria-label="Filter notifications">
+                <button type="button" data-notif-tab="all" role="tab" aria-selected="true" class="px-gutter-sm py-1 rounded-sm bg-primary text-on-primary font-label text-label-sm">All</button>
+                <button type="button" data-notif-tab="unread" role="tab" aria-selected="false" class="px-gutter-sm py-1 rounded-sm text-on-surface-variant font-label text-label-sm hover:bg-surface-container-low">Unread</button>
+                <button type="button" data-notif-tab="read" role="tab" aria-selected="false" class="px-gutter-sm py-1 rounded-sm text-on-surface-variant font-label text-label-sm hover:bg-surface-container-low">Read</button>
+              </div>
+              <div id="notif-list" class="max-h-80 overflow-y-auto divide-y divide-outline-variant"></div>
+              <footer class="px-gutter-md py-gutter-sm border-t border-outline-variant bg-surface-container-low text-center">
+                <button id="notif-view-all-btn" type="button" class="font-label text-label-md text-primary hover:underline">View All Notifications</button>
+              </footer>
+            </div>
+          </div>
+
+          <div class="relative">
+            <button id="profile-menu-btn" type="button" aria-haspopup="menu" aria-expanded="false" class="inline-flex items-center gap-gutter-xs rounded border border-outline-variant bg-surface-container-lowest px-gutter-sm py-gutter-xs hover:bg-surface-container-low">
+              <span class="w-7 h-7 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center font-label text-label-sm" data-design-text-token="label-sm">RO</span>
+              <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Roshmi</span>
+              <span class="material-symbols-outlined text-body-md text-on-surface-variant" aria-hidden="true">expand_more</span>
+            </button>
+            <div id="profile-dropdown" hidden role="menu" class="absolute right-0 mt-2 w-56 bg-surface-container-lowest border border-outline-variant rounded-md shadow-lg z-50 py-1">
+              <div class="px-gutter-md py-gutter-sm border-b border-outline-variant">
+                <p class="font-label text-label-md text-on-surface">Roshmi</p>
+                <p class="font-body text-body-sm text-on-surface-variant">roshmi@meridianlearn.edu</p>
+              </div>
+              <a href="../trainer-profile/TrainerProfile.html" role="menuitem" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm font-body text-body-md text-on-surface hover:bg-surface-container-low">
+                <span class="material-symbols-outlined text-title-md text-primary" aria-hidden="true">person</span>
+                <span>View Profile</span>
+              </a>
+              <a href="../trainer-profile/TrainerProfile.html#preferences" role="menuitem" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm font-body text-body-md text-on-surface hover:bg-surface-container-low">
+                <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">tune</span>
+                <span>Notification Preferences</span>
+              </a>
+              <a href="../trainer-profile/TrainerProfile.html#account" role="menuitem" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm font-body text-body-md text-on-surface hover:bg-surface-container-low">
+                <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">settings</span>
+                <span>Account Settings</span>
+              </a>
+              <div class="border-t border-outline-variant mt-1 pt-1">
+                <a href="../log-in/LogIn.html" role="menuitem" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm font-body text-body-md text-error hover:bg-error-container">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">logout</span>
+                  <span>Sign Out</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="flex-1 p-gutter-xl max-w-[1280px] w-full mx-auto flex flex-col gap-gutter-lg">
+        <!-- Course Header & Navigation Tabs -->
+        <section class="flex flex-col gap-gutter-md">
+          <div class="flex flex-wrap items-end justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-secondary" data-design-text-token="label-sm">Trainer Scope · Authorised Courses (CRS-101, CRS-102, CRS-103)</span>
+              <h1 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Learner Directory &amp; Enrolment</h1>
+              <p class="font-body text-body-md text-on-surface-variant text-pretty max-w-prose" data-design-text-token="body-md">
+                Search and inspect unique learners across your authorised courses, quiz outcomes, assignment submissions, and learning analytics.
+              </p>
+            </div>
+            <button id="open-add-learner-btn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm rounded bg-primary text-on-primary px-gutter-md py-gutter-sm font-label text-label-lg hover:bg-on-primary-container">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">person_add</span>
+              <span data-design-text-token="label-lg">Enrol Learner</span>
+            </button>
+          </div>
+
+          <nav aria-label="Course sections" class="flex flex-wrap items-center gap-gutter-xs border-b border-outline-variant pb-gutter-xs">
+            <a href="../material/Material.html" class="px-gutter-md py-gutter-xs rounded-sm text-on-surface-variant font-label text-label-md hover:bg-surface-container-low hover:text-on-surface">Material</a>
+            <a href="../topics/Topics.html" class="px-gutter-md py-gutter-xs rounded-sm text-on-surface-variant font-label text-label-md hover:bg-surface-container-low hover:text-on-surface">Topics</a>
+            <a href="../learners-enrolment/LearnersEnrolment.html" aria-current="page" class="px-gutter-md py-gutter-xs rounded-sm bg-primary text-on-primary font-label text-label-md">Learners</a>
+            <a href="../quiz-list/QuizList.html" class="px-gutter-md py-gutter-xs rounded-sm text-on-surface-variant font-label text-label-md hover:bg-surface-container-low hover:text-on-surface">Quizzes</a>
+            <a href="../assignments-trainer/AssignmentsTrainer.html" class="px-gutter-md py-gutter-xs rounded-sm text-on-surface-variant font-label text-label-md hover:bg-surface-container-low hover:text-on-surface">Assignments</a>
+            <a href="../ai-quality-report/AIQualityReport.html" class="px-gutter-md py-gutter-xs rounded-sm text-on-surface-variant font-label text-label-md hover:bg-surface-container-low hover:text-on-surface">AI Quality</a>
+          </nav>
+        </section>
+
+        <!-- Feedback Banner -->
+        <div id="learner-feedback" hidden role="status" class="rounded-md border border-success bg-success-container text-on-success-container px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-md">
+          <span id="learner-feedback-text" class="font-body text-body-md"></span>
+          <button type="button" id="dismiss-learner-feedback" aria-label="Dismiss" class="text-on-success-container">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <!-- Level A: 4 Summary Cards (Unique Learners vs Course Enrolments) -->
+        <section aria-label="Learner directory summary" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
+          <article class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-sm text-on-surface-variant">Total Unique Learners</span>
+              <span class="material-symbols-outlined text-primary text-title-md" aria-hidden="true">group</span>
+            </div>
+            <span id="sum-unique" class="font-mono text-headline-lg text-on-surface tabular-nums">6</span>
+            <span class="font-body text-body-sm text-on-surface-variant">Distinct individuals across courses</span>
+          </article>
+          <article class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-sm text-on-surface-variant">Total Course Enrolments</span>
+              <span class="material-symbols-outlined text-secondary text-title-md" aria-hidden="true">library_books</span>
+            </div>
+            <span id="sum-enrolments" class="font-mono text-headline-lg text-primary tabular-nums">11</span>
+            <span class="font-body text-body-sm text-on-surface-variant">Sum of active &amp; completed seats</span>
+          </article>
+          <article class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-sm text-on-surface-variant">Active Learners</span>
+              <span class="material-symbols-outlined text-success text-title-md" aria-hidden="true">trending_up</span>
+            </div>
+            <span id="sum-active" class="font-mono text-headline-lg text-success tabular-nums">4</span>
+            <span class="font-body text-body-sm text-on-surface-variant">Engaged in last 7 days</span>
+          </article>
+          <article class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-sm text-on-surface-variant">Requiring Attention</span>
+              <span class="material-symbols-outlined text-warning text-title-md" aria-hidden="true">warning</span>
+            </div>
+            <span id="sum-attention" class="font-mono text-headline-lg text-warning tabular-nums">2</span>
+            <span class="font-body text-body-sm text-on-surface-variant">Failed quizzes or overdue tasks</span>
+          </article>
+        </section>
+
+        <!-- Search & Multi-Filter Toolbar -->
+        <section aria-label="Search and filter learners" class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <div class="relative flex-1 min-w-[240px]">
+              <span class="material-symbols-outlined text-title-md text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+              <input id="learner-search" type="search" placeholder="Search by learner name or email…" aria-label="Search by learner name or email" class="w-full pl-10 pr-gutter-md py-gutter-sm rounded border border-outline-variant bg-surface text-on-surface font-body text-body-md focus:border-primary focus:ring-primary">
+            </div>
+            <select id="filter-course" aria-label="Filter by course" class="rounded border border-outline-variant bg-surface text-on-surface font-body text-body-md pl-gutter-md pr-8 py-gutter-sm focus:border-primary focus:ring-primary">
+              <option value="all">All My Courses (3)</option>
+              <option value="CRS-101">CRS-101 · GenAI Engineering</option>
+              <option value="CRS-102">CRS-102 · Applied LLM Systems</option>
+              <option value="CRS-103">CRS-103 · Production Python</option>
+            </select>
+            <select id="filter-enrolment" aria-label="Filter by enrolment status" class="rounded border border-outline-variant bg-surface text-on-surface font-body text-body-md pl-gutter-md pr-8 py-gutter-sm focus:border-primary focus:ring-primary">
+              <option value="all">Enrolment: All</option>
+              <option value="Active">Active</option>
+              <option value="Completed">Completed</option>
+              <option value="Pending">Pending</option>
+            </select>
+            <select id="filter-activity" aria-label="Filter by activity status" class="rounded border border-outline-variant bg-surface text-on-surface font-body text-body-md pl-gutter-md pr-8 py-gutter-sm focus:border-primary focus:ring-primary">
+              <option value="all">Activity: All</option>
+              <option value="On track">On track</option>
+              <option value="Needs attention">Needs attention</option>
+              <option value="Completed">Completed</option>
+            </select>
+            <select id="filter-progress" aria-label="Filter by learning progress" class="rounded border border-outline-variant bg-surface text-on-surface font-body text-body-md pl-gutter-md pr-8 py-gutter-sm focus:border-primary focus:ring-primary">
+              <option value="all">Progress: All</option>
+              <option value="high">80% – 100%</option>
+              <option value="mid">50% – 79%</option>
+              <option value="low">Below 50%</option>
+            </select>
+            <button id="clear-filters-btn" type="button" class="inline-flex items-center gap-gutter-xs rounded border border-outline-variant bg-surface-container-lowest text-primary px-gutter-md py-gutter-sm font-label text-label-md hover:bg-surface-container-low">Clear</button>
+          </div>
+        </section>
+
+        <!-- Directory Table -->
+        <section aria-label="Learner Directory Table" class="bg-surface-container-lowest border border-outline-variant rounded-md overflow-hidden">
+          <header class="px-gutter-lg py-gutter-md border-b border-outline-variant flex items-center justify-between gap-gutter-sm">
+            <h2 class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Learner Directory (<span id="learner-count">6</span>)</h2>
+            <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Click any learner row or View Details to inspect full profile</span>
+          </header>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-surface-container-low border-b border-outline-variant">
+                  <th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-sm text-on-surface-variant">Learner</th>
+                  <th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-sm text-on-surface-variant">Courses</th>
+                  <th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-sm text-on-surface-variant">Quizzes (C / P / F / Pend)</th>
+                  <th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-sm text-on-surface-variant">Assignments (Sub / Pend)</th>
+                  <th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-sm text-on-surface-variant">Overall Progress</th>
+                  <th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-sm text-on-surface-variant">Status</th>
+                  <th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-sm text-on-surface-variant text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="learner-tbody" class="divide-y divide-outline-variant"></tbody>
+            </table>
+          </div>
+          <div id="learner-empty" hidden class="p-gutter-xl text-center font-body text-body-md text-on-surface-variant">
+            No learners match your search or filter criteria.
+          </div>
+        </section>
+      </main>
+      </div>
+    </div>
+
+      <footer class="w-full bg-surface-container-lowest border-t border-outline-variant px-gutter-xl py-gutter-md">
+        <div class="w-full flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Meridian Learn</span>
+            <span class="text-outline-variant" aria-hidden="true">·</span>
+            <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">AI Quiz &amp; Assessment Platform</span>
+          </div>
+          <nav aria-label="Footer navigation" class="flex flex-wrap items-center gap-gutter-md font-label text-label-sm text-on-surface-variant">
+            <a href="../trainer-dashboard/TrainerDashboard.html" class="hover:text-primary">Dashboard</a>
+            <a href="../course-list/CourseList.html" class="hover:text-primary">Courses</a>
+            <a href="../learners-enrolment/LearnersEnrolment.html" class="hover:text-primary">Learners</a>
+            <a href="#privacy" class="hover:text-primary">Privacy</a>
+            <a href="#terms" class="hover:text-primary">Terms</a>
+            <a href="#support" class="hover:text-primary">Support</a>
+            <a href="#help" class="hover:text-primary">Help</a>
+          </nav>
+          <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">© 2026 Meridian Learn</span>
+        </div>
+      </footer>
+  </div>
+
+  <!-- Level B: Large Right-Side Individual Learner Profile Drawer -->
+  <div id="learner-drawer-backdrop" hidden class="fixed inset-0 z-40 bg-on-surface/40"></div>
+  <aside id="learner-drawer" hidden role="dialog" aria-modal="true" aria-labelledby="drawer-learner-name" class="fixed inset-y-0 right-0 z-50 w-full max-w-4xl bg-surface-container-lowest border-l border-outline-variant shadow-2xl flex flex-col">
+    <!-- Drawer Header -->
+    <header class="px-gutter-xl py-gutter-md border-b border-outline-variant flex flex-wrap items-center justify-between gap-gutter-md bg-surface-container-low">
+      <div class="flex items-center gap-gutter-md">
+        <span id="drawer-avatar" class="w-12 h-12 rounded-full bg-primary-container text-on-primary-container inline-flex items-center justify-center font-headline text-headline-sm shrink-0">AK</span>
+        <div class="flex flex-col">
+          <div class="flex items-center gap-gutter-sm">
+            <h2 id="drawer-learner-name" class="font-headline text-headline-md text-on-surface">Asha Kulkarni</h2>
+            <span id="drawer-status-badge" class="rounded-full bg-success-container text-on-success-container px-gutter-sm py-0.5 font-label text-label-sm">On track</span>
+          </div>
+          <span id="drawer-learner-email" class="font-mono text-mono-sm text-on-surface-variant">asha@acme.ai</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-gutter-sm">
+        <select id="drawer-course-filter" aria-label="Filter learner records by course" class="rounded border border-outline-variant bg-surface text-on-surface font-body text-body-sm px-gutter-sm py-gutter-xs">
+          <option value="all">All Enrolled Courses</option>
+        </select>
+        <button id="close-drawer-btn" type="button" aria-label="Close learner details" class="inline-flex items-center justify-center w-9 h-9 rounded border border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container-low">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Drawer Tabs -->
+    <div class="px-gutter-xl py-gutter-xs border-b border-outline-variant flex items-center gap-gutter-xs overflow-x-auto bg-surface-container-lowest" role="tablist" aria-label="Learner profile sections">
+      <button type="button" data-drawer-tab="personal" role="tab" aria-selected="true" class="px-gutter-md py-gutter-xs rounded-sm bg-primary text-on-primary font-label text-label-md whitespace-nowrap">Personal &amp; Courses</button>
+      <button type="button" data-drawer-tab="quizzes" role="tab" aria-selected="false" class="px-gutter-md py-gutter-xs rounded-sm text-on-surface-variant font-label text-label-md hover:bg-surface-container-low whitespace-nowrap">Quiz Performance</button>
+      <button type="button" data-drawer-tab="assignments" role="tab" aria-selected="false" class="px-gutter-md py-gutter-xs rounded-sm text-on-surface-variant font-label text-label-md hover:bg-surface-container-low whitespace-nowrap">Assignment Performance</button>
+      <button type="button" data-drawer-tab="analytics" role="tab" aria-selected="false" class="px-gutter-md py-gutter-xs rounded-sm text-on-surface-variant font-label text-label-md hover:bg-surface-container-low whitespace-nowrap">Analytics &amp; Activity</button>
+    </div>
+
+    <!-- Drawer Scrollable Body -->
+    <div id="drawer-body" class="flex-1 overflow-y-auto p-gutter-xl flex flex-col gap-gutter-lg bg-surface"></div>
+  </aside>
+
+  <!-- AddLearnerDialog -->
+  <div id="add-learner-modal" hidden role="dialog" aria-modal="true" aria-labelledby="add-learner-title" class="fixed inset-0 z-50 flex items-center justify-center bg-on-surface/50 p-gutter-lg">
+    <div class="bg-surface-container-lowest border border-outline-variant rounded-md w-full max-w-lg flex flex-col overflow-hidden">
+      <header class="px-gutter-lg py-gutter-md border-b border-outline-variant flex items-center justify-between gap-gutter-md">
+        <h2 id="add-learner-title" class="font-headline text-headline-sm text-on-surface">Enrol Learner into Course</h2>
+        <button id="close-add-learner" type="button" aria-label="Close" class="inline-flex items-center justify-center w-8 h-8 rounded border border-outline-variant text-on-surface hover:bg-surface-container-low">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
+        </button>
+      </header>
+      <div class="p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="eligible-search" class="font-label text-label-md text-on-surface">Search eligible learners</label>
+          <input id="eligible-search" type="search" placeholder="Filter by name or email…" class="rounded border border-outline-variant bg-surface text-on-surface px-gutter-md py-gutter-sm font-body text-body-md focus:border-primary focus:ring-primary">
+        </div>
+        <div id="eligible-list" class="flex flex-col gap-gutter-xs max-h-56 overflow-y-auto"></div>
+      </div>
+      <footer class="px-gutter-lg py-gutter-md border-t border-outline-variant bg-surface flex justify-end gap-gutter-sm">
+        <button id="cancel-add-learner" type="button" class="rounded border border-outline-variant bg-surface-container-lowest text-on-surface px-gutter-md py-gutter-xs font-label text-label-md hover:bg-surface-container-low">Cancel</button>
+        <button id="confirm-add-learner" type="button" disabled class="rounded bg-primary text-on-primary px-gutter-md py-gutter-xs font-label text-label-md hover:bg-on-primary-container disabled:opacity-40">Confirm enrolment</button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- View All Notifications Modal -->
+  <div id="all-notif-modal" hidden role="dialog" aria-modal="true" aria-labelledby="all-notif-title" class="fixed inset-0 z-50 flex items-center justify-center bg-on-surface/50 p-gutter-lg">
+    <div class="bg-surface-container-lowest border border-outline-variant rounded-md w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
+      <header class="px-gutter-lg py-gutter-md border-b border-outline-variant flex items-center justify-between gap-gutter-md">
+        <h2 id="all-notif-title" class="font-headline text-headline-sm text-on-surface">All Notifications</h2>
+        <button id="close-all-notif" type="button" aria-label="Close" class="inline-flex items-center justify-center w-8 h-8 rounded border border-outline-variant text-on-surface hover:bg-surface-container-low">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
+        </button>
+      </header>
+      <div id="all-notif-list" class="divide-y divide-outline-variant overflow-y-auto flex-1"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const learners = [
+        {
+          id: "l-1", initials: "AK", name: "Asha Kulkarni", email: "asha@acme.ai", phone: "+91 98112 44019",
+          accountStatus: "Active", joined: "Nov 12, 2026", activityStatus: "On track", overallProgress: 88,
+          enrolments: [
+            { courseId: "CRS-101", courseName: "GenAI Engineering Foundations", date: "Dec 2, 2026", progress: 88, status: "Active", completedTopics: "7 / 8 topics" },
+            { courseId: "CRS-102", courseName: "Applied LLM Systems", date: "Dec 4, 2026", progress: 82, status: "Active", completedTopics: "5 / 6 topics" },
+            { courseId: "CRS-103", courseName: "Production Python & Async", date: "Dec 6, 2026", progress: 94, status: "Active", completedTopics: "6 / 7 topics" }
+          ],
+          quizzes: [
+            { name: "Week 1 Async Foundations", courseId: "CRS-101", topic: "AsyncIO Event Loops", score: "18 / 20", pct: 90, status: "Passed", date: "Dec 6, 2026", attempts: 1 },
+            { name: "Week 2 Validation Check", courseId: "CRS-101", topic: "Pydantic v2 Schemas", score: "19 / 20", pct: 95, status: "Passed", date: "Dec 10, 2026", attempts: 1 },
+            { name: "Hybrid Retrieval Quiz", courseId: "CRS-102", topic: "Hybrid Search & Reranking", score: "16 / 20", pct: 80, status: "Passed", date: "Dec 12, 2026", attempts: 2 },
+            { name: "Week 3 Tool Calling", courseId: "CRS-101", topic: "Tool Calling & Schemas", score: "—", pct: null, status: "Pending", date: "Due Dec 20", attempts: 0 }
+          ],
+          assignments: [
+            { title: "Prompt Evaluation Harness", courseId: "CRS-101", due: "Dec 8, 2026", submitted: "Dec 7, 2026", marks: 94, total: 100, grading: "Graded", feedback: "Available" },
+            { title: "RAG Chunking Benchmark", courseId: "CRS-102", due: "Dec 19, 2026", submitted: "Dec 15, 2026", marks: null, total: 100, grading: "Awaiting Grading", feedback: "Pending" },
+            { title: "Async HTTP Rate-Limited Fetcher", courseId: "CRS-101", due: "Dec 22, 2026", submitted: "—", marks: null, total: 100, grading: "Not Submitted", feedback: "—" }
+          ],
+          weakTopics: ["TaskGroup cancellation edge cases (64%)", "BM25 dense score normalization (71%)"],
+          activity: [
+            { icon: "upload_file", text: "Submitted RAG Chunking Benchmark (CRS-102)", time: "Dec 15, 2026 · 4:20 PM" },
+            { icon: "quiz", text: "Completed Hybrid Retrieval Quiz — 80% (CRS-102)", time: "Dec 12, 2026 · 2:10 PM" },
+            { icon: "grade", text: "Received grade 94/100 on Prompt Evaluation Harness", time: "Dec 9, 2026 · 11:05 AM" },
+            { icon: "check_circle", text: "Completed topic: Pydantic v2 Structured Validation", time: "Dec 8, 2026 · 6:30 PM" },
+            { icon: "person_add", text: "Enrolled in CRS-101 GenAI Engineering Foundations", time: "Dec 2, 2026 · 9:00 AM" }
+          ]
+        },
+        {
+          id: "l-2", initials: "RM", name: "Rohan Mehta", email: "rohan@acme.ai", phone: "Not Available",
+          accountStatus: "Active", joined: "Nov 18, 2026", activityStatus: "On track", overallProgress: 92,
+          enrolments: [
+            { courseId: "CRS-101", courseName: "GenAI Engineering Foundations", date: "Dec 3, 2026", progress: 92, status: "Active", completedTopics: "7 / 8 topics" },
+            { courseId: "CRS-103", courseName: "Production Python & Async", date: "Dec 5, 2026", progress: 91, status: "Active", completedTopics: "6 / 7 topics" }
+          ],
+          quizzes: [
+            { name: "Week 1 Async Foundations", courseId: "CRS-101", topic: "AsyncIO Event Loops", score: "19 / 20", pct: 95, status: "Passed", date: "Dec 7, 2026", attempts: 1 },
+            { name: "Week 2 Validation Check", courseId: "CRS-101", topic: "Pydantic v2 Schemas", score: "18 / 20", pct: 90, status: "Passed", date: "Dec 11, 2026", attempts: 1 }
+          ],
+          assignments: [
+            { title: "Prompt Evaluation Harness", courseId: "CRS-101", due: "Dec 8, 2026", submitted: "Dec 8, 2026", marks: 91, total: 100, grading: "Graded", feedback: "Available" },
+            { title: "Async HTTP Rate-Limited Fetcher", courseId: "CRS-101", due: "Dec 22, 2026", submitted: "Dec 15, 2026", marks: null, total: 100, grading: "Awaiting Grading", feedback: "Pending" }
+          ],
+          weakTopics: ["Structured JSON retry backoff (76%)"],
+          activity: [
+            { icon: "upload_file", text: "Submitted Async HTTP Rate-Limited Fetcher (CRS-101)", time: "Dec 15, 2026 · 2:05 PM" },
+            { icon: "quiz", text: "Completed Week 2 Validation Check — 90% (CRS-101)", time: "Dec 11, 2026 · 5:45 PM" }
+          ]
+        },
+        {
+          id: "l-3", initials: "VI", name: "Vikram Iyer", email: "vikram@acme.ai", phone: "+91 98450 77210",
+          accountStatus: "Active", joined: "Nov 25, 2026", activityStatus: "Needs attention", overallProgress: 46,
+          enrolments: [
+            { courseId: "CRS-101", courseName: "GenAI Engineering Foundations", date: "Dec 4, 2026", progress: 48, status: "Active", completedTopics: "3 / 8 topics" },
+            { courseId: "CRS-102", courseName: "Applied LLM Systems", date: "Dec 6, 2026", progress: 44, status: "Active", completedTopics: "2 / 6 topics" }
+          ],
+          quizzes: [
+            { name: "Week 1 Async Foundations", courseId: "CRS-101", topic: "AsyncIO Event Loops", score: "9 / 20", pct: 45, status: "Failed", date: "Dec 8, 2026", attempts: 2 },
+            { name: "Week 2 Validation Check", courseId: "CRS-101", topic: "Pydantic v2 Schemas", score: "11 / 20", pct: 55, status: "Failed", date: "Dec 12, 2026", attempts: 1 },
+            { name: "Hybrid Retrieval Quiz", courseId: "CRS-102", topic: "Hybrid Search & Reranking", score: "—", pct: null, status: "Pending", date: "Due Dec 18", attempts: 0 }
+          ],
+          assignments: [
+            { title: "Prompt Evaluation Harness", courseId: "CRS-101", due: "Dec 8, 2026", submitted: "Dec 8, 2026", marks: 68, total: 100, grading: "Graded", feedback: "Available" },
+            { title: "RAG Chunking Benchmark", courseId: "CRS-102", due: "Dec 19, 2026", submitted: "—", marks: null, total: 100, grading: "Not Submitted", feedback: "—" }
+          ],
+          weakTopics: ["AsyncIO Event Loops & TaskGroup (45%)", "Pydantic v2 field validators (55%)", "Citation grounding (49%)"],
+          activity: [
+            { icon: "quiz", text: "Failed Week 2 Validation Check — 55% (CRS-101)", time: "Dec 12, 2026 · 7:15 PM" },
+            { icon: "grade", text: "Received grade 68/100 on Prompt Evaluation Harness", time: "Dec 10, 2026 · 10:20 AM" }
+          ]
+        },
+        {
+          id: "l-4", initials: "MP", name: "Meera Patel", email: "meera@acme.ai", phone: "+91 97690 31804",
+          accountStatus: "Active", joined: "Oct 30, 2026", activityStatus: "Completed", overallProgress: 100,
+          enrolments: [
+            { courseId: "CRS-101", courseName: "GenAI Engineering Foundations", date: "Dec 1, 2026", progress: 100, status: "Completed", completedTopics: "8 / 8 topics" },
+            { courseId: "CRS-103", courseName: "Production Python & Async", date: "Dec 1, 2026", progress: 100, status: "Completed", completedTopics: "7 / 7 topics" }
+          ],
+          quizzes: [
+            { name: "Week 1 Async Foundations", courseId: "CRS-101", topic: "AsyncIO Event Loops", score: "20 / 20", pct: 100, status: "Passed", date: "Dec 5, 2026", attempts: 1 },
+            { name: "Week 2 Validation Check", courseId: "CRS-101", topic: "Pydantic v2 Schemas", score: "19 / 20", pct: 95, status: "Passed", date: "Dec 9, 2026", attempts: 1 }
+          ],
+          assignments: [
+            { title: "Prompt Evaluation Harness", courseId: "CRS-101", due: "Dec 8, 2026", submitted: "Dec 6, 2026", marks: 98, total: 100, grading: "Graded", feedback: "Available" }
+          ],
+          weakTopics: [],
+          activity: [
+            { icon: "verified", text: "Completed CRS-101 GenAI Engineering Foundations (100%)", time: "Dec 14, 2026 · 3:00 PM" }
+          ]
+        },
+        {
+          id: "l-5", initials: "NV", name: "Neha Verma", email: "neha@acme.ai", phone: "Not Available",
+          accountStatus: "Active", joined: "Nov 29, 2026", activityStatus: "On track", overallProgress: 76,
+          enrolments: [
+            { courseId: "CRS-101", courseName: "GenAI Engineering Foundations", date: "Dec 5, 2026", progress: 76, status: "Active", completedTopics: "6 / 8 topics" }
+          ],
+          quizzes: [
+            { name: "Week 1 Async Foundations", courseId: "CRS-101", topic: "AsyncIO Event Loops", score: "16 / 20", pct: 80, status: "Passed", date: "Dec 8, 2026", attempts: 1 }
+          ],
+          assignments: [
+            { title: "Prompt Evaluation Harness", courseId: "CRS-101", due: "Dec 8, 2026", submitted: "Dec 8, 2026", marks: 86, total: 100, grading: "Graded", feedback: "Available" }
+          ],
+          weakTopics: ["Bounded queue backpressure (70%)"],
+          activity: [
+            { icon: "check_circle", text: "Completed topic: Hybrid Search & Citation Grounding", time: "Dec 13, 2026 · 4:50 PM" }
+          ]
+        },
+        {
+          id: "l-6", initials: "KS", name: "Kabir Sen", email: "kabir@acme.ai", phone: "Not Available",
+          accountStatus: "Active", joined: "Dec 7, 2026", activityStatus: "Needs attention", overallProgress: 38,
+          enrolments: [
+            { courseId: "CRS-102", courseName: "Applied LLM Systems", date: "Dec 8, 2026", progress: 38, status: "Pending", completedTopics: "2 / 6 topics" }
+          ],
+          quizzes: [
+            { name: "Hybrid Retrieval Quiz", courseId: "CRS-102", topic: "Hybrid Search & Reranking", score: "10 / 20", pct: 50, status: "Failed", date: "Dec 13, 2026", attempts: 1 }
+          ],
+          assignments: [
+            { title: "RAG Chunking Benchmark", courseId: "CRS-102", due: "Dec 19, 2026", submitted: "—", marks: null, total: 100, grading: "Not Submitted", feedback: "—" }
+          ],
+          weakTopics: ["Dense vector reranking (50%)", "Chunk overlap tuning (42%)"],
+          activity: [
+            { icon: "quiz", text: "Failed Hybrid Retrieval Quiz — 50% (CRS-102)", time: "Dec 13, 2026 · 1:20 PM" },
+            { icon: "person_add", text: "Enrolled in CRS-102 Applied LLM Systems", time: "Dec 8, 2026 · 10:00 AM" }
+          ]
+        }
+      ];
+
+      const eligiblePool = [
+        { id: "e-1", initials: "AD", name: "Ananya Das", email: "ananya@acme.ai" },
+        { id: "e-2", initials: "DP", name: "Devansh Patel", email: "devansh@acme.ai" },
+        { id: "e-3", initials: "SR", name: "Siddharth Rao", email: "siddharth@acme.ai" }
+      ];
+
+      const tbody = document.getElementById("learner-tbody");
+      const countEl = document.getElementById("learner-count");
+      const emptyEl = document.getElementById("learner-empty");
+      const searchEl = document.getElementById("learner-search");
+      const courseEl = document.getElementById("filter-course");
+      const enrolEl = document.getElementById("filter-enrolment");
+      const activityEl = document.getElementById("filter-activity");
+      const progressEl = document.getElementById("filter-progress");
+      const feedbackEl = document.getElementById("learner-feedback");
+      const feedbackText = document.getElementById("learner-feedback-text");
+
+      function showFeedback(msg) {
+        feedbackText.textContent = msg;
+        feedbackEl.hidden = false;
+      }
+      document.getElementById("dismiss-learner-feedback").addEventListener("click", () => { feedbackEl.hidden = true; });
+
+      function statusBadge(st) {
+        if (st === "Completed") return "bg-success-container text-on-success-container";
+        if (st === "On track") return "bg-primary-container text-on-primary-container";
+        return "bg-warning-container text-on-warning-container";
+      }
+
+      function renderDirectory() {
+        const q = searchEl.value.trim().toLowerCase();
+        const c = courseEl.value;
+        const en = enrolEl.value;
+        const act = activityEl.value;
+        const pr = progressEl.value;
+
+        document.getElementById("sum-unique").textContent = String(learners.length);
+        document.getElementById("sum-enrolments").textContent = String(learners.reduce((s, l) => s + l.enrolments.length, 0));
+        document.getElementById("sum-active").textContent = String(learners.filter(l => l.activityStatus !== "Needs attention").length);
+        document.getElementById("sum-attention").textContent = String(learners.filter(l => l.activityStatus === "Needs attention").length);
+
+        const filtered = learners.filter(l => {
+          if (q && !l.name.toLowerCase().includes(q) && !l.email.toLowerCase().includes(q)) return false;
+          if (c !== "all" && !l.enrolments.some(e => e.courseId === c)) return false;
+          if (en !== "all" && !l.enrolments.some(e => e.status === en)) return false;
+          if (act !== "all" && l.activityStatus !== act) return false;
+          if (pr === "high" && l.overallProgress < 80) return false;
+          if (pr === "mid" && (l.overallProgress < 50 || l.overallProgress >= 80)) return false;
+          if (pr === "low" && l.overallProgress >= 50) return false;
+          return true;
+        });
+
+        countEl.textContent = String(filtered.length);
+        emptyEl.hidden = filtered.length > 0;
+
+        tbody.innerHTML = filtered.map(l => {
+          const qDone = l.quizzes.filter(q => q.status !== "Pending").length;
+          const qPass = l.quizzes.filter(q => q.status === "Passed").length;
+          const qFail = l.quizzes.filter(q => q.status === "Failed").length;
+          const qPend = l.quizzes.filter(q => q.status === "Pending").length;
+          const aSub = l.assignments.filter(a => a.grading !== "Not Submitted").length;
+          const aPend = l.assignments.filter(a => a.grading === "Not Submitted").length;
+
+          return `
+            <tr data-open-learner="${l.id}" class="hover:bg-surface-container-low cursor-pointer">
+              <td class="px-gutter-md py-gutter-md">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="w-9 h-9 rounded-full bg-primary-container text-on-primary-container inline-flex items-center justify-center font-label text-label-sm shrink-0">${l.initials}</span>
+                  <div class="flex flex-col min-w-0">
+                    <span class="font-label text-label-md text-on-surface">${l.name}</span>
+                    <span class="font-mono text-[11px] text-on-surface-variant">${l.email}</span>
+                  </div>
+                </div>
+              </td>
+              <td class="px-gutter-md py-gutter-md">
+                <div class="flex flex-col gap-1">
+                  <span class="font-mono text-mono-sm text-on-surface tabular-nums">${l.enrolments.length} course${l.enrolments.length > 1 ? "s" : ""}</span>
+                  <div class="flex flex-wrap gap-1">
+                    ${l.enrolments.map(e => `<span class="rounded bg-surface-container-high px-1.5 py-0.5 font-mono text-[10px] text-on-surface-variant">${e.courseId}</span>`).join("")}
+                  </div>
+                </div>
+              </td>
+              <td class="px-gutter-md py-gutter-md font-mono text-mono-sm text-on-surface tabular-nums">
+                ${qDone} / ${qPass} / <span class="${qFail ? 'text-error font-semibold' : ''}">${qFail}</span> / ${qPend}
+              </td>
+              <td class="px-gutter-md py-gutter-md font-mono text-mono-sm text-on-surface tabular-nums">
+                ${aSub} / ${aPend}
+              </td>
+              <td class="px-gutter-md py-gutter-md">
+                <div class="flex items-center gap-gutter-xs">
+                  <div class="w-20 h-2 rounded-full bg-surface-container-high overflow-hidden"><div class="h-full bg-secondary rounded-full" style="width:${l.overallProgress}%"></div></div>
+                  <span class="font-mono text-mono-sm tabular-nums">${l.overallProgress}%</span>
+                </div>
+              </td>
+              <td class="px-gutter-md py-gutter-md">
+                <span class="inline-flex items-center rounded-full px-gutter-sm py-0.5 font-label text-label-sm ${statusBadge(l.activityStatus)}">${l.activityStatus}</span>
+              </td>
+              <td class="px-gutter-md py-gutter-md text-right">
+                <button type="button" data-open-learner="${l.id}" class="inline-flex items-center gap-1 rounded border border-outline-variant bg-surface-container-lowest text-primary px-gutter-sm py-gutter-xs font-label text-label-sm hover:bg-primary-container/30">
+                  <span>View Details</span>
+                </button>
+              </td>
+            </tr>`;
+        }).join("");
+      }
+
+      // Drawer logic (Level B)
+      const drawer = document.getElementById("learner-drawer");
+      const backdrop = document.getElementById("learner-drawer-backdrop");
+      const drawerBody = document.getElementById("drawer-body");
+      const drawerCourseFilter = document.getElementById("drawer-course-filter");
+      let activeLearner = null;
+      let activeTab = "personal";
+
+      function renderDrawer() {
+        if (!activeLearner) return;
+        const l = activeLearner;
+        const cf = drawerCourseFilter.value;
+        const enrols = cf === "all" ? l.enrolments : l.enrolments.filter(e => e.courseId === cf);
+        const quizzes = cf === "all" ? l.quizzes : l.quizzes.filter(q => q.courseId === cf);
+        const assigns = cf === "all" ? l.assignments : l.assignments.filter(a => a.courseId === cf);
+
+        if (activeTab === "personal") {
+          drawerBody.innerHTML = `
+            <section class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+              <h3 class="font-headline text-headline-sm text-on-surface">Section 1 · Personal Information</h3>
+              <dl class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
+                <div><dt class="font-label text-label-sm text-on-surface-variant">Full name</dt><dd class="font-body text-body-md text-on-surface font-semibold">${l.name}</dd></div>
+                <div><dt class="font-label text-label-sm text-on-surface-variant">Email</dt><dd class="font-mono text-mono-sm text-on-surface">${l.email}</dd></div>
+                <div><dt class="font-label text-label-sm text-on-surface-variant">Contact information</dt><dd class="font-mono text-mono-sm text-on-surface">${l.phone}</dd></div>
+                <div><dt class="font-label text-label-sm text-on-surface-variant">Account status</dt><dd><span class="rounded-full bg-success-container text-on-success-container px-2 py-0.5 font-label text-label-sm">${l.accountStatus}</span></dd></div>
+                <div><dt class="font-label text-label-sm text-on-surface-variant">Date joined</dt><dd class="font-mono text-mono-sm text-on-surface">${l.joined}</dd></div>
+              </dl>
+            </section>
+            <section class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+              <h3 class="font-headline text-headline-sm text-on-surface">Section 2 · Course Enrolment (Authorised Scope)</h3>
+              <div class="flex flex-col gap-gutter-sm">
+                ${enrols.map(e => `
+                  <div class="rounded border border-outline-variant p-gutter-md flex flex-col gap-gutter-xs">
+                    <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+                      <span class="font-title text-title-md text-on-surface">${e.courseId} · ${e.courseName}</span>
+                      <span class="rounded-full px-2 py-0.5 font-label text-label-sm ${e.status === 'Completed' ? 'bg-success-container text-on-success-container' : 'bg-primary-container text-on-primary-container'}">${e.status}</span>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-gutter-sm text-body-sm text-on-surface-variant">
+                      <span>Enrolled: ${e.date} · Completed topics: ${e.completedTopics}</span>
+                      <span class="font-mono text-primary">${e.progress}%</span>
+                    </div>
+                    <div class="w-full h-2 rounded-full bg-surface-container-high overflow-hidden"><div class="h-full bg-secondary rounded-full" style="width:${e.progress}%"></div></div>
+                  </div>`).join("")}
+              </div>
+            </section>`;
+        } else if (activeTab === "quizzes") {
+          const attempted = quizzes.filter(q => q.attempts > 0).length;
+          const completed = quizzes.filter(q => q.status !== "Pending").length;
+          const passed = quizzes.filter(q => q.status === "Passed").length;
+          const failed = quizzes.filter(q => q.status === "Failed").length;
+          const pending = quizzes.filter(q => q.status === "Pending").length;
+          const scored = quizzes.filter(q => q.pct !== null);
+          const avg = scored.length ? Math.round(scored.reduce((s, q) => s + q.pct, 0) / scored.length) + "%" : "Not Available";
+          drawerBody.innerHTML = `
+            <section class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-gutter-sm">
+              ${[["Assigned", quizzes.length], ["Attempted", attempted], ["Completed", completed], ["Passed", passed], ["Failed", failed], ["Pending", pending], ["Avg Score", avg]].map(([k, v]) => `
+                <div class="bg-surface-container-lowest border border-outline-variant rounded p-gutter-sm">
+                  <p class="font-label text-label-sm text-on-surface-variant">${k}</p>
+                  <p class="font-mono text-headline-sm text-on-surface tabular-nums">${v}</p>
+                </div>`).join("")}
+            </section>
+            <section class="bg-surface-container-lowest border border-outline-variant rounded-md overflow-hidden">
+              <header class="px-gutter-lg py-gutter-md border-b border-outline-variant"><h3 class="font-headline text-headline-sm text-on-surface">Section 3 · Quiz Performance Table</h3></header>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead class="bg-surface-container-low border-b border-outline-variant">
+                    <tr>
+                      <th class="px-gutter-md py-gutter-sm font-label text-label-sm text-on-surface-variant">Quiz</th>
+                      <th class="px-gutter-md py-gutter-sm font-label text-label-sm text-on-surface-variant">Course &amp; Topic</th>
+                      <th class="px-gutter-md py-gutter-sm font-label text-label-sm text-on-surface-variant">Score</th>
+                      <th class="px-gutter-md py-gutter-sm font-label text-label-sm text-on-surface-variant">Status</th>
+                      <th class="px-gutter-md py-gutter-sm font-label text-label-sm text-on-surface-variant">Date · Attempts</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-outline-variant">
+                    ${quizzes.map(q => `
+                      <tr>
+                        <td class="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface">${q.name}</td>
+                        <td class="px-gutter-md py-gutter-sm font-body text-body-sm text-on-surface-variant">${q.courseId} · ${q.topic}</td>
+                        <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm text-on-surface tabular-nums">${q.score} ${q.pct !== null ? `(${q.pct}%)` : ''}</td>
+                        <td class="px-gutter-md py-gutter-sm"><span class="rounded-full px-2 py-0.5 font-label text-label-sm ${q.status === 'Passed' ? 'bg-success-container text-on-success-container' : (q.status === 'Failed' ? 'bg-error-container text-on-error-container' : 'bg-warning-container text-on-warning-container')}">${q.status}</span></td>
+                        <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm text-on-surface-variant">${q.date} · ${q.attempts}</td>
+                      </tr>`).join("")}
+                  </tbody>
+                </table>
+              </div>
+            </section>`;
+        } else if (activeTab === "assignments") {
+          const sub = assigns.filter(a => a.grading !== "Not Submitted").length;
+          const notSub = assigns.filter(a => a.grading === "Not Submitted").length;
+          const awaitG = assigns.filter(a => a.grading === "Awaiting Grading").length;
+          const graded = assigns.filter(a => a.grading === "Graded").length;
+          drawerBody.innerHTML = `
+            <section class="grid grid-cols-2 sm:grid-cols-5 gap-gutter-sm">
+              ${[["Total", assigns.length], ["Submitted", sub], ["Not Submitted", notSub], ["Awaiting Grading", awaitG], ["Graded", graded]].map(([k, v]) => `
+                <div class="bg-surface-container-lowest border border-outline-variant rounded p-gutter-sm">
+                  <p class="font-label text-label-sm text-on-surface-variant">${k}</p>
+                  <p class="font-mono text-headline-sm text-on-surface tabular-nums">${v}</p>
+                </div>`).join("")}
+            </section>
+            <section class="bg-surface-container-lowest border border-outline-variant rounded-md overflow-hidden">
+              <header class="px-gutter-lg py-gutter-md border-b border-outline-variant"><h3 class="font-headline text-headline-sm text-on-surface">Section 4 · Assignment Performance</h3></header>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead class="bg-surface-container-low border-b border-outline-variant">
+                    <tr>
+                      <th class="px-gutter-md py-gutter-sm font-label text-label-sm text-on-surface-variant">Assignment</th>
+                      <th class="px-gutter-md py-gutter-sm font-label text-label-sm text-on-surface-variant">Course</th>
+                      <th class="px-gutter-md py-gutter-sm font-label text-label-sm text-on-surface-variant">Due / Submitted</th>
+                      <th class="px-gutter-md py-gutter-sm font-label text-label-sm text-on-surface-variant">Marks</th>
+                      <th class="px-gutter-md py-gutter-sm font-label text-label-sm text-on-surface-variant">Status &amp; Feedback</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-outline-variant">
+                    ${assigns.map(a => `
+                      <tr>
+                        <td class="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface">${a.title}</td>
+                        <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm text-on-surface-variant">${a.courseId}</td>
+                        <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm text-on-surface-variant">${a.due} / ${a.submitted}</td>
+                        <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm text-on-surface tabular-nums">${a.marks !== null ? `${a.marks} / ${a.total}` : `— / ${a.total}`}</td>
+                        <td class="px-gutter-md py-gutter-sm font-body text-body-sm text-on-surface-variant">${a.grading} · Feedback: ${a.feedback}</td>
+                      </tr>`).join("")}
+                  </tbody>
+                </table>
+              </div>
+            </section>`;
+        } else {
+          const scoredQuizzes = quizzes.filter(q => q.pct !== null);
+          drawerBody.innerHTML = `
+            <section class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+              <h3 class="font-headline text-headline-sm text-on-surface">Section 5 · Learning Analytics</h3>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg">
+                <div class="flex flex-col gap-gutter-sm">
+                  <span class="font-label text-label-md text-on-surface">Course-wise Progress</span>
+                  ${enrols.map(e => `
+                    <div class="flex flex-col gap-1">
+                      <div class="flex justify-between font-body text-body-sm"><span>${e.courseId} ${e.courseName}</span><span class="font-mono">${e.progress}%</span></div>
+                      <div class="w-full h-2.5 rounded-full bg-surface-container-high overflow-hidden"><div class="h-full bg-primary rounded-full" style="width:${e.progress}%"></div></div>
+                    </div>`).join("")}
+                </div>
+                <div class="flex flex-col gap-gutter-sm">
+                  <span class="font-label text-label-md text-on-surface">Quiz Score Trend</span>
+                  <div class="flex items-end gap-gutter-sm h-28 pt-2 border-b border-outline-variant pb-2">
+                    ${scoredQuizzes.length ? scoredQuizzes.map(q => `
+                      <div class="flex-1 flex flex-col items-center justify-end gap-1 h-full">
+                        <span class="font-mono text-[11px] tabular-nums">${q.pct}%</span>
+                        <div class="w-full max-w-[40px] rounded-t ${q.pct >= 70 ? 'bg-secondary' : 'bg-warning'}" style="height:${Math.max(20, q.pct)}%"></div>
+                      </div>`).join("") : '<p class="font-body text-body-sm text-on-surface-variant">No scored quizzes yet.</p>'}
+                  </div>
+                </div>
+              </div>
+              <div class="pt-gutter-sm border-t border-outline-variant">
+                <span class="font-label text-label-md text-on-surface">Weak Topics &amp; Areas Needing Improvement</span>
+                <div class="flex flex-wrap gap-gutter-xs mt-2">
+                  ${l.weakTopics.length ? l.weakTopics.map(t => `<span class="rounded-full bg-warning-container text-on-warning-container px-gutter-sm py-1 font-body text-body-sm">${t}</span>`).join("") : '<span class="font-body text-body-sm text-success">No weak topics flagged.</span>'}
+                </div>
+              </div>
+            </section>
+            <section class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+              <h3 class="font-headline text-headline-sm text-on-surface">Section 6 · Recent Activity Timeline</h3>
+              <ul class="flex flex-col gap-gutter-sm">
+                ${l.activity.map(ev => `
+                  <li class="flex items-start gap-gutter-sm p-gutter-sm rounded border border-outline-variant">
+                    <span class="material-symbols-outlined text-title-md text-primary shrink-0 mt-0.5" aria-hidden="true">${ev.icon}</span>
+                    <div class="flex flex-col">
+                      <span class="font-body text-body-md text-on-surface">${ev.text}</span>
+                      <span class="font-mono text-[11px] text-on-surface-variant">${ev.time}</span>
+                    </div>
+                  </li>`).join("")}
+              </ul>
+            </section>`;
+        }
+      }
+
+      function openDrawer(id) {
+        activeLearner = learners.find(l => l.id === id);
+        if (!activeLearner) return;
+        document.getElementById("drawer-avatar").textContent = activeLearner.initials;
+        document.getElementById("drawer-learner-name").textContent = activeLearner.name;
+        document.getElementById("drawer-learner-email").textContent = activeLearner.email;
+        const badge = document.getElementById("drawer-status-badge");
+        badge.textContent = activeLearner.activityStatus;
+        badge.className = `rounded-full px-gutter-sm py-0.5 font-label text-label-sm ${statusBadge(activeLearner.activityStatus)}`;
+
+        drawerCourseFilter.innerHTML = `<option value="all">All Enrolled Courses (${activeLearner.enrolments.length})</option>` +
+          activeLearner.enrolments.map(e => `<option value="${e.courseId}">${e.courseId} · ${e.courseName}</option>`).join("");
+        activeTab = "personal";
+        document.querySelectorAll("[data-drawer-tab]").forEach(b => {
+          const active = b.getAttribute("data-drawer-tab") === "personal";
+          b.setAttribute("aria-selected", String(active));
+          b.className = active
+            ? "px-gutter-md py-gutter-xs rounded-sm bg-primary text-on-primary font-label text-label-md whitespace-nowrap"
+            : "px-gutter-md py-gutter-xs rounded-sm text-on-surface-variant font-label text-label-md hover:bg-surface-container-low whitespace-nowrap";
+        });
+        renderDrawer();
+        drawer.hidden = false;
+        backdrop.hidden = false;
+      }
+
+      function closeDrawer() {
+        drawer.hidden = true;
+        backdrop.hidden = true;
+      }
+
+      tbody.addEventListener("click", e => {
+        const trigger = e.target.closest("[data-open-learner]");
+        if (trigger) openDrawer(trigger.getAttribute("data-open-learner"));
+      });
+      document.getElementById("close-drawer-btn").addEventListener("click", closeDrawer);
+      backdrop.addEventListener("click", closeDrawer);
+      drawerCourseFilter.addEventListener("change", renderDrawer);
+      document.querySelectorAll("[data-drawer-tab]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          activeTab = btn.getAttribute("data-drawer-tab");
+          document.querySelectorAll("[data-drawer-tab]").forEach(b => {
+            const active = b === btn;
+            b.setAttribute("aria-selected", String(active));
+            b.className = active
+              ? "px-gutter-md py-gutter-xs rounded-sm bg-primary text-on-primary font-label text-label-md whitespace-nowrap"
+              : "px-gutter-md py-gutter-xs rounded-sm text-on-surface-variant font-label text-label-md hover:bg-surface-container-low whitespace-nowrap";
+          });
+          renderDrawer();
+        });
+      });
+
+      // Add Learner Modal
+      const addModal = document.getElementById("add-learner-modal");
+      const eligibleSearch = document.getElementById("eligible-search");
+      const eligibleList = document.getElementById("eligible-list");
+      const confirmAddBtn = document.getElementById("confirm-add-learner");
+      let selectedEligibleId = null;
+
+      function renderEligible() {
+        const q = eligibleSearch.value.trim().toLowerCase();
+        const enrolledEmails = new Set(learners.map(l => l.email));
+        const available = eligiblePool.filter(e => !enrolledEmails.has(e.email) && (!q || e.name.toLowerCase().includes(q) || e.email.toLowerCase().includes(q)));
+        eligibleList.innerHTML = available.length ? available.map(e => `
+          <label class="flex items-center justify-between gap-gutter-sm p-gutter-sm rounded border ${selectedEligibleId === e.id ? 'border-primary bg-primary-container/30' : 'border-outline-variant'} cursor-pointer">
+            <span class="flex items-center gap-gutter-sm">
+              <input type="radio" name="eligible-pick" value="${e.id}" ${selectedEligibleId === e.id ? 'checked' : ''} class="text-primary focus:ring-primary">
+              <span class="font-label text-label-md text-on-surface">${e.name}</span>
+            </span>
+            <span class="font-mono text-mono-sm text-on-surface-variant">${e.email}</span>
+          </label>`).join("") : '<p class="font-body text-body-sm text-on-surface-variant p-gutter-sm">No eligible learners found.</p>';
+        confirmAddBtn.disabled = !selectedEligibleId;
+      }
+
+      document.getElementById("open-add-learner-btn").addEventListener("click", () => {
+        selectedEligibleId = null; eligibleSearch.value = ""; renderEligible(); addModal.hidden = false;
+      });
+      document.getElementById("close-add-learner").addEventListener("click", () => { addModal.hidden = true; });
+      document.getElementById("cancel-add-learner").addEventListener("click", () => { addModal.hidden = true; });
+      eligibleSearch.addEventListener("input", renderEligible);
+      eligibleList.addEventListener("change", e => {
+        if (e.target.name === "eligible-pick") { selectedEligibleId = e.target.value; renderEligible(); }
+      });
+      confirmAddBtn.addEventListener("click", () => {
+        const picked = eligiblePool.find(e => e.id === selectedEligibleId);
+        if (picked) {
+          learners.unshift({
+            id: "l-" + Date.now(), initials: picked.initials, name: picked.name, email: picked.email, phone: "Not Available",
+            accountStatus: "Active", joined: "Dec 16, 2026", activityStatus: "On track", overallProgress: 0,
+            enrolments: [{ courseId: "CRS-101", courseName: "GenAI Engineering Foundations", date: "Dec 16, 2026", progress: 0, status: "Pending", completedTopics: "0 / 8 topics" }],
+            quizzes: [], assignments: [], weakTopics: [],
+            activity: [{ icon: "person_add", text: "Enrolled in CRS-101 GenAI Engineering Foundations", time: "Dec 16, 2026 · Just now" }]
+          });
+          renderDirectory();
+          showFeedback(`Enrolled ${picked.name} (${picked.email}) into CRS-101.`);
+        }
+        addModal.hidden = true;
+      });
+
+      [searchEl, courseEl, enrolEl, activityEl, progressEl].forEach(el => el.addEventListener("input", renderDirectory));
+      document.getElementById("clear-filters-btn").addEventListener("click", () => {
+        searchEl.value = ""; courseEl.value = "all"; enrolEl.value = "all"; activityEl.value = "all"; progressEl.value = "all";
+        renderDirectory();
+      });
+
+      // Sidebar toggle
+      document.querySelectorAll("aside[data-sidebar]").forEach(function (aside) {
+        var btn = aside.querySelector("[data-sidebar-toggle]");
+        if (!btn) return;
+        btn.addEventListener("click", function () {
+          var collapsed = aside.getAttribute("data-collapsed") === "true";
+          aside.setAttribute("data-collapsed", String(!collapsed));
+          btn.setAttribute("aria-expanded", String(collapsed));
+          btn.setAttribute("aria-label", collapsed ? "Collapse sidebar" : "Expand sidebar");
+        });
+      });
+
+      // Notification Centre + Profile Dropdown
+      const notifications = [
+        { id: "n1", icon: "person_add", tone: "text-primary", title: "New learner enrolled in a course", desc: "Ananya Das enrolled in CRS-101 GenAI Engineering Foundations.", time: "10 mins ago", read: false, actionLabel: "View Learners", href: "../learners-enrolment/LearnersEnrolment.html" },
+        { id: "n2", icon: "check_circle", tone: "text-success", title: "Document processing completed", desc: "Week_03_AsyncIO_Concurrency.pdf is Ready for quiz generation.", time: "25 mins ago", read: false, actionLabel: "Open Materials", href: "../material/Material.html" },
+        { id: "n3", icon: "error", tone: "text-error", title: "Document processing failed", desc: "pydantic_v2_recording.vtt timed out during chunking.", time: "42 mins ago", read: false, actionLabel: "Retry Upload", href: "../material/Material.html" },
+        { id: "n4", icon: "auto_awesome", tone: "text-secondary", title: "AI-generated quiz is ready for review", desc: "Week 4 Tool Calling Check (25 questions) awaits your review.", time: "1 hr ago", read: false, actionLabel: "Review Quiz", href: "../quiz-review-edit/QuizReviewEdit.html" },
+        { id: "n5", icon: "publish", tone: "text-success", title: "Quiz published successfully", desc: "Week 3 Quiz — Set A is now live for CRS-101 learners.", time: "2 hrs ago", read: true, actionLabel: "View Quiz List", href: "../quiz-list/QuizList.html" },
+        { id: "n6", icon: "quiz", tone: "text-primary", title: "Learner completed a quiz", desc: "Rohan Mehta scored 91% on Week 2 Quiz in CRS-101.", time: "3 hrs ago", read: true, actionLabel: "View Results", href: "../quiz-results-trainer/QuizResultsTrainer.html" },
+        { id: "n7", icon: "upload_file", tone: "text-primary", title: "New assignment submission received", desc: "Asha Kulkarni submitted Async HTTP Rate-Limited Fetcher.", time: "4 hrs ago", read: false, actionLabel: "Grade Submission", href: "../grade-submissions/GradeSubmissions.html" },
+        { id: "n8", icon: "pending_actions", tone: "text-warning", title: "Pending assignments require grading", desc: "7 submissions are awaiting your review in CRS-101.", time: "5 hrs ago", read: false, actionLabel: "Grade Submissions", href: "../grade-submissions/GradeSubmissions.html" },
+        { id: "n9", icon: "schedule", tone: "text-warning", title: "Assignment deadline approaching", desc: "RAG Chunking Benchmark (CRS-102) is due in 3 days.", time: "Yesterday", read: true, actionLabel: "Open Assignments", href: "../assignments-trainer/AssignmentsTrainer.html" },
+        { id: "n10", icon: "verified", tone: "text-secondary", title: "AI quality evaluation completed", desc: "CRS-101 faithfulness & citation grounding scored 92%.", time: "Yesterday", read: true, actionLabel: "View AI Quality", href: "../ai-quality-report/AIQualityReport.html" }
+      ];
+
+      let notifFilter = "all";
+      const bellBtn = document.getElementById("notif-bell-btn");
+      const notifDropdown = document.getElementById("notif-dropdown");
+      const notifList = document.getElementById("notif-list");
+      const badgeEl = document.getElementById("notif-unread-badge");
+      const headerCountEl = document.getElementById("notif-header-count");
+      const allModal = document.getElementById("all-notif-modal");
+      const allList = document.getElementById("all-notif-list");
+      const profileBtn = document.getElementById("profile-menu-btn");
+      const profileDropdown = document.getElementById("profile-dropdown");
+
+      function renderNotifs() {
+        const unreadCount = notifications.filter(n => !n.read).length;
+        badgeEl.textContent = String(unreadCount);
+        badgeEl.hidden = unreadCount === 0;
+        headerCountEl.textContent = `${unreadCount} unread`;
+        const filtered = notifications.filter(n => notifFilter === "all" ? true : (notifFilter === "unread" ? !n.read : n.read));
+        const renderItem = n => `
+          <div class="p-gutter-md flex items-start gap-gutter-sm ${n.read ? 'bg-surface-container-lowest' : 'bg-primary-container/25'}">
+            <span class="material-symbols-outlined text-title-md ${n.tone} shrink-0 mt-0.5" aria-hidden="true">${n.icon}</span>
+            <div class="flex-1 min-w-0 flex flex-col gap-gutter-xs">
+              <div class="flex items-start justify-between gap-gutter-xs">
+                <span class="font-label text-label-md text-on-surface">${n.title}</span>
+                ${!n.read ? '<span class="w-2 h-2 rounded-full bg-secondary shrink-0 mt-1.5" aria-label="Unread"></span>' : ''}
+              </div>
+              <p class="font-body text-body-sm text-on-surface-variant">${n.desc}</p>
+              <div class="flex flex-wrap items-center justify-between gap-gutter-xs pt-1">
+                <span class="font-mono text-[11px] text-on-surface-variant">${n.time}</span>
+                <div class="flex items-center gap-gutter-sm">
+                  ${!n.read ? `<button type="button" data-mark-read="${n.id}" class="font-label text-label-sm text-on-surface-variant hover:text-primary">Mark as Read</button>` : ''}
+                  <a href="${n.href}" class="font-label text-label-sm text-primary hover:underline">${n.actionLabel}</a>
+                </div>
+              </div>
+            </div>
+          </div>`;
+        notifList.innerHTML = filtered.length ? filtered.map(renderItem).join("") : '<p class="p-gutter-lg text-center font-body text-body-sm text-on-surface-variant">No notifications in this view.</p>';
+        allList.innerHTML = notifications.map(renderItem).join("");
+      }
+
+      bellBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        profileDropdown.hidden = true;
+        profileBtn.setAttribute("aria-expanded", "false");
+        const open = notifDropdown.hidden;
+        notifDropdown.hidden = !open;
+        bellBtn.setAttribute("aria-expanded", String(open));
+      });
+      document.querySelectorAll("[data-notif-tab]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          notifFilter = btn.getAttribute("data-notif-tab");
+          document.querySelectorAll("[data-notif-tab]").forEach(b => {
+            const active = b === btn;
+            b.setAttribute("aria-selected", String(active));
+            b.className = active
+              ? "px-gutter-sm py-1 rounded-sm bg-primary text-on-primary font-label text-label-sm"
+              : "px-gutter-sm py-1 rounded-sm text-on-surface-variant font-label text-label-sm hover:bg-surface-container-low";
+          });
+          renderNotifs();
+        });
+      });
+      document.getElementById("notif-mark-all-btn").addEventListener("click", () => {
+        notifications.forEach(n => { n.read = true; });
+        renderNotifs();
+      });
+      document.addEventListener("click", (e) => {
+        const markBtn = e.target.closest("[data-mark-read]");
+        if (markBtn) {
+          const n = notifications.find(x => x.id === markBtn.getAttribute("data-mark-read"));
+          if (n) n.read = true;
+          renderNotifs();
+          return;
+        }
+        if (!e.target.closest("#notif-dropdown") && !e.target.closest("#notif-bell-btn")) {
+          notifDropdown.hidden = true;
+          bellBtn.setAttribute("aria-expanded", "false");
+        }
+        if (!e.target.closest("#profile-dropdown") && !e.target.closest("#profile-menu-btn")) {
+          profileDropdown.hidden = true;
+          profileBtn.setAttribute("aria-expanded", "false");
+        }
+      });
+      document.getElementById("notif-view-all-btn").addEventListener("click", () => {
+        notifDropdown.hidden = true;
+        allModal.hidden = false;
+      });
+      document.getElementById("close-all-notif").addEventListener("click", () => { allModal.hidden = true; });
+      profileBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        notifDropdown.hidden = true;
+        bellBtn.setAttribute("aria-expanded", "false");
+        const open = profileDropdown.hidden;
+        profileDropdown.hidden = !open;
+        profileBtn.setAttribute("aria-expanded", String(open));
+      });
+
+      renderDirectory();
+      renderNotifs();
+    })();
+  </script>
+</body></html>

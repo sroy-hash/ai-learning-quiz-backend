@@ -1,0 +1,864 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Take Quiz — Meridian Learn</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'prussian-slate': '#284B63',
+        'ming-teal': '#3C6E71',
+        'graphite': '#353535',
+        'platinum-gray': '#D9D9D9',
+        'pure-white': '#FFFFFF',
+        'primary': '#284B63',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#E6F2FF',
+        'on-primary-container': '#0C344A',
+        'secondary': '#3C6E71',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#C6FAFD',
+        'on-secondary-container': '#003739',
+        'surface': '#FCFCFF',
+        'surface-container-low': '#F3F0F0',
+        'surface-container': '#ECEFEF',
+        'surface-container-high': '#E4E2E1',
+        'surface-container-lowest': '#FFFFFF',
+        'on-surface': '#353535',
+        'on-surface-variant': '#5A5F64',
+        'outline': '#72787D',
+        'outline-variant': '#D9D9D9',
+        'success': '#1B6D24',
+        'on-success': '#FFFFFF',
+        'success-container': '#C8FFBF',
+        'on-success-container': '#003909',
+        'warning': '#9B4500',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFEDE5',
+        'on-warning-container': '#532200',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690005',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Text:wght@500;600;700&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    @keyframes meridianEnter {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes mlModalIn {
+      from { opacity: 0; transform: scale(0.97) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes mlBackdropIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes mlDrawerIn {
+      from { transform: translateX(-100%); }
+      to { transform: translateX(0); }
+    }
+    @keyframes mlCheckCircleIn {
+      from { opacity: 0; transform: scale(0.85); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    @keyframes mlCheckDraw {
+      from { stroke-dashoffset: 18; }
+      to { stroke-dashoffset: 0; }
+    }
+    main > * {
+      animation: meridianEnter 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    main > *:nth-child(2) { animation-delay: 40ms; }
+    button, a, input, select, textarea, [role="tab"] {
+      transition: background-color 200ms cubic-bezier(0.22, 1, 0.36, 1), border-color 200ms cubic-bezier(0.22, 1, 0.36, 1), color 200ms cubic-bezier(0.22, 1, 0.36, 1), transform 140ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease-out;
+    }
+    button:active:not(:disabled), [role="tab"]:active {
+      transform: scale(0.98);
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .ml-question-stage {
+      transition: opacity 150ms ease-out, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .ml-question-stage.is-switching {
+      opacity: 0;
+      transform: translateY(3px);
+    }
+    fieldset label {
+      transition: background-color 200ms cubic-bezier(0.22, 1, 0.36, 1), border-color 200ms cubic-bezier(0.22, 1, 0.36, 1), color 200ms ease-out, box-shadow 200ms ease-out;
+    }
+    #quiz-progress-bar {
+      transition: width 380ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #timer-pill {
+      transition: background-color 350ms ease-out, color 350ms ease-out, border-color 350ms ease-out;
+    }
+    #autosave-status {
+      transition: color 220ms ease-out, opacity 200ms ease-out;
+    }
+    #mark-review-icon {
+      transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), color 200ms ease-out;
+    }
+    #mark-review-icon.is-popping {
+      transform: scale(1.18);
+    }
+    #submit-modal:not([hidden]) {
+      animation: mlBackdropIn 200ms ease-out both;
+    }
+    #submit-modal:not([hidden]) > div {
+      animation: mlModalIn 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    #quiz-submitted-view:not([hidden]) section {
+      animation: meridianEnter 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    #quiz-submitted-view:not([hidden]) .ml-submit-badge {
+      animation: mlCheckCircleIn 280ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
+    }
+    #quiz-submitted-view:not([hidden]) .ml-submit-check {
+      stroke-dasharray: 18;
+      stroke-dashoffset: 0;
+      animation: mlCheckDraw 420ms cubic-bezier(0.22, 1, 0.36, 1) 160ms both;
+    }
+    #app-nav-backdrop:not(.hidden) {
+      animation: mlBackdropIn 220ms ease-out both;
+    }
+    #app-nav-drawer:not(.hidden) {
+      animation: mlDrawerIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      main > *, #submit-modal:not([hidden]), #submit-modal:not([hidden]) > div, #quiz-submitted-view:not([hidden]) section, #quiz-submitted-view:not([hidden]) .ml-submit-badge, #quiz-submitted-view:not([hidden]) .ml-submit-check, #app-nav-backdrop:not(.hidden), #app-nav-drawer:not(.hidden) { animation: none !important; }
+      button, a, input, select, textarea, [role="tab"], .ml-question-stage, fieldset label, #quiz-progress-bar, #timer-pill, #autosave-status, #mark-review-icon { transition: none !important; }
+      button:active:not(:disabled), [role="tab"]:active, #mark-review-icon.is-popping, .ml-question-stage.is-switching { transform: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased">
+  <div class="min-h-screen flex flex-col justify-between bg-surface">
+    <!-- Focused Task Flow Header (Compact Mobile) -->
+    <header class="sticky top-0 z-20 bg-surface-container-lowest border-b border-outline-variant px-gutter-md py-gutter-sm flex flex-col gap-gutter-sm">
+      <div class="flex items-center justify-between gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <button id="btn-open-nav" type="button" aria-expanded="false" aria-controls="app-nav-drawer" aria-label="Open navigation" class="inline-flex items-center justify-center w-9 h-9 rounded bg-surface-container-lowest text-on-surface border border-outline-variant hover:bg-surface-container-low shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <a href="#quizzes" aria-label="Exit quiz" class="inline-flex items-center justify-center w-9 h-9 rounded bg-surface-container-lowest text-on-surface border border-outline-variant hover:bg-surface-container-low shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+          </a>
+          <div class="flex flex-col min-w-0">
+            <h1 class="font-title text-title-md text-on-surface leading-tight" data-design-text-token="title-md">Week 3 Quiz — Set A</h1>
+            <div class="flex items-center gap-1.5">
+              <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Question <span id="q-index" class="font-label text-label-md text-primary tabular-nums">7</span> of 30</span>
+              <span class="text-outline-variant" aria-hidden="true">·</span>
+              <span id="header-progress-pct" class="font-mono text-mono-sm text-secondary tabular-nums" data-design-text-token="mono-sm">20%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Countdown Timer -->
+        <div id="timer-pill" class="inline-flex items-center gap-gutter-xs rounded-full bg-primary-container text-on-primary-container px-gutter-sm py-gutter-xs shrink-0 border border-transparent" role="timer" aria-live="off">
+          <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>
+          <span id="quiz-timer" class="font-mono text-mono-md tabular-nums" data-design-text-token="mono-md">12:41</span>
+        </div>
+      </div>
+
+      <!-- Progress Track -->
+      <div class="w-full h-1.5 bg-surface-container-high rounded-full overflow-hidden" role="progressbar" id="quiz-progressbar" aria-valuenow="20" aria-valuemin="0" aria-valuemax="100" aria-label="Quiz completion progress">
+        <div id="quiz-progress-bar" class="h-full bg-secondary rounded-full transition-all duration-surface-enter ease-surface-enter" style="width: 20%;"></div>
+      </div>
+    </header>
+
+    <!-- Time Expired Banner -->
+    <div id="time-expired-banner" hidden class="bg-error-container border-b border-error/30 text-on-error-container px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm">
+      <div class="flex items-center gap-gutter-xs min-w-0">
+        <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md text-error shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 13V9M19.5 6.5 17 4M6.5 4 4 6.5M2 2l20 20M19 13a7 7 0 0 1-9.5 6.5M5.3 9.3A7 7 0 0 1 16.7 7.3"/></svg>
+        <p class="font-body text-body-sm" data-design-text-token="body-sm">Time expired. Submit to record your attempt.</p>
+      </div>
+      <button id="btn-submit-expired" type="button" class="shrink-0 rounded bg-error text-on-error px-gutter-sm py-1 font-label text-label-sm">Submit</button>
+    </div>
+
+    <!-- Single-Question Workspace -->
+    <main id="quiz-workspace" class="flex-1 px-gutter-md py-gutter-md flex flex-col gap-gutter-md">
+      <!-- Compact Status Summary & Question Jump Toggle -->
+      <div class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-sm flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm text-body-sm font-body text-on-surface-variant tabular-nums">
+            <span><strong id="summary-answered" class="text-secondary font-mono">6</strong> Ans</span>
+            <span class="text-outline-variant" aria-hidden="true">·</span>
+            <span><strong id="summary-unanswered" class="text-on-surface font-mono">24</strong> Left</span>
+            <span class="text-outline-variant" aria-hidden="true">·</span>
+            <span><strong id="summary-marked" class="text-warning font-mono">2</strong> Marked</span>
+          </div>
+          <button id="btn-toggle-nav" type="button" aria-expanded="false" aria-controls="mobile-nav-drawer" class="inline-flex items-center gap-1 rounded px-2 py-1 border border-outline-variant text-primary font-label text-label-sm hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-[16px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+            <span>Questions</span>
+          </button>
+        </div>
+
+        <div id="mobile-nav-drawer" hidden class="pt-gutter-sm border-t border-outline-variant flex flex-col gap-gutter-sm">
+          <div id="question-nav-grid" class="grid grid-cols-6 gap-1.5" role="group" aria-label="Jump to question"></div>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-body-sm text-on-surface-variant">
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-primary inline-block"></span>Current</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-secondary-container border border-secondary/40 inline-block"></span>Answered</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-warning-container border border-warning inline-block"></span>Marked</span>
+          </div>
+        </div>
+      </div>
+
+      <section class="flex flex-col gap-gutter-md">
+        <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-1.5">
+            <span id="question-badge" class="inline-flex items-center rounded bg-primary-container text-on-primary-container border border-primary/20 px-2 py-0.5 font-headline text-label-md tabular-nums" data-design-text-token="label-md">Q7</span>
+            <span id="topic-badge" class="inline-flex items-center rounded-full bg-secondary-container text-on-secondary-container px-gutter-sm py-gutter-xs font-label text-label-sm" data-design-text-token="label-sm">Topic: asyncio</span>
+          </div>
+
+          <div id="autosave-status" role="status" aria-live="polite" class="inline-flex items-center gap-1 font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+            <svg id="autosave-icon"   aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md text-success" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></svg>
+            <span id="autosave-text">Saved</span>
+            <span id="autosave-time" class="tabular-nums">· 11:09 PM</span>
+            <button id="btn-retry-save" type="button" hidden class="ml-1 font-label text-label-sm text-error underline">Retry</button>
+          </div>
+        </div>
+
+        <div id="question-stage" class="ml-question-stage flex flex-col gap-gutter-md">
+        <div class="flex items-start justify-between gap-gutter-sm">
+          <h2 id="question-text" class="font-headline text-headline-md text-on-surface text-balance" data-design-text-token="headline-md">
+            Where is await allowed?
+          </h2>
+        </div>
+
+        <div>
+          <button id="btn-mark-review" type="button" aria-pressed="false" class="inline-flex items-center gap-1.5 rounded px-gutter-sm py-1.5 border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:border-outline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <svg id="mark-review-icon"   aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+            <span id="mark-review-label" class="font-label text-label-md" data-design-text-token="label-md">Mark for review</span>
+          </button>
+        </div>
+
+        <!-- Keyboard-Accessible Option List -->
+        <fieldset class="flex flex-col gap-gutter-sm" aria-label="Answer choices">
+          <legend class="sr-only">Choose one answer</legend>
+
+          <label class="flex items-center gap-gutter-md p-gutter-md min-h-[56px] rounded-md border border-outline-variant bg-surface-container-lowest cursor-pointer transition-colors duration-state-change ease-state-change hover:border-primary focus-within:ring-2 focus-within:ring-primary">
+            <input type="radio" name="quiz-option" value="0" class="w-4 h-4 text-primary focus:ring-primary shrink-0">
+            <span class="option-label font-body text-body-lg text-on-surface" data-design-text-token="body-lg">Anywhere in a script</span>
+          </label>
+
+          <label class="flex items-center gap-gutter-md p-gutter-md min-h-[56px] rounded-md border border-primary bg-primary-container cursor-pointer transition-colors duration-state-change ease-state-change focus-within:ring-2 focus-within:ring-primary">
+            <input type="radio" name="quiz-option" value="1" checked class="w-4 h-4 text-primary focus:ring-primary shrink-0">
+            <span class="option-label font-body text-body-lg text-on-primary-container" data-design-text-token="body-lg">Only in an async def body</span>
+          </label>
+
+          <label class="flex items-center gap-gutter-md p-gutter-md min-h-[56px] rounded-md border border-outline-variant bg-surface-container-lowest cursor-pointer transition-colors duration-state-change ease-state-change hover:border-primary focus-within:ring-2 focus-within:ring-primary">
+            <input type="radio" name="quiz-option" value="2" class="w-4 h-4 text-primary focus:ring-primary shrink-0">
+            <span class="option-label font-body text-body-lg text-on-surface" data-design-text-token="body-lg">Only in a class body</span>
+          </label>
+
+          <label class="flex items-center gap-gutter-md p-gutter-md min-h-[56px] rounded-md border border-outline-variant bg-surface-container-lowest cursor-pointer transition-colors duration-state-change ease-state-change hover:border-primary focus-within:ring-2 focus-within:ring-primary">
+            <input type="radio" name="quiz-option" value="3" class="w-4 h-4 text-primary focus:ring-primary shrink-0">
+            <span class="option-label font-body text-body-lg text-on-surface" data-design-text-token="body-lg">Only in static methods</span>
+          </label>
+        </fieldset>
+        </div>
+      </section>
+    </main>
+
+    <!-- Final Submitted State -->
+    <main id="quiz-submitted-view" hidden class="flex-1 px-gutter-md py-gutter-xl flex flex-col justify-center">
+      <section class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col items-center text-center gap-gutter-md">
+        <div class="ml-submit-badge w-12 h-12 rounded-full bg-success-container text-on-success-container flex items-center justify-center">
+          <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-headline-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path class="ml-submit-check" d="m9 12 2 2 4-4"/></svg>
+        </div>
+        <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Quiz submitted</h2>
+        <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">
+          Your responses for <strong>Week 3 Quiz — Set A</strong> have been recorded.
+        </p>
+        <div class="w-full grid grid-cols-3 gap-gutter-xs p-gutter-sm rounded bg-surface-container-low border border-outline-variant">
+          <div class="flex flex-col">
+            <span id="final-total" class="font-mono text-mono-md text-on-surface tabular-nums">30</span>
+            <span class="font-label text-label-sm text-on-surface-variant">Total</span>
+          </div>
+          <div class="flex flex-col border-x border-outline-variant">
+            <span id="final-answered" class="font-mono text-mono-md text-secondary tabular-nums">6</span>
+            <span class="font-label text-label-sm text-on-surface-variant">Answered</span>
+          </div>
+          <div class="flex flex-col">
+            <span id="final-time" class="font-mono text-mono-sm text-on-surface tabular-nums">11:10 PM</span>
+            <span class="font-label text-label-sm text-on-surface-variant">Submitted</span>
+          </div>
+        </div>
+        <a href="#quizzes" class="w-full inline-flex items-center justify-center rounded bg-primary text-on-primary px-gutter-md py-gutter-sm font-label text-label-lg hover:bg-on-primary-container">
+          <span data-design-text-token="label-lg">Return to quizzes</span>
+        </a>
+      </section>
+    </main>
+
+    <!-- Bottom Action Dock -->
+    <footer id="mobile-footer" class="sticky bottom-0 z-20 bg-surface-container-lowest border-t border-outline-variant px-gutter-md py-gutter-sm flex flex-col gap-gutter-sm">
+      <div class="grid grid-cols-2 gap-gutter-sm">
+        <button id="btn-prev" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-xs rounded bg-surface-container-lowest text-primary border border-outline-variant px-gutter-md py-gutter-sm font-label text-label-lg hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+          <span data-design-text-token="label-lg">Previous</span>
+        </button>
+
+        <button id="btn-next" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-gutter-xs rounded bg-primary text-on-primary px-gutter-md py-gutter-sm font-label text-label-lg hover:bg-on-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <span data-design-text-token="label-lg">Next</span>
+          <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+      </div>
+
+      <button id="btn-submit-bottom" type="button" class="w-full inline-flex items-center justify-center rounded bg-secondary text-on-secondary px-gutter-md py-gutter-sm font-label text-label-lg hover:bg-on-secondary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary">
+        <span data-design-text-token="label-lg">Submit quiz</span>
+      </button>
+    </footer>
+
+    <!-- Page Footer -->
+    <footer class="bg-surface-container-lowest border-t border-outline-variant px-gutter-md py-gutter-md">
+      <div class="flex flex-col gap-gutter-xs text-body-sm font-body text-on-surface-variant">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <span class="font-label text-label-md text-on-surface">Meridian Learn</span>
+          <span>© 2026</span>
+        </div>
+        <nav aria-label="Footer links" class="flex flex-wrap items-center gap-x-gutter-md gap-y-1 font-label text-label-sm">
+          <a href="#courses" class="hover:text-on-surface">Courses</a>
+          <a href="#quizzes" class="hover:text-on-surface">Quizzes</a>
+          <a href="#help" class="hover:text-on-surface">Help &amp; Support</a>
+          <a href="#privacy" class="hover:text-on-surface">Privacy</a>
+          <a href="#terms" class="hover:text-on-surface">Terms</a>
+        </nav>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Mobile Submission Confirmation Modal -->
+  <div id="submit-modal" hidden role="dialog" aria-modal="true" aria-labelledby="submit-modal-title" class="fixed inset-0 z-50 flex items-center justify-center p-gutter-md bg-on-surface/40">
+    <div class="w-full max-w-[358px] bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-md">
+      <div class="flex items-start justify-between gap-gutter-sm">
+        <div>
+          <h2 id="submit-modal-title" class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Submit quiz?</h2>
+          <p class="font-body text-body-sm text-on-surface-variant mt-0.5" data-design-text-token="body-sm">You cannot change answers after submitting.</p>
+        </div>
+        <button id="btn-modal-close" type="button" aria-label="Close confirmation dialog" class="inline-flex items-center justify-center w-8 h-8 rounded text-on-surface-variant hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-gutter-xs">
+        <div class="p-gutter-sm rounded bg-surface-container-low border border-outline-variant flex items-center justify-between">
+          <span class="font-body text-body-sm text-on-surface-variant">Total</span>
+          <span id="modal-total" class="font-mono text-mono-md text-on-surface tabular-nums">30</span>
+        </div>
+        <div class="p-gutter-sm rounded bg-surface-container-low border border-outline-variant flex items-center justify-between">
+          <span class="font-body text-body-sm text-on-surface-variant">Answered</span>
+          <span id="modal-answered" class="font-mono text-mono-md text-secondary tabular-nums">6</span>
+        </div>
+        <div class="p-gutter-sm rounded bg-surface-container-low border border-outline-variant flex items-center justify-between">
+          <span class="font-body text-body-sm text-on-surface-variant">Unanswered</span>
+          <span id="modal-unanswered" class="font-mono text-mono-md text-on-surface tabular-nums">24</span>
+        </div>
+        <div class="p-gutter-sm rounded bg-surface-container-low border border-outline-variant flex items-center justify-between">
+          <span class="font-body text-body-sm text-on-surface-variant">Marked</span>
+          <span id="modal-marked" class="font-mono text-mono-md text-warning tabular-nums">2</span>
+        </div>
+      </div>
+
+      <div id="modal-unanswered-warning" class="flex items-start gap-gutter-sm p-gutter-sm rounded bg-warning-container text-on-warning-container border border-warning/30">
+        <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m10.3 3.9-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3l-8-14a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/></svg>
+        <p id="modal-warning-text" class="font-body text-body-sm" data-design-text-token="body-sm">You have 24 unanswered questions remaining.</p>
+      </div>
+
+      <div class="flex flex-col gap-gutter-xs pt-gutter-xs border-t border-outline-variant">
+        <button id="btn-confirm-submit" type="button" class="w-full inline-flex items-center justify-center rounded bg-secondary text-on-secondary px-gutter-md py-gutter-sm font-label text-label-lg hover:bg-on-secondary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary">
+          <span data-design-text-token="label-lg">Submit quiz</span>
+        </button>
+        <button id="btn-continue-quiz" type="button" class="w-full inline-flex items-center justify-center rounded bg-surface-container-lowest text-primary border border-outline-variant px-gutter-md py-gutter-sm font-label text-label-lg hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <span data-design-text-token="label-lg">Continue quiz</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const TOTAL = 30;
+      const questions = Array.from({ length: TOTAL }, function (_, idx) {
+        const num = idx + 1;
+        if (num === 7) {
+          return {
+            num: 7,
+            topic: 'asyncio',
+            prompt: 'Where is await allowed?',
+            options: [
+              'Anywhere in a script',
+              'Only in an async def body',
+              'Only in a class body',
+              'Only in static methods'
+            ],
+            selected: 1,
+            marked: false
+          };
+        }
+        return {
+          num: num,
+          topic: num <= 10 ? 'asyncio' : num <= 20 ? 'concurrency' : 'event-loop',
+          prompt: 'Question ' + num + ': Which statement best describes asynchronous task scheduling in Python?',
+          options: [
+            'Tasks execute on separate OS processes by default',
+            'Coroutines yield control at await points on the event loop',
+            'Blocking I/O calls automatically switch to async mode',
+            'Event loops require manual thread locking for every await'
+          ],
+          selected: [1, 2, 3, 4, 5].includes(num) ? (num % 4) : null,
+          marked: num === 3 || num === 12
+        };
+      });
+
+      let currentIdx = 6;
+      let remainingSeconds = 12 * 60 + 41;
+      let isExpired = false;
+      let isSubmitted = false;
+      let saveTimer = null;
+
+      const qIndexEl = document.getElementById('q-index');
+      const headerPctEl = document.getElementById('header-progress-pct');
+      const progressBarEl = document.getElementById('quiz-progress-bar');
+      const progressbarWrap = document.getElementById('quiz-progressbar');
+      const questionBadgeEl = document.getElementById('question-badge');
+      const topicBadgeEl = document.getElementById('topic-badge');
+      const questionTextEl = document.getElementById('question-text');
+      const navGridEl = document.getElementById('question-nav-grid');
+      const summaryAnswered = document.getElementById('summary-answered');
+      const summaryUnanswered = document.getElementById('summary-unanswered');
+      const summaryMarked = document.getElementById('summary-marked');
+      const btnToggleNav = document.getElementById('btn-toggle-nav');
+      const mobileNavDrawer = document.getElementById('mobile-nav-drawer');
+
+      const btnMarkReview = document.getElementById('btn-mark-review');
+      const markReviewIcon = document.getElementById('mark-review-icon');
+      const markReviewLabel = document.getElementById('mark-review-label');
+
+      const autosaveIcon = document.getElementById('autosave-icon');
+      const autosaveText = document.getElementById('autosave-text');
+      const autosaveTime = document.getElementById('autosave-time');
+      const btnRetrySave = document.getElementById('btn-retry-save');
+
+      const timerPill = document.getElementById('timer-pill');
+      const timerEl = document.getElementById('quiz-timer');
+      const timeExpiredBanner = document.getElementById('time-expired-banner');
+
+      const btnPrev = document.getElementById('btn-prev');
+      const btnNext = document.getElementById('btn-next');
+      const radios = document.querySelectorAll('input[name="quiz-option"]');
+      const optionLabels = document.querySelectorAll('.option-label');
+
+      const submitModal = document.getElementById('submit-modal');
+      const btnSubmitBottom = document.getElementById('btn-submit-bottom');
+      const btnSubmitExpired = document.getElementById('btn-submit-expired');
+      const btnModalClose = document.getElementById('btn-modal-close');
+      const btnContinueQuiz = document.getElementById('btn-continue-quiz');
+      const btnConfirmSubmit = document.getElementById('btn-confirm-submit');
+
+      function getStats() {
+        const answered = questions.filter(function (q) { return q.selected !== null; }).length;
+        const unanswered = TOTAL - answered;
+        const marked = questions.filter(function (q) { return q.marked; }).length;
+        const pct = Math.round((answered / TOTAL) * 100);
+        return { answered: answered, unanswered: unanswered, marked: marked, pct: pct };
+      }
+
+      function formatTimeNow() {
+        const now = new Date();
+        return now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      }
+
+      function updateSelectionUI() {
+        radios.forEach(function (r) {
+          const label = r.closest('label');
+          const span = label.querySelector('.option-label');
+          if (r.checked) {
+            label.classList.add('border-primary', 'bg-primary-container');
+            label.classList.remove('border-outline-variant', 'bg-surface-container-lowest');
+            span.classList.add('text-on-primary-container');
+            span.classList.remove('text-on-surface');
+          } else {
+            label.classList.remove('border-primary', 'bg-primary-container');
+            label.classList.add('border-outline-variant', 'bg-surface-container-lowest');
+            span.classList.remove('text-on-primary-container');
+            span.classList.add('text-on-surface');
+          }
+        });
+      }
+
+      const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const questionStageEl = document.getElementById('question-stage');
+      const autosaveStatusEl = document.getElementById('autosave-status');
+      let switchTimer = null;
+
+      function initNavGrid() {
+        navGridEl.innerHTML = '';
+        questions.forEach(function (q, idx) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = String(q.num);
+          btn.addEventListener('click', function () {
+            navigateTo(idx);
+          });
+          navGridEl.appendChild(btn);
+        });
+      }
+
+      function renderProgressAndGrid() {
+        const stats = getStats();
+        headerPctEl.textContent = stats.pct + '%';
+        progressBarEl.style.width = stats.pct + '%';
+        progressbarWrap.setAttribute('aria-valuenow', String(stats.pct));
+        summaryAnswered.textContent = String(stats.answered);
+        summaryUnanswered.textContent = String(stats.unanswered);
+        summaryMarked.textContent = String(stats.marked);
+
+        if (navGridEl.children.length !== TOTAL) initNavGrid();
+        questions.forEach(function (q, idx) {
+          const btn = navGridEl.children[idx];
+          if (!btn) return;
+          let cls = 'relative h-8 rounded-sm font-mono text-mono-sm tabular-nums flex items-center justify-center transition-all duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ';
+          if (idx === currentIdx) {
+            cls += 'bg-primary text-on-primary ring-2 ring-primary';
+          } else if (q.marked) {
+            cls += 'bg-warning-container text-on-warning-container border border-warning';
+          } else if (q.selected !== null) {
+            cls += 'bg-secondary-container text-on-secondary-container border border-secondary/40';
+          } else {
+            cls += 'bg-surface-container-lowest text-on-surface-variant border border-outline-variant';
+          }
+          btn.className = cls;
+        });
+      }
+
+      function navigateTo(nextIdx) {
+        if (nextIdx === currentIdx || nextIdx < 0 || nextIdx >= TOTAL) return;
+        currentIdx = nextIdx;
+        if (reducedMotion || !questionStageEl) {
+          renderQuestion();
+          return;
+        }
+        clearTimeout(switchTimer);
+        questionStageEl.classList.add('is-switching');
+        renderProgressAndGrid();
+        switchTimer = setTimeout(function () {
+          renderQuestion();
+          requestAnimationFrame(function () {
+            questionStageEl.classList.remove('is-switching');
+          });
+        }, 130);
+      }
+
+      function popBookmarkIcon() {
+        if (reducedMotion || !markReviewIcon) return;
+        markReviewIcon.classList.add('is-popping');
+        setTimeout(function () { markReviewIcon.classList.remove('is-popping'); }, 220);
+      }
+
+      function renderQuestion() {
+        const q = questions[currentIdx];
+        qIndexEl.textContent = String(q.num);
+        questionBadgeEl.textContent = 'Q' + q.num;
+        topicBadgeEl.textContent = 'Topic: ' + q.topic;
+        questionTextEl.textContent = q.prompt;
+
+        q.options.forEach(function (optText, i) {
+          if (optionLabels[i]) optionLabels[i].textContent = optText;
+          if (radios[i]) {
+            radios[i].checked = q.selected === i;
+            radios[i].disabled = isExpired || isSubmitted;
+          }
+        });
+
+        btnMarkReview.setAttribute('aria-pressed', q.marked ? 'true' : 'false');
+        if (q.marked) {
+          btnMarkReview.classList.add('bg-warning-container', 'text-on-warning-container', 'border-warning');
+          btnMarkReview.classList.remove('bg-surface-container-lowest', 'text-on-surface-variant', 'border-outline-variant');
+          markReviewIcon.setAttribute('fill', 'currentColor');
+          markReviewLabel.textContent = 'Marked for review';
+        } else {
+          btnMarkReview.classList.remove('bg-warning-container', 'text-on-warning-container', 'border-warning');
+          btnMarkReview.classList.add('bg-surface-container-lowest', 'text-on-surface-variant', 'border-outline-variant');
+          markReviewIcon.setAttribute('fill', 'none');
+          markReviewLabel.textContent = 'Mark for review';
+        }
+
+        btnPrev.disabled = currentIdx === 0;
+        btnNext.disabled = currentIdx === TOTAL - 1;
+        btnPrev.classList.toggle('opacity-50', currentIdx === 0);
+        btnNext.classList.toggle('opacity-50', currentIdx === TOTAL - 1);
+
+        updateSelectionUI();
+        renderProgressAndGrid();
+      }
+
+      function triggerAutosave(simulateFailure) {
+        if (autosaveStatusEl && !reducedMotion) autosaveStatusEl.style.opacity = '0.75';
+        autosaveIcon.innerHTML = '<path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5"/>';
+        autosaveIcon.setAttribute('class', 'inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md text-on-surface-variant ' + (reducedMotion ? '' : 'animate-spin'));
+        autosaveText.textContent = 'Saving…';
+        autosaveTime.hidden = true;
+        btnRetrySave.hidden = true;
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(function () {
+          if (autosaveStatusEl) autosaveStatusEl.style.opacity = '1';
+          if (simulateFailure) {
+            autosaveIcon.innerHTML = '<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/>';
+            autosaveIcon.setAttribute('class', 'inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md text-error');
+            autosaveText.textContent = 'Save failed';
+            btnRetrySave.hidden = false;
+          } else {
+            autosaveIcon.innerHTML = '<circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/>';
+            autosaveIcon.setAttribute('class', 'inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md text-success');
+            autosaveText.textContent = 'Saved';
+            autosaveTime.textContent = '· ' + formatTimeNow();
+            autosaveTime.hidden = false;
+            btnRetrySave.hidden = true;
+          }
+        }, 350);
+      }
+
+      function openSubmitModal() {
+        const stats = getStats();
+        document.getElementById('modal-total').textContent = String(TOTAL);
+        document.getElementById('modal-answered').textContent = String(stats.answered);
+        document.getElementById('modal-unanswered').textContent = String(stats.unanswered);
+        document.getElementById('modal-marked').textContent = String(stats.marked);
+        const warnBox = document.getElementById('modal-unanswered-warning');
+        if (stats.unanswered > 0) {
+          warnBox.hidden = false;
+          document.getElementById('modal-warning-text').textContent =
+            'You have ' + stats.unanswered + ' unanswered question' + (stats.unanswered === 1 ? '' : 's') + ' remaining.';
+        } else {
+          warnBox.hidden = true;
+        }
+        submitModal.hidden = false;
+        btnContinueQuiz.focus();
+      }
+
+      function updateTimerDisplay() {
+        const mins = Math.floor(remainingSeconds / 60);
+        const secs = remainingSeconds % 60;
+        const formatted = String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+        if (remainingSeconds <= 0) {
+          isExpired = true;
+          timerEl.textContent = '00:00';
+          timerPill.className = 'inline-flex items-center gap-gutter-xs rounded-full bg-error-container text-on-error-container px-gutter-sm py-gutter-xs shrink-0 border border-error/40';
+          timeExpiredBanner.hidden = false;
+          renderQuestion();
+        } else if (remainingSeconds < 300) {
+          timerEl.textContent = formatted;
+          timerPill.className = 'inline-flex items-center gap-gutter-xs rounded-full bg-warning-container text-on-warning-container px-gutter-sm py-gutter-xs shrink-0 border border-warning/40';
+        } else {
+          timerEl.textContent = formatted;
+        }
+      }
+
+      btnToggleNav.addEventListener('click', function () {
+        const open = !mobileNavDrawer.hidden;
+        mobileNavDrawer.hidden = open;
+        btnToggleNav.setAttribute('aria-expanded', String(!open));
+      });
+
+      radios.forEach(function (radio) {
+        radio.addEventListener('change', function () {
+          if (isExpired || isSubmitted) return;
+          questions[currentIdx].selected = parseInt(radio.value, 10);
+          updateSelectionUI();
+          renderProgressAndGrid();
+          triggerAutosave(false);
+        });
+      });
+
+      btnMarkReview.addEventListener('click', function () {
+        questions[currentIdx].marked = !questions[currentIdx].marked;
+        renderQuestion();
+        popBookmarkIcon();
+        triggerAutosave(false);
+      });
+
+      btnPrev.addEventListener('click', function () {
+        if (currentIdx > 0) navigateTo(currentIdx - 1);
+      });
+
+      btnNext.addEventListener('click', function () {
+        if (currentIdx < TOTAL - 1) navigateTo(currentIdx + 1);
+      });
+
+      btnRetrySave.addEventListener('click', function () {
+        triggerAutosave(false);
+      });
+
+      btnSubmitBottom.addEventListener('click', openSubmitModal);
+      btnSubmitExpired.addEventListener('click', openSubmitModal);
+      btnModalClose.addEventListener('click', function () { submitModal.hidden = true; });
+      btnContinueQuiz.addEventListener('click', function () { submitModal.hidden = true; });
+      btnConfirmSubmit.addEventListener('click', function () {
+        isSubmitted = true;
+        submitModal.hidden = true;
+        const stats = getStats();
+        document.getElementById('final-total').textContent = String(TOTAL);
+        document.getElementById('final-answered').textContent = String(stats.answered);
+        document.getElementById('final-time').textContent = formatTimeNow();
+        document.getElementById('quiz-workspace').hidden = true;
+        document.getElementById('mobile-footer').hidden = true;
+        timeExpiredBanner.hidden = true;
+        document.getElementById('quiz-submitted-view').hidden = false;
+      });
+
+      setInterval(function () {
+        if (remainingSeconds > 0 && !isSubmitted) {
+          remainingSeconds -= 1;
+          updateTimerDisplay();
+        }
+      }, 1000);
+
+      renderQuestion();
+      updateTimerDisplay();
+    })();
+  </script>
+  <div id="app-nav-backdrop" class="hidden fixed inset-0 z-40 bg-on-surface/40" aria-hidden="true"></div>
+  <aside id="app-nav-drawer" aria-label="Primary navigation" class="hidden fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] bg-surface-container-lowest border-r border-outline-variant p-gutter-md flex flex-col justify-between shadow-xl">
+    <div class="flex flex-col gap-gutter-lg">
+      <div class="flex items-center justify-between gap-gutter-sm pb-gutter-sm border-b border-outline-variant">
+        <span class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Meridian Learn</span>
+        <button id="btn-close-nav" type="button" aria-label="Close navigation" class="inline-flex items-center justify-center w-8 h-8 rounded text-on-surface-variant hover:bg-surface-container-low">
+          <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <nav aria-label="Primary navigation" class="flex flex-col gap-gutter-xs">
+        <a href="#dashboard" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-variant font-label text-label-lg hover:bg-surface-container-low">
+          <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+          <span>Dashboard</span>
+        </a>
+        <a href="#courses" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-variant font-label text-label-lg hover:bg-surface-container-low">
+          <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4a2 2 0 0 1-2-2zM22 5a2 2 0 0 0-2-2h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6a2 2 0 0 0 2-2z"/></svg>
+          <span>Courses</span>
+        </a>
+        <a href="#quizzes" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-primary text-on-primary font-label text-label-lg">
+          <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9.5 9a2.5 2.5 0 0 1 4.5 1.5c0 1.5-2 2-2 3.5M12 17h.01"/></svg>
+          <span>Quizzes</span>
+        </a>
+        <a href="#tutor" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-variant font-label text-label-lg hover:bg-surface-container-low">
+          <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3zM5 16l.9 2.1L8 19l-2.1.9L5 22l-.9-2.1L2 19l2.1-.9L5 16zM19 15l.7 1.6L21.3 17l-1.6.7L19 19.3l-.7-1.6L16.7 17l1.6-.4L19 15z"/></svg>
+          <span>AI Tutor</span>
+        </a>
+        <a href="#progress" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-variant font-label text-label-lg hover:bg-surface-container-low">
+          <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8M17 7h4v4"/></svg>
+          <span>Progress</span>
+        </a>
+        <a href="#settings" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-variant font-label text-label-lg hover:bg-surface-container-low">
+          <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3h.1a1.6 1.6 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8v.1a1.6 1.6 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1Z"/></svg>
+          <span>Settings</span>
+        </a>
+      </nav>
+    </div>
+    <div class="pt-gutter-md border-t border-outline-variant flex items-center gap-gutter-sm">
+      <div class="w-9 h-9 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center font-label text-label-md shrink-0">AK</div>
+      <div class="flex flex-col min-w-0">
+        <span class="font-label text-label-md text-on-surface truncate">Asha Kulkarni</span>
+        <span class="font-body text-body-sm text-on-surface-variant truncate">Applied AI Cohort</span>
+      </div>
+    </div>
+  </aside>
+  <script>
+    (function () {
+      const openBtn = document.getElementById('btn-open-nav');
+      const closeBtn = document.getElementById('btn-close-nav');
+      const drawer = document.getElementById('app-nav-drawer');
+      const backdrop = document.getElementById('app-nav-backdrop');
+      if (!openBtn || !drawer) return;
+      function setOpen(open) {
+        drawer.classList.toggle('hidden', !open);
+        backdrop.classList.toggle('hidden', !open);
+        openBtn.setAttribute('aria-expanded', String(open));
+      }
+      openBtn.addEventListener('click', function () { setOpen(true); });
+      if (closeBtn) closeBtn.addEventListener('click', function () { setOpen(false); });
+      if (backdrop) backdrop.addEventListener('click', function () { setOpen(false); });
+    })();
+  </script>
+</body></html>

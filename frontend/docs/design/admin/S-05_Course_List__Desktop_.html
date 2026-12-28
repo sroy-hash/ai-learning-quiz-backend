@@ -1,0 +1,839 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Courses — Meridian Learn</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="f3da3738d4c863b6===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'prussian-slate': '#284B63',
+        'ming-teal': '#3C6E71',
+        'graphite': '#353535',
+        'platinum-gray': '#D9D9D9',
+        'pure-white': '#FFFFFF',
+        'primary': '#284B63',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#E6F2FF',
+        'on-primary-container': '#0C344A',
+        'secondary': '#3C6E71',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#C6FAFD',
+        'on-secondary-container': '#003739',
+        'surface': '#FCFCFF',
+        'surface-container-low': '#F3F0F0',
+        'surface-container': '#ECEFEF',
+        'surface-container-high': '#E4E2E1',
+        'surface-container-lowest': '#FFFFFF',
+        'on-surface': '#353535',
+        'on-surface-variant': '#5A5F64',
+        'outline': '#72787D',
+        'outline-variant': '#D9D9D9',
+        'success': '#1B6D24',
+        'on-success': '#FFFFFF',
+        'success-container': '#C8FFBF',
+        'on-success-container': '#003909',
+        'warning': '#9B4500',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFEDE5',
+        'on-warning-container': '#532200',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690005',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Text:wght@500;600;700&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    @keyframes meridianEnter {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    main > * {
+      animation: meridianEnter 220ms cubic-bezier(0.2, 0, 0, 1) both;
+    }
+    main > *:nth-child(2) { animation-delay: 40ms; }
+    main > *:nth-child(3) { animation-delay: 80ms; }
+    button, a, input, select, textarea {
+      transition: background-color 120ms ease-out, border-color 120ms ease-out, color 120ms ease-out, transform 120ms ease-out, box-shadow 120ms ease-out;
+    }
+    button:active:not(:disabled) { transform: scale(0.985); }
+    aside[data-collapsed="true"] { width: 76px; }
+    aside[data-collapsed="true"] .sidebar-label,
+    aside[data-collapsed="true"] .sidebar-group-title,
+    aside[data-collapsed="true"] .sidebar-org-meta,
+    aside[data-collapsed="true"] .sidebar-profile-meta { display: none; }
+    aside[data-collapsed="true"] .sidebar-nav-link {
+      justify-content: center;
+      padding-left: 8px;
+      padding-right: 8px;
+    }
+    aside[data-collapsed="true"] .sidebar-brand-row,
+    aside[data-collapsed="true"] .sidebar-profile-row { justify-content: center; }
+    @media (prefers-reduced-motion: reduce) {
+      main > * { animation: none !important; }
+      button, a, input, select, textarea { transition: none !important; }
+      button:active:not(:disabled) { transform: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased">
+  <div class="min-h-screen flex bg-surface">
+    <!-- Collapsible Left Sidebar (Shell Parity with S-04) -->
+    <aside id="admin-sidebar" data-collapsed="false" class="w-64 shrink-0 min-h-screen bg-surface-container-lowest border-r border-outline-variant flex flex-col justify-between p-gutter-md transition-[width] duration-200 ease-out">
+      <div class="flex flex-col gap-gutter-lg">
+        <div class="flex flex-col gap-gutter-sm">
+          <div class="sidebar-brand-row flex items-center justify-between gap-gutter-sm">
+            <a href="../dashboard-desktop/RoleDashboardDesktop.html" class="flex items-center gap-gutter-sm min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded">
+              <span class="inline-flex items-center justify-center w-9 h-9 rounded bg-primary text-on-primary shrink-0">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">school</span>
+              </span>
+              <div class="sidebar-org-meta flex flex-col min-w-0">
+                <span class="font-headline text-headline-sm text-on-surface truncate" data-design-text-token="headline-sm">Meridian Learn</span>
+                <span class="font-label text-label-sm text-on-surface-variant truncate" data-design-text-token="label-sm">Nisum Consulting Pvt Ltd</span>
+              </div>
+            </a>
+            <button id="sidebar-collapse-btn" type="button" aria-label="Collapse sidebar" aria-expanded="true" class="inline-flex items-center justify-center w-8 h-8 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface shrink-0">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">dock_to_left</span>
+            </button>
+          </div>
+          <div class="sidebar-org-meta rounded bg-surface-container-low border border-outline-variant px-gutter-sm py-gutter-xs flex items-center justify-between gap-gutter-xs">
+            <span class="font-label text-label-sm text-on-surface-variant truncate">Workspace</span>
+            <span class="font-label text-label-sm text-primary truncate">Applied AI</span>
+          </div>
+        </div>
+
+        <nav aria-label="Primary navigation" class="flex flex-col gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="sidebar-group-title px-gutter-sm font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Workspace</span>
+            <a href="../dashboard-desktop/RoleDashboardDesktop.html" title="Dashboard" class="sidebar-nav-link flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-surface-variant font-label text-label-lg hover:bg-surface-container-low hover:text-on-surface">
+              <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">dashboard</span>
+              <span class="sidebar-label truncate">Dashboard</span>
+            </a>
+            <a href="#courses" aria-current="page" title="Courses" class="sidebar-nav-link flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded bg-primary text-on-primary font-label text-label-lg">
+              <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">menu_book</span>
+              <span class="sidebar-label truncate">Courses</span>
+            </a>
+            <a href="../learners-desktop/LearnersDesktop.html" data-admin-only="true" title="Team Members" class="sidebar-nav-link flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-surface-variant font-label text-label-lg hover:bg-surface-container-low hover:text-on-surface">
+              <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">group</span>
+              <span class="sidebar-label truncate">Team Members</span>
+            </a>
+            <a href="../quiz-list-desktop/QuizListDesktop.html" title="Quizzes" class="sidebar-nav-link flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-surface-variant font-label text-label-lg hover:bg-surface-container-low hover:text-on-surface">
+              <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">quiz</span>
+              <span class="sidebar-label truncate">Quizzes</span>
+            </a>
+            <a href="../assignments-desktop/AssignmentsDesktop.html" title="Assignments" class="sidebar-nav-link flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-surface-variant font-label text-label-lg hover:bg-surface-container-low hover:text-on-surface">
+              <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">assignment</span>
+              <span class="sidebar-label truncate">Assignments</span>
+            </a>
+            <a href="../trainer-results-desktop/TrainerResultsDesktop.html" data-staff-only="true" title="Analytics" class="sidebar-nav-link flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-surface-variant font-label text-label-lg hover:bg-surface-container-low hover:text-on-surface">
+              <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">insights</span>
+              <span class="sidebar-label truncate">Analytics</span>
+            </a>
+          </div>
+
+          <div data-admin-only="true" class="flex flex-col gap-gutter-xs">
+            <span class="sidebar-group-title px-gutter-sm font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Administration</span>
+            <a href="../team-invitations-desktop/TeamInvitationsDesktop.html" title="Invitations" class="sidebar-nav-link flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-surface-variant font-label text-label-lg hover:bg-surface-container-low hover:text-on-surface">
+              <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">mail</span>
+              <span class="sidebar-label truncate">Invitations</span>
+            </a>
+            <a href="../usage-cost-desktop/UsageCostDesktop.html" title="AI Usage &amp; Cost" class="sidebar-nav-link flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-surface-variant font-label text-label-lg hover:bg-surface-container-low hover:text-on-surface">
+              <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">token</span>
+              <span class="sidebar-label truncate">AI Usage &amp; Cost</span>
+            </a>
+            <a href="#org-settings" title="Organisation Settings" class="sidebar-nav-link flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-surface-variant font-label text-label-lg hover:bg-surface-container-low hover:text-on-surface">
+              <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">settings</span>
+              <span class="sidebar-label truncate">Organisation Settings</span>
+            </a>
+          </div>
+        </nav>
+      </div>
+
+      <!-- Logged-in User Profile -->
+      <div class="relative pt-gutter-md border-t border-outline-variant">
+        <div class="sidebar-profile-row flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm min-w-0">
+            <div class="w-9 h-9 rounded-full bg-primary text-on-primary flex items-center justify-center font-label text-label-md shrink-0">
+              <span id="sidebar-avatar">ST</span>
+            </div>
+            <div class="sidebar-profile-meta flex flex-col min-w-0">
+              <span id="sidebar-user-name" class="font-label text-label-md text-on-surface truncate">Sana Tiwari</span>
+              <span id="sidebar-user-role" class="font-body text-body-sm text-on-surface-variant truncate">Admin</span>
+            </div>
+          </div>
+          <a href="../login-desktop/LogInDesktop.html" title="Log out" aria-label="Log out" class="sidebar-profile-meta inline-flex items-center justify-center w-8 h-8 rounded text-on-surface-variant hover:bg-error-container hover:text-error">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">logout</span>
+          </a>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <!-- Top Navigation Bar -->
+      <header class="sticky top-0 z-20 bg-surface-container-lowest border-b border-outline-variant px-gutter-xl py-gutter-sm flex items-center justify-between gap-gutter-md">
+        <nav aria-label="Breadcrumb" class="flex items-center gap-gutter-sm">
+          <span class="font-label text-label-md text-on-surface-variant">Workspace</span>
+          <span class="text-outline-variant" aria-hidden="true">/</span>
+          <span class="font-label text-label-md text-on-surface">Courses</span>
+        </nav>
+
+        <div class="flex items-center gap-gutter-md">
+          <div class="flex items-center gap-gutter-xs">
+            <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">apartment</span>
+            <span class="font-label text-label-md text-on-surface">Nisum Consulting Pvt Ltd</span>
+          </div>
+
+          <span id="topbar-role-badge" class="inline-flex items-center gap-gutter-xs rounded-full bg-primary-container text-on-primary-container px-gutter-sm py-gutter-xs font-label text-label-sm">
+            <span class="material-symbols-outlined text-label-md" aria-hidden="true">verified_user</span>
+            <span id="topbar-role-text">Admin</span>
+          </span>
+
+          <div class="relative">
+            <button id="topbar-account-btn" type="button" aria-haspopup="true" aria-expanded="false" class="flex items-center gap-gutter-sm rounded-full pl-1 pr-gutter-sm py-1 hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <span id="topbar-avatar" class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center font-label text-label-sm">ST</span>
+              <span id="topbar-user-name" class="font-label text-label-md text-on-surface">Sana Tiwari</span>
+              <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">expand_more</span>
+            </button>
+            <div id="topbar-account-menu" hidden class="absolute right-0 mt-2 w-52 bg-surface-container-lowest border border-outline-variant rounded-md shadow-lg p-gutter-xs flex flex-col gap-gutter-xs z-30">
+              <div class="px-gutter-sm py-gutter-xs border-b border-outline-variant">
+                <p id="menu-user-name" class="font-label text-label-md text-on-surface">Sana Tiwari</p>
+                <p id="menu-user-meta" class="font-body text-body-sm text-on-surface-variant">sana@nisum.com · Admin</p>
+              </div>
+              <a href="../login-desktop/LogInDesktop.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded text-error font-label text-label-md hover:bg-error-container">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">logout</span>
+                <span>Log out</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Page Body -->
+      <main class="flex-1 p-gutter-lg max-w-[1360px] w-full mx-auto flex flex-col gap-gutter-lg">
+        <!-- Success Notification Banner -->
+        <div id="toast-banner" hidden role="status" class="rounded-md bg-success-container text-on-success-container border border-outline-variant px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">check_circle</span>
+            <span id="toast-message" class="font-label text-label-md">Course created successfully.</span>
+          </div>
+          <button id="toast-close-btn" type="button" aria-label="Dismiss notification" class="text-on-success-container hover:opacity-75">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <!-- 2. Page Header -->
+        <section class="flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 id="page-title" class="font-headline text-headline-lg text-on-surface text-balance" data-design-text-token="headline-lg">Courses</h1>
+            <p id="page-subtitle" class="font-body text-body-md text-on-surface-variant text-pretty" data-design-text-token="body-md">
+              Create, organise and manage your organisation&#39;s learning courses.
+            </p>
+          </div>
+          <button id="new-course-btn" data-staff-only="true" type="button" class="inline-flex items-center justify-center gap-gutter-xs rounded bg-primary text-on-primary px-gutter-md py-gutter-sm font-label text-label-lg hover:bg-on-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+            <span>New Course</span>
+          </button>
+        </section>
+
+        <!-- 3. Search and Course Controls Toolbar -->
+        <section aria-label="Course search and display controls" class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md shadow-sm flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex flex-wrap items-center gap-gutter-sm flex-1 min-w-[260px]">
+            <div class="relative flex-1 max-w-md min-w-[220px]">
+              <span class="material-symbols-outlined text-title-md text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+              <input id="course-search-input" type="search" placeholder="Search courses..." aria-label="Search courses" class="w-full rounded border border-outline-variant bg-surface text-on-surface pl-10 pr-9 py-gutter-xs font-body text-body-md placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary">
+              <button id="clear-search-btn" type="button" hidden aria-label="Clear search" class="absolute right-2 top-1/2 -translate-y-1/2 inline-flex items-center justify-center w-6 h-6 rounded text-on-surface-variant hover:text-on-surface">
+                <span class="material-symbols-outlined text-body-md" aria-hidden="true">close</span>
+              </button>
+            </div>
+
+            <span id="course-count-label" class="font-label text-label-md text-on-surface-variant tabular-nums">6 courses</span>
+          </div>
+
+          <div class="flex items-center gap-gutter-sm">
+            <label for="course-sort-select" class="sr-only">Sort courses</label>
+            <select id="course-sort-select" class="rounded border border-outline-variant bg-surface text-on-surface pl-gutter-sm pr-gutter-lg py-gutter-xs font-label text-label-md focus:border-primary focus:ring-1 focus:ring-primary">
+              <option value="az" selected>Name A–Z</option>
+              <option value="za">Name Z–A</option>
+            </select>
+
+            <div class="inline-flex items-center bg-surface-container-low p-1 rounded border border-outline-variant" role="group" aria-label="View mode">
+              <button id="view-grid-btn" type="button" aria-label="Grid view" aria-pressed="true" class="inline-flex items-center justify-center w-8 h-8 rounded-sm bg-surface-container-lowest text-primary border border-outline-variant">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">grid_view</span>
+              </button>
+              <button id="view-list-btn" type="button" aria-label="List view" aria-pressed="false" class="inline-flex items-center justify-center w-8 h-8 rounded-sm text-on-surface-variant border border-transparent hover:text-on-surface">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">view_list</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. Course Card Grid / List Container -->
+        <section id="courses-grid" aria-label="Courses list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md items-stretch">
+          <!-- Cards populated via script below with full static SSR fallback on initial load -->
+        </section>
+
+        <!-- 11. Loading State Skeleton (hidden by default) -->
+        <section id="state-loading" hidden aria-label="Loading courses" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md animate-pulse">
+            <div class="h-10 w-10 rounded bg-surface-container"></div>
+            <div class="h-5 w-3/4 rounded bg-surface-container"></div>
+            <div class="h-4 w-full rounded bg-surface-container-low"></div>
+            <div class="h-4 w-5/6 rounded bg-surface-container-low"></div>
+            <div class="h-9 w-full rounded bg-surface-container mt-auto"></div>
+          </div>
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md animate-pulse">
+            <div class="h-10 w-10 rounded bg-surface-container"></div>
+            <div class="h-5 w-2/3 rounded bg-surface-container"></div>
+            <div class="h-4 w-full rounded bg-surface-container-low"></div>
+            <div class="h-4 w-4/6 rounded bg-surface-container-low"></div>
+            <div class="h-9 w-full rounded bg-surface-container mt-auto"></div>
+          </div>
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md animate-pulse">
+            <div class="h-10 w-10 rounded bg-surface-container"></div>
+            <div class="h-5 w-3/5 rounded bg-surface-container"></div>
+            <div class="h-4 w-full rounded bg-surface-container-low"></div>
+            <div class="h-4 w-5/6 rounded bg-surface-container-low"></div>
+            <div class="h-9 w-full rounded bg-surface-container mt-auto"></div>
+          </div>
+        </section>
+
+        <!-- 11. Empty State (No courses / Search empty) -->
+        <section id="state-empty" hidden class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-xl text-center flex flex-col items-center justify-center gap-gutter-md">
+          <span class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-surface-container-low text-on-surface-variant">
+            <span class="material-symbols-outlined text-headline-md" aria-hidden="true">menu_book</span>
+          </span>
+          <div class="flex flex-col gap-gutter-xs max-w-md">
+            <h2 id="empty-heading" class="font-headline text-headline-sm text-on-surface">No courses yet</h2>
+            <p id="empty-desc" class="font-body text-body-md text-on-surface-variant">Create your first course to get started.</p>
+          </div>
+          <button id="empty-action-btn" type="button" class="inline-flex items-center justify-center gap-gutter-xs rounded bg-primary text-on-primary px-gutter-md py-gutter-sm font-label text-label-lg hover:bg-on-primary-container">
+            Create Course
+          </button>
+        </section>
+
+        <!-- 11. Error State -->
+        <section id="state-error" hidden class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-xl text-center flex flex-col items-center justify-center gap-gutter-md">
+          <span class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-error-container text-error">
+            <span class="material-symbols-outlined text-headline-md" aria-hidden="true">error</span>
+          </span>
+          <div class="flex flex-col gap-gutter-xs max-w-md">
+            <h2 class="font-headline text-headline-sm text-on-surface">Unable to load courses</h2>
+            <p class="font-body text-body-md text-on-surface-variant">There was a problem connecting to the course service. Please try again.</p>
+          </div>
+          <button id="retry-load-btn" type="button" class="inline-flex items-center justify-center gap-gutter-xs rounded bg-primary text-on-primary px-gutter-md py-gutter-sm font-label text-label-lg hover:bg-on-primary-container">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">refresh</span>
+            <span>Retry</span>
+          </button>
+        </section>
+
+        <!-- Pagination Controls -->
+        <nav id="pagination-bar" aria-label="Course pagination" class="flex items-center justify-between gap-gutter-md pt-gutter-sm border-t border-outline-variant">
+          <span id="pagination-summary" class="font-body text-body-sm text-on-surface-variant tabular-nums">Showing 1–6 of 6 courses</span>
+          <div class="flex items-center gap-gutter-xs">
+            <button id="prev-page-btn" type="button" disabled class="px-gutter-sm py-gutter-xs rounded border border-outline-variant bg-surface-container-lowest text-on-surface-variant font-label text-label-md disabled:opacity-50">Previous</button>
+            <span class="px-gutter-sm py-gutter-xs rounded bg-primary text-on-primary font-label text-label-md tabular-nums">1</span>
+            <button id="next-page-btn" type="button" disabled class="px-gutter-sm py-gutter-xs rounded border border-outline-variant bg-surface-container-lowest text-on-surface-variant font-label text-label-md disabled:opacity-50">Next</button>
+          </div>
+        </nav>
+      </main>
+    </div>
+  </div>
+
+  <!-- 7 & 8. Create / Edit Course Modal -->
+  <div id="course-modal-backdrop" hidden class="fixed inset-0 z-40 bg-on-surface/40 backdrop-blur-[1px] flex items-center justify-center p-gutter-md">
+    <div role="dialog" aria-modal="true" aria-labelledby="course-modal-title" class="w-full max-w-lg bg-surface-container-lowest border border-outline-variant rounded-md shadow-xl p-gutter-lg flex flex-col gap-gutter-md">
+      <header class="flex items-start justify-between gap-gutter-sm">
+        <div class="flex flex-col gap-gutter-xs">
+          <h2 id="course-modal-title" class="font-headline text-headline-sm text-on-surface">Create a new course</h2>
+          <p id="course-modal-subtitle" class="font-body text-body-sm text-on-surface-variant">Set up a new course for your organisation.</p>
+        </div>
+        <button id="course-modal-close" type="button" aria-label="Close modal" class="inline-flex items-center justify-center w-8 h-8 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
+        </button>
+      </header>
+
+      <div id="course-modal-error" hidden role="alert" class="rounded bg-error-container text-on-error-container px-gutter-sm py-gutter-xs font-body text-body-sm flex items-center gap-gutter-xs">
+        <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">error</span>
+        <span id="course-modal-error-text">Course title is required.</span>
+      </div>
+
+      <form id="course-modal-form" class="flex flex-col gap-gutter-md" novalidate>
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="course-title-input" class="font-label text-label-md text-on-surface">Course title <span class="text-error">*</span></label>
+          <input id="course-title-input" type="text" required placeholder="e.g. Generative AI Training" class="w-full rounded border border-outline-variant bg-surface text-on-surface px-gutter-md py-gutter-sm font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary">
+        </div>
+
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="course-desc-input" class="font-label text-label-md text-on-surface">Course description</label>
+          <textarea id="course-desc-input" rows="3" placeholder="Brief summary of what learners will master..." class="w-full rounded border border-outline-variant bg-surface text-on-surface px-gutter-md py-gutter-sm font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary"></textarea>
+        </div>
+
+        <footer class="flex items-center justify-end gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
+          <button id="course-modal-cancel" type="button" class="px-gutter-md py-gutter-sm rounded border border-outline-variant bg-surface-container-lowest text-on-surface font-label text-label-md hover:bg-surface-container-low">Cancel</button>
+          <button id="course-modal-submit" type="submit" class="px-gutter-md py-gutter-sm rounded bg-primary text-on-primary font-label text-label-md hover:bg-on-primary-container">Create Course</button>
+        </footer>
+      </form>
+    </div>
+  </div>
+
+  <!-- 9. Delete Course Confirmation Dialog -->
+  <div id="delete-modal-backdrop" hidden class="fixed inset-0 z-40 bg-on-surface/40 backdrop-blur-[1px] flex items-center justify-center p-gutter-md">
+    <div role="alertdialog" aria-modal="true" aria-labelledby="delete-modal-title" class="w-full max-w-md bg-surface-container-lowest border border-outline-variant rounded-md shadow-xl p-gutter-lg flex flex-col gap-gutter-md">
+      <div class="flex items-start gap-gutter-sm">
+        <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-error-container text-error shrink-0">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">delete</span>
+        </span>
+        <div class="flex flex-col gap-gutter-xs">
+          <h2 id="delete-modal-title" class="font-headline text-headline-sm text-on-surface">Delete course?</h2>
+          <p id="delete-course-name" class="font-label text-label-md text-on-surface"></p>
+          <p class="font-body text-body-sm text-on-surface-variant">
+            Deleting this course will permanently remove the course and its associated content. This action cannot be undone.
+          </p>
+        </div>
+      </div>
+
+      <footer class="flex items-center justify-end gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
+        <button id="delete-modal-cancel" type="button" class="px-gutter-md py-gutter-sm rounded border border-outline-variant bg-surface-container-lowest text-on-surface font-label text-label-md hover:bg-surface-container-low">Cancel</button>
+        <button id="delete-modal-confirm" type="button" class="px-gutter-md py-gutter-sm rounded bg-error text-on-error font-label text-label-md hover:opacity-90">Delete Course</button>
+      </footer>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // Role variant derived from authenticated session (?role=admin|trainer|learner)
+      const params = new URLSearchParams(window.location.search);
+      const role = ['admin', 'trainer', 'learner'].includes(params.get('role')) ? params.get('role') : 'admin';
+      const isStaff = role === 'admin' || role === 'trainer';
+
+      const roleProfiles = {
+        admin: { name: 'Sana Tiwari', initials: 'ST', label: 'Admin', email: 'sana@nisum.com' },
+        trainer: { name: 'Rohan Mehta', initials: 'RM', label: 'Trainer', email: 'rohan@nisum.com' },
+        learner: { name: 'Asha Kulkarni', initials: 'AK', label: 'Learner', email: 'asha@nisum.com' }
+      };
+      const profile = roleProfiles[role];
+
+      document.getElementById('sidebar-avatar').textContent = profile.initials;
+      document.getElementById('sidebar-user-name').textContent = profile.name;
+      document.getElementById('sidebar-user-role').textContent = profile.label;
+      document.getElementById('topbar-avatar').textContent = profile.initials;
+      document.getElementById('topbar-user-name').textContent = profile.name;
+      document.getElementById('topbar-role-text').textContent = profile.label;
+      document.getElementById('menu-user-name').textContent = profile.name;
+      document.getElementById('menu-user-meta').textContent = profile.email + ' · ' + profile.label;
+
+      if (role === 'learner') {
+        document.getElementById('page-title').textContent = 'My Courses';
+        document.getElementById('page-subtitle').textContent = 'Explore your enrolled courses and continue your learning journey.';
+        document.querySelectorAll('[data-staff-only="true"]').forEach(function (el) { el.setAttribute('hidden', ''); });
+        document.querySelectorAll('[data-admin-only="true"]').forEach(function (el) { el.setAttribute('hidden', ''); });
+      } else if (role === 'trainer') {
+        document.querySelectorAll('[data-admin-only="true"]').forEach(function (el) { el.setAttribute('hidden', ''); });
+      }
+
+      // Sidebar collapse
+      const sidebar = document.getElementById('admin-sidebar');
+      const collapseBtn = document.getElementById('sidebar-collapse-btn');
+      if (sidebar && collapseBtn) {
+        collapseBtn.addEventListener('click', function () {
+          const isCollapsed = sidebar.getAttribute('data-collapsed') === 'true';
+          sidebar.setAttribute('data-collapsed', isCollapsed ? 'false' : 'true');
+          collapseBtn.setAttribute('aria-expanded', isCollapsed ? 'true' : 'false');
+        });
+      }
+
+      // Topbar account dropdown
+      const accountBtn = document.getElementById('topbar-account-btn');
+      const accountMenu = document.getElementById('topbar-account-menu');
+      if (accountBtn && accountMenu) {
+        accountBtn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          const open = !accountMenu.hasAttribute('hidden');
+          if (open) { accountMenu.setAttribute('hidden', ''); accountBtn.setAttribute('aria-expanded', 'false'); }
+          else { accountMenu.removeAttribute('hidden'); accountBtn.setAttribute('aria-expanded', 'true'); }
+        });
+      }
+
+      // Sample courses
+      let courses = [
+        { id: 'c1', title: 'Generative AI Training', desc: 'Learn large language models, prompt engineering and generative AI fundamentals.', creator: 'Sana Tiwari', topics: 8, quizzes: 5, learners: 24, icon: 'auto_awesome', accent: 'bg-primary-container text-primary' },
+        { id: 'c2', title: 'Python Fundamentals', desc: 'Master Python programming and essential development concepts.', creator: 'Rohan Mehta', topics: 12, quizzes: 8, learners: 36, icon: 'code', accent: 'bg-secondary-container text-secondary' },
+        { id: 'c3', title: 'RAG & LLM Applications', desc: 'Build intelligent applications using retrieval-augmented generation.', creator: 'Maya Lin', topics: 6, quizzes: 4, learners: 18, icon: 'hub', accent: 'bg-primary-container text-primary' },
+        { id: 'c4', title: 'Prompt Engineering', desc: 'Learn to design effective prompts for generative AI models.', creator: 'Sana Tiwari', topics: 5, quizzes: 3, learners: 21, icon: 'edit_note', accent: 'bg-secondary-container text-secondary' },
+        { id: 'c5', title: 'FastAPI Development', desc: 'Build modern and scalable APIs using Python and FastAPI.', creator: 'Rohan Mehta', topics: 9, quizzes: 6, learners: 16, icon: 'api', accent: 'bg-primary-container text-primary' },
+        { id: 'c6', title: 'AI Evaluation & Testing', desc: 'Understand AI quality, evaluation techniques and application reliability.', creator: 'Maya Lin', topics: 7, quizzes: 4, learners: 12, icon: 'verified', accent: 'bg-secondary-container text-secondary' }
+      ];
+
+      let searchQuery = '';
+      let sortOrder = 'az';
+      let viewMode = 'grid';
+      let editingId = null;
+      let deletingId = null;
+
+      const gridEl = document.getElementById('courses-grid');
+      const emptyEl = document.getElementById('state-empty');
+      const emptyHeading = document.getElementById('empty-heading');
+      const emptyDesc = document.getElementById('empty-desc');
+      const emptyActionBtn = document.getElementById('empty-action-btn');
+      const countLabel = document.getElementById('course-count-label');
+      const paginationBar = document.getElementById('pagination-bar');
+      const paginationSummary = document.getElementById('pagination-summary');
+      const searchInput = document.getElementById('course-search-input');
+      const clearSearchBtn = document.getElementById('clear-search-btn');
+
+      function renderCourses() {
+        const filtered = courses
+          .filter(function (c) {
+            return c.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                   c.desc.toLowerCase().includes(searchQuery.toLowerCase());
+          })
+          .sort(function (a, b) {
+            return sortOrder === 'az' ? a.title.localeCompare(b.title) : b.title.localeCompare(a.title);
+          });
+
+        countLabel.textContent = filtered.length + (filtered.length === 1 ? ' course' : ' courses');
+        clearSearchBtn.hidden = !searchQuery;
+
+        if (filtered.length === 0) {
+          gridEl.setAttribute('hidden', '');
+          paginationBar.setAttribute('hidden', '');
+          emptyEl.removeAttribute('hidden');
+          if (searchQuery) {
+            emptyHeading.textContent = 'No courses found';
+            emptyDesc.textContent = 'Try searching with a different keyword.';
+            emptyActionBtn.textContent = 'Clear Search';
+            emptyActionBtn.hidden = false;
+            emptyActionBtn.onclick = function () { searchQuery = ''; searchInput.value = ''; renderCourses(); };
+          } else if (!isStaff) {
+            emptyHeading.textContent = 'No courses assigned yet';
+            emptyDesc.textContent = 'Your enrolled courses will appear here. Contact your trainer or administrator for access.';
+            emptyActionBtn.hidden = true;
+          } else {
+            emptyHeading.textContent = 'No courses yet';
+            emptyDesc.textContent = 'Create your first course to get started.';
+            emptyActionBtn.textContent = 'Create Course';
+            emptyActionBtn.hidden = false;
+            emptyActionBtn.onclick = openCreateModal;
+          }
+          return;
+        }
+
+        emptyEl.setAttribute('hidden', '');
+        gridEl.removeAttribute('hidden');
+        paginationBar.removeAttribute('hidden');
+        paginationSummary.textContent = 'Showing 1–' + filtered.length + ' of ' + filtered.length + ' courses';
+
+        gridEl.className = viewMode === 'grid'
+          ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md items-stretch'
+          : 'flex flex-col gap-gutter-sm';
+
+        gridEl.innerHTML = filtered.map(function (c) {
+          const menuHtml = isStaff ? `
+            <div class="relative">
+              <button type="button" data-card-menu-btn="${c.id}" aria-label="Course actions for ${c.title}" class="inline-flex items-center justify-center w-8 h-8 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">more_vert</span>
+              </button>
+              <div data-card-menu="${c.id}" hidden class="absolute right-0 top-9 w-48 bg-surface-container-lowest border border-outline-variant rounded-md shadow-lg p-gutter-xs flex flex-col gap-gutter-xs z-20">
+                <a href="../course-detail-desktop/CourseDetailDesktop.html" class="px-gutter-sm py-gutter-xs rounded text-body-sm text-on-surface hover:bg-surface-container-low">Open Course</a>
+                <button type="button" data-edit-course="${c.id}" class="text-left px-gutter-sm py-gutter-xs rounded text-body-sm text-on-surface hover:bg-surface-container-low">Edit Course</button>
+                <a href="../learners-desktop/LearnersDesktop.html" class="px-gutter-sm py-gutter-xs rounded text-body-sm text-on-surface hover:bg-surface-container-low">Manage Learners</a>
+                <a href="../topics-desktop/TopicsDesktop.html" class="px-gutter-sm py-gutter-xs rounded text-body-sm text-on-surface hover:bg-surface-container-low">Manage Topics</a>
+                <button type="button" data-delete-course="${c.id}" class="text-left px-gutter-sm py-gutter-xs rounded text-body-sm text-error hover:bg-error-container">Delete Course</button>
+              </div>
+            </div>` : '';
+
+          const learnersStat = isStaff ? `<span>${c.learners} learners</span>` : '';
+          const ctaLabel = isStaff ? 'Manage Course' : 'Open Course';
+
+          if (viewMode === 'list') {
+            return `
+              <article class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md shadow-sm hover:border-primary flex flex-wrap items-center justify-between gap-gutter-md">
+                <div class="flex items-center gap-gutter-md min-w-0 flex-1">
+                  <span class="inline-flex items-center justify-center w-10 h-10 rounded ${c.accent} shrink-0">
+                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">${c.icon}</span>
+                  </span>
+                  <div class="flex flex-col min-w-0">
+                    <h2 class="font-title text-title-md text-on-surface truncate">${c.title}</h2>
+                    <p class="font-body text-body-sm text-on-surface-variant line-clamp-1">${c.desc}</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-gutter-md shrink-0">
+                  <div class="flex items-center gap-gutter-sm font-label text-label-sm text-on-surface-variant tabular-nums">
+                    <span>${c.topics} topics</span>
+                    <span>·</span>
+                    <span>${c.quizzes} quizzes</span>
+                    ${isStaff ? `<span>·</span>${learnersStat}` : ''}
+                  </div>
+                  <a href="../course-detail-desktop/CourseDetailDesktop.html" class="inline-flex items-center justify-center rounded bg-primary text-on-primary px-gutter-md py-gutter-xs font-label text-label-md hover:bg-on-primary-container">${ctaLabel}</a>
+                  ${menuHtml}
+                </div>
+              </article>`;
+          }
+
+          return `
+            <article class="h-full bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg shadow-sm hover:border-primary flex flex-col justify-between gap-gutter-md">
+              <div class="flex flex-col gap-gutter-sm">
+                <div class="flex items-start justify-between gap-gutter-sm">
+                  <span class="inline-flex items-center justify-center w-10 h-10 rounded ${c.accent}">
+                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">${c.icon}</span>
+                  </span>
+                  ${menuHtml}
+                </div>
+                <div class="flex flex-col gap-gutter-xs">
+                  <h2 class="font-headline text-headline-sm text-on-surface">${c.title}</h2>
+                  <p class="font-body text-body-sm text-on-surface-variant line-clamp-2">${c.desc}</p>
+                </div>
+                <p class="font-label text-label-sm text-on-surface-variant">By ${c.creator}</p>
+              </div>
+
+              <div class="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
+                <div class="flex items-center justify-between gap-gutter-xs font-label text-label-sm text-on-surface-variant tabular-nums">
+                  <span>${c.topics} topics</span>
+                  <span>${c.quizzes} quizzes</span>
+                  ${learnersStat}
+                </div>
+                <a href="../course-detail-desktop/CourseDetailDesktop.html" class="w-full inline-flex items-center justify-center rounded bg-primary text-on-primary px-gutter-md py-gutter-sm font-label text-label-md hover:bg-on-primary-container">${ctaLabel}</a>
+              </div>
+            </article>`;
+        }).join('');
+
+        // Bind card action menus
+        gridEl.querySelectorAll('[data-card-menu-btn]').forEach(function (btn) {
+          btn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            const id = btn.getAttribute('data-card-menu-btn');
+            const menu = gridEl.querySelector('[data-card-menu="' + id + '"]');
+            gridEl.querySelectorAll('[data-card-menu]').forEach(function (m) {
+              if (m !== menu) m.setAttribute('hidden', '');
+            });
+            if (menu) {
+              if (menu.hasAttribute('hidden')) menu.removeAttribute('hidden');
+              else menu.setAttribute('hidden', '');
+            }
+          });
+        });
+
+        gridEl.querySelectorAll('[data-edit-course]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            openEditModal(btn.getAttribute('data-edit-course'));
+          });
+        });
+
+        gridEl.querySelectorAll('[data-delete-course]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            openDeleteModal(btn.getAttribute('data-delete-course'));
+          });
+        });
+      }
+
+      document.addEventListener('click', function () {
+        if (accountMenu) accountMenu.setAttribute('hidden', '');
+        gridEl.querySelectorAll('[data-card-menu]').forEach(function (m) { m.setAttribute('hidden', ''); });
+      });
+
+      searchInput.addEventListener('input', function () {
+        searchQuery = searchInput.value;
+        renderCourses();
+      });
+      clearSearchBtn.addEventListener('click', function () {
+        searchQuery = '';
+        searchInput.value = '';
+        renderCourses();
+      });
+      document.getElementById('course-sort-select').addEventListener('change', function (e) {
+        sortOrder = e.target.value;
+        renderCourses();
+      });
+
+      const gridBtn = document.getElementById('view-grid-btn');
+      const listBtn = document.getElementById('view-list-btn');
+      gridBtn.addEventListener('click', function () {
+        viewMode = 'grid';
+        gridBtn.classList.add('bg-surface-container-lowest', 'text-primary', 'border-outline-variant');
+        listBtn.classList.remove('bg-surface-container-lowest', 'text-primary', 'border-outline-variant');
+        renderCourses();
+      });
+      listBtn.addEventListener('click', function () {
+        viewMode = 'list';
+        listBtn.classList.add('bg-surface-container-lowest', 'text-primary', 'border-outline-variant');
+        gridBtn.classList.remove('bg-surface-container-lowest', 'text-primary', 'border-outline-variant');
+        renderCourses();
+      });
+
+      // Modals
+      const courseModal = document.getElementById('course-modal-backdrop');
+      const modalTitle = document.getElementById('course-modal-title');
+      const modalSubtitle = document.getElementById('course-modal-subtitle');
+      const modalSubmit = document.getElementById('course-modal-submit');
+      const modalError = document.getElementById('course-modal-error');
+      const titleInput = document.getElementById('course-title-input');
+      const descInput = document.getElementById('course-desc-input');
+
+      function showToast(msg) {
+        const toast = document.getElementById('toast-banner');
+        document.getElementById('toast-message').textContent = msg;
+        toast.removeAttribute('hidden');
+      }
+      document.getElementById('toast-close-btn').addEventListener('click', function () {
+        document.getElementById('toast-banner').setAttribute('hidden', '');
+      });
+
+      function openCreateModal() {
+        editingId = null;
+        modalTitle.textContent = 'Create a new course';
+        modalSubtitle.textContent = 'Set up a new course for your organisation.';
+        modalSubmit.textContent = 'Create Course';
+        titleInput.value = '';
+        descInput.value = '';
+        modalError.setAttribute('hidden', '');
+        courseModal.removeAttribute('hidden');
+      }
+
+      function openEditModal(id) {
+        const c = courses.find(function (item) { return item.id === id; });
+        if (!c) return;
+        editingId = id;
+        modalTitle.textContent = 'Edit course';
+        modalSubtitle.textContent = 'Update course title and description.';
+        modalSubmit.textContent = 'Save Changes';
+        titleInput.value = c.title;
+        descInput.value = c.desc;
+        modalError.setAttribute('hidden', '');
+        courseModal.removeAttribute('hidden');
+      }
+
+      document.getElementById('new-course-btn').addEventListener('click', openCreateModal);
+      document.getElementById('course-modal-close').addEventListener('click', function () { courseModal.setAttribute('hidden', ''); });
+      document.getElementById('course-modal-cancel').addEventListener('click', function () { courseModal.setAttribute('hidden', ''); });
+
+      document.getElementById('course-modal-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        const t = titleInput.value.trim();
+        const d = descInput.value.trim() || 'Organisation learning course.';
+        if (!t) {
+          modalError.removeAttribute('hidden');
+          return;
+        }
+        modalError.setAttribute('hidden', '');
+        if (editingId) {
+          const target = courses.find(function (item) { return item.id === editingId; });
+          if (target) { target.title = t; target.desc = d; }
+          showToast('Course updated successfully.');
+        } else {
+          courses.unshift({
+            id: 'c' + Date.now(),
+            title: t,
+            desc: d,
+            creator: profile.name,
+            topics: 0,
+            quizzes: 0,
+            learners: 0,
+            icon: 'menu_book',
+            accent: 'bg-primary-container text-primary'
+          });
+          showToast('Course created successfully.');
+        }
+        courseModal.setAttribute('hidden', '');
+        renderCourses();
+      });
+
+      const deleteModal = document.getElementById('delete-modal-backdrop');
+      function openDeleteModal(id) {
+        const c = courses.find(function (item) { return item.id === id; });
+        if (!c) return;
+        deletingId = id;
+        document.getElementById('delete-course-name').textContent = c.title;
+        deleteModal.removeAttribute('hidden');
+      }
+      document.getElementById('delete-modal-cancel').addEventListener('click', function () { deleteModal.setAttribute('hidden', ''); });
+      document.getElementById('delete-modal-confirm').addEventListener('click', function () {
+        courses = courses.filter(function (item) { return item.id !== deletingId; });
+        deleteModal.setAttribute('hidden', '');
+        showToast('Course deleted.');
+        renderCourses();
+      });
+
+      renderCourses();
+    })();
+  </script>
+
+
+</body></html>

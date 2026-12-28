@@ -1,0 +1,684 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Material — Meridian Learn</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'prussian-slate': '#284B63',
+        'ming-teal': '#3C6E71',
+        'graphite': '#353535',
+        'platinum-gray': '#D9D9D9',
+        'pure-white': '#FFFFFF',
+        'primary': '#284B63',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#E6F2FF',
+        'on-primary-container': '#0C344A',
+        'secondary': '#3C6E71',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#C6FAFD',
+        'on-secondary-container': '#003739',
+        'surface': '#FCFCFF',
+        'surface-container-low': '#F3F0F0',
+        'surface-container': '#ECEFEF',
+        'surface-container-high': '#E4E2E1',
+        'surface-container-lowest': '#FFFFFF',
+        'on-surface': '#353535',
+        'on-surface-variant': '#5A5F64',
+        'outline': '#72787D',
+        'outline-variant': '#D9D9D9',
+        'success': '#1B6D24',
+        'on-success': '#FFFFFF',
+        'success-container': '#C8FFBF',
+        'on-success-container': '#003909',
+        'warning': '#9B4500',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFEDE5',
+        'on-warning-container': '#532200',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690005',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Text:wght@500;600;700&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    aside[data-sidebar] {
+      transition: width 220ms cubic-bezier(0.2, 0, 0, 1), padding 220ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    aside[data-sidebar][data-collapsed="true"] {
+      width: 72px;
+      padding-left: 12px;
+      padding-right: 12px;
+    }
+    aside[data-sidebar] [data-sidebar-arrow] {
+      transition: transform 220ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    aside[data-sidebar][data-collapsed="true"] [data-sidebar-arrow] {
+      transform: rotate(180deg);
+    }
+    aside[data-sidebar][data-collapsed="true"] .flex.flex-col.min-w-0,
+    aside[data-sidebar][data-collapsed="true"] > div > a > .flex.flex-col,
+    aside[data-sidebar][data-collapsed="true"] nav a span[data-design-text-token],
+    aside[data-sidebar][data-collapsed="true"] nav a [data-component-type="badge"],
+    aside[data-sidebar][data-collapsed="true"] [data-sidebar-signout] span[data-design-text-token] {
+      display: none;
+    }
+    aside[data-sidebar][data-collapsed="true"] > div > a,
+    aside[data-sidebar][data-collapsed="true"] nav a,
+    aside[data-sidebar][data-collapsed="true"] > div:last-child > div,
+    aside[data-sidebar][data-collapsed="true"] [data-sidebar-signout] {
+      justify-content: center;
+      padding-left: 0;
+      padding-right: 0;
+    }
+  
+    /* Meridian Subtle Motion System */
+    @keyframes meridianEnter {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes meridianSurfaceIn {
+      from { opacity: 0; transform: translateY(4px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes meridianBarIn {
+      from { opacity: 0.7; transform: scaleY(0.88); }
+      to { opacity: 1; transform: scaleY(1); }
+    }
+    main > * {
+      animation: meridianEnter 220ms cubic-bezier(0.2, 0, 0, 1) both;
+    }
+    main > *:nth-child(2) { animation-delay: 40ms; }
+    main > *:nth-child(3) { animation-delay: 80ms; }
+    main > *:nth-child(4) { animation-delay: 120ms; }
+    main > *:nth-child(5) { animation-delay: 160ms; }
+    main > *:nth-child(6) { animation-delay: 180ms; }
+    button, a, input, select, textarea, [role="tab"], summary {
+      transition: background-color 160ms cubic-bezier(0.2, 0, 0, 1), border-color 160ms cubic-bezier(0.2, 0, 0, 1), color 160ms cubic-bezier(0.2, 0, 0, 1), box-shadow 160ms cubic-bezier(0.2, 0, 0, 1), transform 160ms cubic-bezier(0.2, 0, 0, 1), opacity 160ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    button:active:not(:disabled), [role="tab"]:active {
+      transform: scale(0.985);
+    }
+    aside[data-sidebar] nav a .material-symbols-outlined {
+      transition: color 160ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    main article,
+    main section > .grid > div[class*="border-outline-variant"],
+    main section > .grid > article {
+      transition: border-color 180ms cubic-bezier(0.2, 0, 0, 1), box-shadow 180ms cubic-bezier(0.2, 0, 0, 1), transform 180ms cubic-bezier(0.2, 0, 0, 1), background-color 180ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    main article:hover,
+    main section > .grid > article:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(40, 75, 99, 0.06);
+    }
+    tbody tr {
+      transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    tbody tr:hover {
+      background-color: rgba(40, 75, 99, 0.03);
+    }
+    div[style*="width:"] {
+      transition: width 240ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    .items-end > div > div[class*="rounded-t"] {
+      transform-origin: bottom;
+      animation: meridianBarIn 240ms cubic-bezier(0.2, 0, 0, 1) both;
+    }
+    [role="dialog"]:not([hidden]) > div,
+    [role="menu"]:not([hidden]),
+    #notif-dropdown:not([hidden]),
+    #profile-dropdown:not([hidden]),
+    aside#mob-sidebar:not([hidden]) {
+      animation: meridianSurfaceIn 180ms cubic-bezier(0.2, 0, 0, 1) both;
+    }
+    [role="alert"]:not([hidden]),
+    #upload-feedback:not([hidden]),
+    [id*="toast"]:not([hidden]) {
+      animation: meridianEnter 180ms cubic-bezier(0.2, 0, 0, 1) both;
+    }
+    details[open] > *:not(summary) {
+      animation: meridianEnter 180ms cubic-bezier(0.2, 0, 0, 1) both;
+    }
+    #drop-zone, [data-dropzone] {
+      transition: border-color 180ms cubic-bezier(0.2, 0, 0, 1), background-color 180ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      main > *,
+      .items-end > div > div[class*="rounded-t"],
+      [role="dialog"]:not([hidden]) > div,
+      [role="menu"]:not([hidden]),
+      #notif-dropdown:not([hidden]),
+      #profile-dropdown:not([hidden]),
+      aside#mob-sidebar:not([hidden]),
+      [role="alert"]:not([hidden]),
+      #upload-feedback:not([hidden]),
+      [id*="toast"]:not([hidden]),
+      details[open] > *:not(summary) { animation: none !important; }
+      button, a, input, select, textarea, [role="tab"], summary,
+      aside[data-sidebar], aside[data-sidebar] [data-sidebar-arrow], aside[data-sidebar] nav a .material-symbols-outlined,
+      main article, main section > .grid > div[class*="border-outline-variant"], main section > .grid > article,
+      tbody tr, div[style*="width:"], #drop-zone, [data-dropzone] { transition: none !important; }
+      button:active:not(:disabled), [role="tab"]:active, main article:hover, main section > .grid > article:hover { transform: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased">
+  <div class="min-h-screen flex flex-col bg-surface">
+    <div class="flex-1 flex min-w-0">
+    <!-- Persistent Left Navigation Rail (Shell Parity) -->
+    <aside class="relative w-60 shrink-0 bg-surface-container-lowest border-r border-outline-variant flex flex-col justify-between p-gutter-lg" data-sidebar data-collapsed="false">
+      <button type="button" data-sidebar-toggle aria-label="Collapse sidebar" aria-expanded="true" class="absolute -right-3.5 top-[72px] z-20 inline-flex items-center justify-center w-7 h-7 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:text-primary hover:border-outline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+        <span data-sidebar-arrow class="material-symbols-outlined text-body-md" aria-hidden="true">chevron_left</span>
+      </button>
+      <div class="flex flex-col gap-gutter-xl">
+        <a href="../trainer-dashboard/TrainerDashboard.html" class="flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded bg-primary text-on-primary shrink-0">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">school</span>
+          </span>
+          <div class="flex flex-col">
+            <span class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Meridian Learn</span>
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Trainer Portal</span>
+          </div>
+        </a>
+
+        <nav aria-label="Primary navigation" class="flex flex-col gap-gutter-xs">
+          <a href="../trainer-dashboard/TrainerDashboard.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-variant font-label text-label-lg hover:bg-surface-container-low hover:text-on-surface">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">dashboard</span>
+            <span data-design-text-token="label-lg">Dashboard</span>
+          </a>
+          <a href="../material/Material.html" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-primary text-on-primary font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">menu_book</span>
+            <span data-design-text-token="label-lg">Course Setup</span>
+          </a>
+          <a href="../quiz-list/QuizList.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-variant font-label text-label-lg hover:bg-surface-container-low hover:text-on-surface">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">quiz</span>
+            <span data-design-text-token="label-lg">Quizzes</span>
+          </a>
+          <a href="../assignments-trainer/AssignmentsTrainer.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-variant font-label text-label-lg hover:bg-surface-container-low hover:text-on-surface">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">assignment</span>
+            <span data-design-text-token="label-lg">Assignments</span>
+          </a>
+          <a href="../ai-quality-report/AIQualityReport.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-variant font-label text-label-lg hover:bg-surface-container-low hover:text-on-surface">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">insights</span>
+            <span data-design-text-token="label-lg">AI Quality</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="pt-gutter-md border-t border-outline-variant flex flex-col gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm">
+        <div class="w-9 h-9 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center font-label text-label-md shrink-0">
+          <span data-design-text-token="label-md">HT</span>
+        </div>
+        <div class="flex flex-col min-w-0">
+          <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Hitansu T.</span>
+          <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Lead Trainer</span>
+        </div>
+      </div>
+        <a href="../log-in/LogIn.html" data-sidebar-signout class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-error font-label text-label-lg hover:bg-error-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-error">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">logout</span>
+          <span data-design-text-token="label-lg">Sign Out</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <header class="bg-surface-container-lowest border-b border-outline-variant px-gutter-xl py-gutter-md flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <a href="../trainer-dashboard/TrainerDashboard.html" class="font-label text-label-md text-on-surface-variant hover:text-on-surface" data-design-text-token="label-md">Dashboard</a>
+          <span class="text-outline-variant" aria-hidden="true">/</span>
+          <span class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">GenAI Engineering Foundations</span>
+          <span class="text-outline-variant" aria-hidden="true">/</span>
+          <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Material Upload</span>
+        </div>
+
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Open notifications" class="inline-flex items-center justify-center w-10 h-10 rounded bg-surface-container-lowest text-on-surface border border-outline-variant hover:bg-surface-container-low">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">notifications</span>
+        </button>
+      </header>
+
+      <main class="flex-1 p-gutter-xl max-w-[1280px] w-full mx-auto flex flex-col gap-gutter-lg">
+        <!-- Course Header & Navigation Tabs -->
+        <section class="flex flex-col gap-gutter-md">
+          <div class="flex flex-wrap items-end justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-secondary" data-design-text-token="label-sm">CRS-101 · GenAI Engineering Foundations</span>
+              <h1 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Material upload</h1>
+              <p class="font-body text-body-md text-on-surface-variant text-pretty max-w-prose" data-design-text-token="body-md">
+                Upload lecture PDFs, slide decks, or transcripts. Ready documents are automatically available in Generate Quiz.
+              </p>
+            </div>
+            <a href="../generate-quiz/GenerateQuiz.html" class="inline-flex items-center gap-gutter-xs rounded border border-primary bg-surface-container-lowest text-primary px-gutter-md py-gutter-sm font-label text-label-md hover:bg-primary-container">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">auto_awesome</span>
+              <span data-design-text-token="label-md">Generate Quiz from Materials</span>
+            </a>
+          </div>
+
+          <nav aria-label="Course sections" class="flex flex-wrap items-center gap-gutter-xs border-b border-outline-variant pb-gutter-xs">
+            <a href="../material/Material.html" aria-current="page" class="px-gutter-md py-gutter-xs rounded-sm bg-primary text-on-primary font-label text-label-md">Material</a>
+            <a href="../topics/Topics.html" class="px-gutter-md py-gutter-xs rounded-sm text-on-surface-variant font-label text-label-md hover:bg-surface-container-low hover:text-on-surface">Topics</a>
+            <a href="../learners-enrolment/LearnersEnrolment.html" class="px-gutter-md py-gutter-xs rounded-sm text-on-surface-variant font-label text-label-md hover:bg-surface-container-low hover:text-on-surface">Learners</a>
+            <a href="../quiz-list/QuizList.html" class="px-gutter-md py-gutter-xs rounded-sm text-on-surface-variant font-label text-label-md hover:bg-surface-container-low hover:text-on-surface">Quizzes</a>
+            <a href="../assignments-trainer/AssignmentsTrainer.html" class="px-gutter-md py-gutter-xs rounded-sm text-on-surface-variant font-label text-label-md hover:bg-surface-container-low hover:text-on-surface">Assignments</a>
+            <a href="../ai-quality-report/AIQualityReport.html" class="px-gutter-md py-gutter-xs rounded-sm text-on-surface-variant font-label text-label-md hover:bg-surface-container-low hover:text-on-surface">AI Quality</a>
+          </nav>
+        </section>
+
+        <!-- Upload Feedback Banner -->
+        <div id="upload-feedback" hidden role="status" class="rounded-md border px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-sm">
+            <span id="upload-feedback-icon" class="material-symbols-outlined text-title-md" aria-hidden="true">check_circle</span>
+            <span id="upload-feedback-text" class="font-body text-body-md" data-design-text-token="body-md"></span>
+          </div>
+          <button type="button" id="dismiss-feedback" aria-label="Dismiss message" class="text-on-surface-variant hover:text-on-surface">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <!-- FileUploadZone -->
+        <section id="drop-zone" aria-label="Upload course material" class="bg-surface-container-lowest border border-dashed border-outline rounded-md p-gutter-xl flex flex-col items-center justify-center text-center gap-gutter-md transition-colors">
+          <span class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-primary-container text-on-primary-container">
+            <span class="material-symbols-outlined text-headline-md" aria-hidden="true">upload_file</span>
+          </span>
+          <div class="flex flex-col gap-gutter-xs">
+            <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Drag &amp; drop files here to upload and index</h2>
+            <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+              Accepted formats: PDF, TXT, MD, DOCX, VTT · Max file size: 25 MB · Multiple files supported
+            </p>
+          </div>
+          <label class="inline-flex items-center justify-center gap-gutter-sm rounded bg-primary text-on-primary px-gutter-md py-gutter-sm font-label text-label-lg cursor-pointer hover:bg-on-primary-container">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">folder_open</span>
+            <span data-design-text-token="label-lg">Browse Files</span>
+            <input id="file-input" type="file" multiple accept=".pdf,.txt,.md,.docx,.vtt" class="sr-only">
+          </label>
+
+          <!-- UploadProgress -->
+          <div id="upload-progress-wrap" hidden class="w-full max-w-md bg-surface-container-low rounded-md p-gutter-md flex flex-col gap-gutter-xs text-left">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <span id="upload-progress-name" class="font-mono text-mono-sm text-on-surface" data-design-text-token="mono-sm">Uploading…</span>
+              <span id="upload-progress-pct" class="font-mono text-mono-sm text-primary tabular-nums" data-design-text-token="mono-sm">0%</span>
+            </div>
+            <div class="w-full h-2 bg-surface-container-high rounded-full overflow-hidden">
+              <div id="upload-progress-bar" class="h-full bg-primary rounded-full" style="width: 0%"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- DocumentTable -->
+        <section aria-label="Uploaded documents" class="bg-surface-container-lowest border border-outline-variant rounded-md overflow-hidden">
+          <header class="px-gutter-lg py-gutter-md border-b border-outline-variant flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <h2 class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Uploaded documents (<span id="doc-count">4</span>)</h2>
+              <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Job-status polling active</span>
+            </div>
+            <button id="refresh-status-btn" type="button" class="inline-flex items-center gap-gutter-xs rounded border border-outline-variant bg-surface-container-lowest text-primary px-gutter-sm py-gutter-xs font-label text-label-md hover:bg-surface-container-low">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">refresh</span>
+              <span data-design-text-token="label-md">Refresh status</span>
+            </button>
+          </header>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-surface-container-low border-b border-outline-variant">
+                  <th scope="col" class="px-gutter-lg py-gutter-sm font-label text-label-md text-on-surface-variant">Document name</th>
+                  <th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant">File type</th>
+                  <th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant">File size</th>
+                  <th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant">Uploaded date</th>
+                  <th scope="col" class="px-gutter-md py-gutter-sm font-label text-label-md text-on-surface-variant">Processing status</th>
+                  <th scope="col" class="px-gutter-lg py-gutter-sm font-label text-label-md text-on-surface-variant text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="doc-tbody" class="divide-y divide-outline-variant"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+      </div>
+    </div>
+
+      <footer class="w-full bg-surface-container-lowest border-t border-outline-variant px-gutter-xl py-gutter-md">
+        <div class="w-full flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Meridian Learn</span>
+            <span class="text-outline-variant" aria-hidden="true">·</span>
+            <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">AI Quiz &amp; Assessment Platform</span>
+          </div>
+          <nav aria-label="Footer navigation" class="flex flex-wrap items-center gap-gutter-md font-label text-label-sm text-on-surface-variant">
+            <a href="../trainer-dashboard/TrainerDashboard.html" class="hover:text-primary">Dashboard</a>
+            <a href="../course-list/CourseList.html" class="hover:text-primary">Courses</a>
+            <a href="../learners-enrolment/LearnersEnrolment.html" class="hover:text-primary">Learners</a>
+            <a href="#privacy" class="hover:text-primary">Privacy</a>
+            <a href="#terms" class="hover:text-primary">Terms</a>
+            <a href="#support" class="hover:text-primary">Support</a>
+            <a href="#help" class="hover:text-primary">Help</a>
+          </nav>
+          <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">© 2026 Meridian Learn</span>
+        </div>
+      </footer>
+  </div>
+
+  <!-- Document Details Modal -->
+  <div id="doc-detail-modal" hidden role="dialog" aria-modal="true" aria-labelledby="doc-detail-title" class="fixed inset-0 z-50 flex items-center justify-center bg-on-surface/50 p-gutter-lg">
+    <div class="bg-surface-container-lowest border border-outline-variant rounded-md w-full max-w-lg flex flex-col overflow-hidden">
+      <header class="px-gutter-lg py-gutter-md border-b border-outline-variant flex items-center justify-between gap-gutter-md">
+        <h2 id="doc-detail-title" class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Document details</h2>
+        <button id="close-detail-btn" type="button" aria-label="Close details" class="inline-flex items-center justify-center w-8 h-8 rounded border border-outline-variant text-on-surface hover:bg-surface-container-low">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
+        </button>
+      </header>
+      <div id="doc-detail-body" class="p-gutter-lg flex flex-col gap-gutter-sm"></div>
+      <footer class="px-gutter-lg py-gutter-md border-t border-outline-variant bg-surface flex justify-end">
+        <button id="ok-detail-btn" type="button" class="rounded bg-primary text-on-primary px-gutter-md py-gutter-xs font-label text-label-md hover:bg-on-primary-container">Close</button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- DeleteDocumentDialog -->
+  <div id="delete-doc-modal" hidden role="dialog" aria-modal="true" aria-labelledby="delete-doc-title" class="fixed inset-0 z-50 flex items-center justify-center bg-on-surface/50 p-gutter-lg">
+    <div class="bg-surface-container-lowest border border-outline-variant rounded-md w-full max-w-md flex flex-col overflow-hidden">
+      <header class="px-gutter-lg py-gutter-md border-b border-outline-variant">
+        <h2 id="delete-doc-title" class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Delete document?</h2>
+      </header>
+      <div class="p-gutter-lg flex flex-col gap-gutter-xs">
+        <p class="font-body text-body-md text-on-surface" data-design-text-token="body-md">
+          Remove <strong id="delete-doc-name" class="font-mono"></strong> from this course? It will no longer be selectable in Generate Quiz.
+        </p>
+      </div>
+      <footer class="px-gutter-lg py-gutter-md border-t border-outline-variant bg-surface flex justify-end gap-gutter-sm">
+        <button id="cancel-delete-btn" type="button" class="rounded border border-outline-variant bg-surface-container-lowest text-on-surface px-gutter-md py-gutter-xs font-label text-label-md hover:bg-surface-container-low">Cancel</button>
+        <button id="confirm-delete-btn" type="button" class="rounded bg-error text-on-error px-gutter-md py-gutter-xs font-label text-label-md hover:opacity-90">Delete</button>
+      </footer>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'meridian_s07_docs';
+      const ACCEPTED_EXT = ['pdf', 'txt', 'md', 'docx', 'vtt'];
+      const MAX_BYTES = 25 * 1024 * 1024;
+
+      const defaultDocs = [
+        { id: 'doc-1', name: 'asyncio_notes.pdf', type: 'PDF', size: '1.8 MB', chunks: 42, status: 'Ready', progress: 100, uploaded: 'Dec 12, 2026' },
+        { id: 'doc-2', name: 'week3_transcript.txt', type: 'TXT', size: '412 KB', chunks: 19, status: 'Ready', progress: 100, uploaded: 'Dec 14, 2026' },
+        { id: 'doc-3', name: 'rag_architecture_slides.pdf', type: 'PDF', size: '4.2 MB', chunks: 0, status: 'Processing', progress: 68, uploaded: 'Dec 16, 2026' },
+        { id: 'doc-4', name: 'pydantic_v2_recording.vtt', type: 'VTT', size: '2.1 MB', chunks: 0, status: 'Failed', progress: 0, uploaded: 'Dec 14, 2026', error: 'Parse timeout' }
+      ];
+
+      function loadDocs() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          return raw ? JSON.parse(raw) : defaultDocs.slice();
+        } catch (_) {
+          return defaultDocs.slice();
+        }
+      }
+
+      let docs = loadDocs();
+      let pendingDeleteId = null;
+
+      function saveDocs() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(docs)); } catch (_) {}
+      }
+
+      const tbody = document.getElementById('doc-tbody');
+      const countEl = document.getElementById('doc-count');
+      const feedbackEl = document.getElementById('upload-feedback');
+      const feedbackIcon = document.getElementById('upload-feedback-icon');
+      const feedbackText = document.getElementById('upload-feedback-text');
+
+      function showFeedback(msg, isError) {
+        feedbackEl.hidden = false;
+        feedbackText.textContent = msg;
+        feedbackEl.className = isError
+          ? 'rounded-md border border-error bg-error-container text-on-error-container px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-md'
+          : 'rounded-md border border-success bg-success-container text-on-success-container px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-md';
+        feedbackIcon.textContent = isError ? 'error' : 'check_circle';
+      }
+
+      document.getElementById('dismiss-feedback').addEventListener('click', () => { feedbackEl.hidden = true; });
+
+      function statusBadgeHtml(d) {
+        if (d.status === 'Ready') {
+          return `<span class="inline-flex items-center rounded-full bg-success-container text-on-success-container px-gutter-sm py-gutter-xs font-label text-label-sm">Ready · ${d.chunks} chunks</span>`;
+        }
+        if (d.status === 'Processing' || d.status === 'Uploading') {
+          return `<div class="flex flex-col gap-gutter-xs min-w-32">
+            <span class="inline-flex items-center self-start rounded-full bg-secondary-container text-on-secondary-container px-gutter-sm py-gutter-xs font-label text-label-sm tabular-nums">${d.status} ${d.progress}%</span>
+            <div class="w-full h-1.5 bg-surface-container-high rounded-full overflow-hidden"><div class="h-full bg-secondary rounded-full" style="width:${d.progress}%"></div></div>
+          </div>`;
+        }
+        return `<span class="inline-flex items-center rounded-full bg-error-container text-on-error-container px-gutter-sm py-gutter-xs font-label text-label-sm">Failed${d.error ? ' · ' + d.error : ''}</span>`;
+      }
+
+      function render() {
+        countEl.textContent = String(docs.length);
+        tbody.innerHTML = docs.map(d => `
+          <tr>
+            <td class="px-gutter-lg py-gutter-md">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="material-symbols-outlined text-title-md ${d.status === 'Failed' ? 'text-error' : 'text-primary'}" aria-hidden="true">${d.type === 'PDF' ? 'picture_as_pdf' : d.type === 'VTT' ? 'subtitles' : 'description'}</span>
+                <span class="font-mono text-mono-md text-on-surface">${d.name}</span>
+              </div>
+            </td>
+            <td class="px-gutter-md py-gutter-md"><span class="rounded bg-surface-container-low px-gutter-xs py-gutter-xs font-mono text-mono-sm text-on-surface-variant">${d.type}</span></td>
+            <td class="px-gutter-md py-gutter-md font-mono text-mono-sm text-on-surface-variant tabular-nums">${d.size}</td>
+            <td class="px-gutter-md py-gutter-md font-body text-body-sm text-on-surface-variant">${d.uploaded}</td>
+            <td class="px-gutter-md py-gutter-md">${statusBadgeHtml(d)}</td>
+            <td class="px-gutter-lg py-gutter-md text-right">
+              <div class="inline-flex items-center gap-gutter-xs">
+                <button type="button" data-act="details" data-id="${d.id}" class="rounded border border-outline-variant bg-surface-container-lowest text-on-surface px-gutter-sm py-gutter-xs font-label text-label-sm hover:bg-surface-container-low">Details</button>
+                ${d.status === 'Failed' ? `<button type="button" data-act="retry" data-id="${d.id}" class="rounded border border-outline-variant bg-surface-container-lowest text-primary px-gutter-sm py-gutter-xs font-label text-label-sm hover:bg-surface-container-low">Retry</button>` : ''}
+                <button type="button" data-act="delete" data-id="${d.id}" class="rounded border border-outline-variant bg-surface-container-lowest text-error px-gutter-sm py-gutter-xs font-label text-label-sm hover:bg-error-container">Delete</button>
+              </div>
+            </td>
+          </tr>
+        `).join('');
+        saveDocs();
+      }
+
+      function handleFiles(fileList) {
+        const files = Array.from(fileList || []);
+        if (!files.length) return;
+        const progressWrap = document.getElementById('upload-progress-wrap');
+        const progressName = document.getElementById('upload-progress-name');
+        const progressPct = document.getElementById('upload-progress-pct');
+        const progressBar = document.getElementById('upload-progress-bar');
+
+        for (const f of files) {
+          const ext = (f.name.split('.').pop() || '').toLowerCase();
+          if (!ACCEPTED_EXT.includes(ext)) {
+            showFeedback(`Unsupported file format ".${ext}". Accepted: PDF, TXT, MD, DOCX, VTT.`, true);
+            continue;
+          }
+          if (f.size > MAX_BYTES) {
+            showFeedback(`"${f.name}" exceeds the 25 MB limit.`, true);
+            continue;
+          }
+          progressWrap.hidden = false;
+          progressName.textContent = f.name;
+          progressPct.textContent = '100%';
+          progressBar.style.width = '100%';
+          const sizeLabel = f.size >= 1024 * 1024 ? `${(f.size / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(f.size / 1024))} KB`;
+          const newDoc = {
+            id: 'doc-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+            name: f.name,
+            type: ext.toUpperCase(),
+            size: sizeLabel,
+            chunks: 28,
+            status: 'Ready',
+            progress: 100,
+            uploaded: 'Dec 17, 2026'
+          };
+          docs.unshift(newDoc);
+          render();
+          showFeedback(`Uploaded "${f.name}" and indexed (Ready for Generate Quiz).`, false);
+        }
+      }
+
+      const dropZone = document.getElementById('drop-zone');
+      const fileInput = document.getElementById('file-input');
+      fileInput.addEventListener('change', e => handleFiles(e.target.files));
+      dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('border-primary', 'bg-primary-container/20'); });
+      dropZone.addEventListener('dragleave', () => { dropZone.classList.remove('border-primary', 'bg-primary-container/20'); });
+      dropZone.addEventListener('drop', e => { e.preventDefault(); dropZone.classList.remove('border-primary', 'bg-primary-container/20'); handleFiles(e.dataTransfer.files); });
+
+      document.getElementById('refresh-status-btn').addEventListener('click', () => {
+        let updated = false;
+        docs.forEach(d => {
+          if (d.status === 'Processing') {
+            d.status = 'Ready';
+            d.progress = 100;
+            d.chunks = 34;
+            updated = true;
+          }
+        });
+        render();
+        showFeedback(updated ? 'Processing jobs completed. Documents are now Ready.' : 'All document statuses are up to date.', false);
+      });
+
+      const detailModal = document.getElementById('doc-detail-modal');
+      const deleteModal = document.getElementById('delete-doc-modal');
+
+      tbody.addEventListener('click', e => {
+        const btn = e.target.closest('button[data-act]');
+        if (!btn) return;
+        const id = btn.getAttribute('data-id');
+        const act = btn.getAttribute('data-act');
+        const doc = docs.find(d => d.id === id);
+        if (!doc) return;
+
+        if (act === 'retry') {
+          doc.status = 'Processing';
+          doc.progress = 25;
+          delete doc.error;
+          render();
+          showFeedback(`Retrying "${doc.name}" processing…`, false);
+        } else if (act === 'details') {
+          document.getElementById('doc-detail-body').innerHTML = `
+            <p class="font-body text-body-md text-on-surface"><strong>File:</strong> <span class="font-mono">${doc.name}</span></p>
+            <p class="font-body text-body-md text-on-surface"><strong>Type:</strong> ${doc.type} · <strong>Size:</strong> ${doc.size}</p>
+            <p class="font-body text-body-md text-on-surface"><strong>Status:</strong> ${doc.status} (${doc.chunks || 0} indexed chunks)</p>
+            <p class="font-body text-body-md text-on-surface"><strong>Uploaded:</strong> ${doc.uploaded}</p>
+          `;
+          detailModal.hidden = false;
+        } else if (act === 'delete') {
+          pendingDeleteId = id;
+          document.getElementById('delete-doc-name').textContent = doc.name;
+          deleteModal.hidden = false;
+        }
+      });
+
+      document.getElementById('close-detail-btn').addEventListener('click', () => { detailModal.hidden = true; });
+      document.getElementById('ok-detail-btn').addEventListener('click', () => { detailModal.hidden = true; });
+      document.getElementById('cancel-delete-btn').addEventListener('click', () => { deleteModal.hidden = true; pendingDeleteId = null; });
+      document.getElementById('confirm-delete-btn').addEventListener('click', () => {
+        if (pendingDeleteId) {
+          docs = docs.filter(d => d.id !== pendingDeleteId);
+          render();
+          showFeedback('Document deleted from course.', false);
+        }
+        deleteModal.hidden = true;
+        pendingDeleteId = null;
+      });
+
+      render();
+    })();
+  </script>
+
+  <script>
+    (function () {
+      document.querySelectorAll("aside[data-sidebar]").forEach(function (aside) {
+        var btn = aside.querySelector("[data-sidebar-toggle]");
+        if (!btn) return;
+        btn.addEventListener("click", function () {
+          var collapsed = aside.getAttribute("data-collapsed") === "true";
+          aside.setAttribute("data-collapsed", String(!collapsed));
+          btn.setAttribute("aria-expanded", String(collapsed));
+          btn.setAttribute("aria-label", collapsed ? "Collapse sidebar" : "Expand sidebar");
+        });
+      });
+    })();
+  </script>
+</body></html>

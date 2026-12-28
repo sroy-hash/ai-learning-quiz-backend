@@ -1,0 +1,265 @@
+@keyframes meridianEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes meridianSurfaceIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes meridianBarIn {
+  from {
+    opacity: 0.7;
+    transform: scaleY(0.88);
+  }
+  to {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+
+@keyframes mlModalIn {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes mlBackdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes mlDrawerInLeft {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes mlDrawerInRight {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes mlTypingDot {
+  0%,
+  80%,
+  100% {
+    opacity: 0.32;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-2.5px);
+  }
+}
+
+@keyframes mlCheckDraw {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes mlLineDraw {
+  from {
+    stroke-dashoffset: 240;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes mlPop {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.14);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.meridian-enter {
+  animation: meridianEnter 220ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.meridian-surface-in {
+  animation: meridianSurfaceIn 180ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.meridian-bar-in {
+  transform-origin: bottom;
+  animation: meridianBarIn 240ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.meridian-card-hover {
+  transition: border-color 180ms cubic-bezier(0.2, 0, 0, 1),
+    box-shadow 180ms cubic-bezier(0.2, 0, 0, 1),
+    transform 180ms cubic-bezier(0.2, 0, 0, 1),
+    background-color 180ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.meridian-card-hover:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(40, 75, 99, 0.06);
+}
+
+.ml-enter {
+  animation: meridianEnter 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ml-modal-backdrop {
+  animation: mlBackdropIn 180ms ease-out both;
+}
+
+.ml-modal-card {
+  animation: mlModalIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ml-drawer-left {
+  animation: mlDrawerInLeft 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ml-drawer-right {
+  animation: mlDrawerInRight 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ml-card-hover {
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ml-card-hover:hover {
+  transform: translateY(-2px);
+  border-color: #3c6e71;
+  box-shadow: 0 6px 18px -6px rgba(40, 75, 99, 0.12),
+    0 2px 6px -2px rgba(40, 75, 99, 0.06);
+}
+
+.ml-tutor-card {
+  transition: box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ml-tutor-card:hover {
+  border-color: rgba(60, 110, 113, 0.55);
+  box-shadow: 0 8px 24px -6px rgba(60, 110, 113, 0.22),
+    0 0 0 1px rgba(60, 110, 113, 0.25);
+}
+
+.ml-typing-dot {
+  animation: mlTypingDot 1.15s ease-in-out infinite;
+}
+
+.ml-typing-dot:nth-child(2) {
+  animation-delay: 160ms;
+}
+
+.ml-typing-dot:nth-child(3) {
+  animation-delay: 320ms;
+}
+
+.ml-check-path {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 0;
+  animation: mlCheckDraw 420ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+}
+
+.ml-trend-line {
+  stroke-dasharray: 240;
+  stroke-dashoffset: 0;
+  animation: mlLineDraw 900ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
+}
+
+.ml-progress-fill {
+  transition: width 750ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ml-ring-progress {
+  transition: stroke-dashoffset 850ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ml-feedback-pop {
+  animation: mlPop 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ml-sidebar-transition {
+  transition: width 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .meridian-enter,
+  .meridian-surface-in,
+  .meridian-bar-in,
+  .ml-enter,
+  .ml-modal-backdrop,
+  .ml-modal-card,
+  .ml-drawer-left,
+  .ml-drawer-right,
+  .ml-typing-dot,
+  .ml-check-path,
+  .ml-trend-line,
+  .ml-feedback-pop {
+    animation: none !important;
+  }
+
+  .meridian-card-hover,
+  .ml-card-hover,
+  .ml-tutor-card,
+  .ml-progress-fill,
+  .ml-ring-progress,
+  .ml-sidebar-transition,
+  button,
+  a,
+  input,
+  select,
+  textarea,
+  [role="tab"] {
+    transition: none !important;
+  }
+
+  .meridian-card-hover:hover,
+  .ml-card-hover:hover,
+  button:active:not(:disabled),
+  [role="tab"]:active {
+    transform: none !important;
+  }
+}

@@ -1,0 +1,709 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Grade Submissions — Meridian Learn</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'prussian-slate': '#284B63',
+        'ming-teal': '#3C6E71',
+        'graphite': '#353535',
+        'platinum-gray': '#D9D9D9',
+        'pure-white': '#FFFFFF',
+        'primary': '#284B63',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#E6F2FF',
+        'on-primary-container': '#0C344A',
+        'secondary': '#3C6E71',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#C6FAFD',
+        'on-secondary-container': '#003739',
+        'surface': '#FCFCFF',
+        'surface-container-low': '#F3F0F0',
+        'surface-container': '#ECEFEF',
+        'surface-container-high': '#E4E2E1',
+        'surface-container-lowest': '#FFFFFF',
+        'on-surface': '#353535',
+        'on-surface-variant': '#5A5F64',
+        'outline': '#72787D',
+        'outline-variant': '#D9D9D9',
+        'success': '#1B6D24',
+        'on-success': '#FFFFFF',
+        'success-container': '#C8FFBF',
+        'on-success-container': '#003909',
+        'warning': '#9B4500',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFEDE5',
+        'on-warning-container': '#532200',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690005',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Text:wght@500;600;700&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    aside[data-sidebar] {
+      transition: width 220ms cubic-bezier(0.2, 0, 0, 1), padding 220ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    aside[data-sidebar][data-collapsed="true"] {
+      width: 72px;
+      padding-left: 12px;
+      padding-right: 12px;
+    }
+    aside[data-sidebar] [data-sidebar-arrow] {
+      transition: transform 220ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    aside[data-sidebar][data-collapsed="true"] [data-sidebar-arrow] {
+      transform: rotate(180deg);
+    }
+    aside[data-sidebar][data-collapsed="true"] .flex.flex-col.min-w-0,
+    aside[data-sidebar][data-collapsed="true"] > div > a > .flex.flex-col,
+    aside[data-sidebar][data-collapsed="true"] nav a span[data-design-text-token],
+    aside[data-sidebar][data-collapsed="true"] nav a [data-component-type="badge"],
+    aside[data-sidebar][data-collapsed="true"] [data-sidebar-signout] span[data-design-text-token] {
+      display: none;
+    }
+    aside[data-sidebar][data-collapsed="true"] > div > a,
+    aside[data-sidebar][data-collapsed="true"] nav a,
+    aside[data-sidebar][data-collapsed="true"] > div:last-child > div,
+    aside[data-sidebar][data-collapsed="true"] [data-sidebar-signout] {
+      justify-content: center;
+      padding-left: 0;
+      padding-right: 0;
+    }
+  
+    /* Meridian Subtle Motion System */
+    @keyframes meridianEnter {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes meridianSurfaceIn {
+      from { opacity: 0; transform: translateY(4px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes meridianBarIn {
+      from { opacity: 0.7; transform: scaleY(0.88); }
+      to { opacity: 1; transform: scaleY(1); }
+    }
+    main > * {
+      animation: meridianEnter 220ms cubic-bezier(0.2, 0, 0, 1) both;
+    }
+    main > *:nth-child(2) { animation-delay: 40ms; }
+    main > *:nth-child(3) { animation-delay: 80ms; }
+    main > *:nth-child(4) { animation-delay: 120ms; }
+    main > *:nth-child(5) { animation-delay: 160ms; }
+    main > *:nth-child(6) { animation-delay: 180ms; }
+    button, a, input, select, textarea, [role="tab"], summary {
+      transition: background-color 160ms cubic-bezier(0.2, 0, 0, 1), border-color 160ms cubic-bezier(0.2, 0, 0, 1), color 160ms cubic-bezier(0.2, 0, 0, 1), box-shadow 160ms cubic-bezier(0.2, 0, 0, 1), transform 160ms cubic-bezier(0.2, 0, 0, 1), opacity 160ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    button:active:not(:disabled), [role="tab"]:active {
+      transform: scale(0.985);
+    }
+    aside[data-sidebar] nav a .material-symbols-outlined {
+      transition: color 160ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    main article,
+    main section > .grid > div[class*="border-outline-variant"],
+    main section > .grid > article {
+      transition: border-color 180ms cubic-bezier(0.2, 0, 0, 1), box-shadow 180ms cubic-bezier(0.2, 0, 0, 1), transform 180ms cubic-bezier(0.2, 0, 0, 1), background-color 180ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    main article:hover,
+    main section > .grid > article:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(40, 75, 99, 0.06);
+    }
+    tbody tr {
+      transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    tbody tr:hover {
+      background-color: rgba(40, 75, 99, 0.03);
+    }
+    div[style*="width:"] {
+      transition: width 240ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    .items-end > div > div[class*="rounded-t"] {
+      transform-origin: bottom;
+      animation: meridianBarIn 240ms cubic-bezier(0.2, 0, 0, 1) both;
+    }
+    [role="dialog"]:not([hidden]) > div,
+    [role="menu"]:not([hidden]),
+    #notif-dropdown:not([hidden]),
+    #profile-dropdown:not([hidden]),
+    aside#mob-sidebar:not([hidden]) {
+      animation: meridianSurfaceIn 180ms cubic-bezier(0.2, 0, 0, 1) both;
+    }
+    [role="alert"]:not([hidden]),
+    #upload-feedback:not([hidden]),
+    [id*="toast"]:not([hidden]) {
+      animation: meridianEnter 180ms cubic-bezier(0.2, 0, 0, 1) both;
+    }
+    details[open] > *:not(summary) {
+      animation: meridianEnter 180ms cubic-bezier(0.2, 0, 0, 1) both;
+    }
+    #drop-zone, [data-dropzone] {
+      transition: border-color 180ms cubic-bezier(0.2, 0, 0, 1), background-color 180ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      main > *,
+      .items-end > div > div[class*="rounded-t"],
+      [role="dialog"]:not([hidden]) > div,
+      [role="menu"]:not([hidden]),
+      #notif-dropdown:not([hidden]),
+      #profile-dropdown:not([hidden]),
+      aside#mob-sidebar:not([hidden]),
+      [role="alert"]:not([hidden]),
+      #upload-feedback:not([hidden]),
+      [id*="toast"]:not([hidden]),
+      details[open] > *:not(summary) { animation: none !important; }
+      button, a, input, select, textarea, [role="tab"], summary,
+      aside[data-sidebar], aside[data-sidebar] [data-sidebar-arrow], aside[data-sidebar] nav a .material-symbols-outlined,
+      main article, main section > .grid > div[class*="border-outline-variant"], main section > .grid > article,
+      tbody tr, div[style*="width:"], #drop-zone, [data-dropzone] { transition: none !important; }
+      button:active:not(:disabled), [role="tab"]:active, main article:hover, main section > .grid > article:hover { transform: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased">
+  <div class="min-h-screen flex flex-col bg-surface">
+    <div class="flex-1 flex min-w-0">
+    <!-- Persistent Left Navigation Rail (Shell Parity) -->
+    <aside class="relative w-60 shrink-0 bg-surface-container-lowest border-r border-outline-variant flex flex-col justify-between p-gutter-lg" data-sidebar data-collapsed="false">
+      <button type="button" data-sidebar-toggle aria-label="Collapse sidebar" aria-expanded="true" class="absolute -right-3.5 top-[72px] z-20 inline-flex items-center justify-center w-7 h-7 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:text-primary hover:border-outline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+        <span data-sidebar-arrow class="material-symbols-outlined text-body-md" aria-hidden="true">chevron_left</span>
+      </button>
+      <div class="flex flex-col gap-gutter-xl">
+        <a href="../trainer-dashboard/TrainerDashboard.html" class="flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded bg-primary text-on-primary shrink-0">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">school</span>
+          </span>
+          <div class="flex flex-col">
+            <span class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Meridian Learn</span>
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">AI Quiz Platform</span>
+          </div>
+        </a>
+
+        <nav aria-label="Primary navigation" class="flex flex-col gap-gutter-xs">
+          <a href="../trainer-dashboard/TrainerDashboard.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-variant font-label text-label-lg hover:bg-surface-container-low hover:text-on-surface">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">dashboard</span>
+            <span data-design-text-token="label-lg">Dashboard</span>
+          </a>
+          <a href="../material/Material.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-variant font-label text-label-lg hover:bg-surface-container-low hover:text-on-surface">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">menu_book</span>
+            <span data-design-text-token="label-lg">Courses</span>
+          </a>
+          <a href="../assignments-trainer/AssignmentsTrainer.html" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-primary text-on-primary font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">assignment</span>
+            <span data-design-text-token="label-lg">Assignments</span>
+          </a>
+          <a href="../quiz-list/QuizList.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-variant font-label text-label-lg hover:bg-surface-container-low hover:text-on-surface">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">quiz</span>
+            <span data-design-text-token="label-lg">Quizzes</span>
+          </a>
+          <a href="../tutor-chat/TutorChat.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-variant font-label text-label-lg hover:bg-surface-container-low hover:text-on-surface">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">auto_awesome</span>
+            <span data-design-text-token="label-lg">AI Tutor</span>
+          </a>
+          <a href="../ai-quality-report/AIQualityReport.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-variant font-label text-label-lg hover:bg-surface-container-low hover:text-on-surface">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">verified</span>
+            <span data-design-text-token="label-lg">AI Quality</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="pt-gutter-md border-t border-outline-variant flex flex-col gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm">
+        <div class="w-9 h-9 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center font-label text-label-md shrink-0">
+          <span data-design-text-token="label-md">HT</span>
+        </div>
+        <div class="flex flex-col min-w-0">
+          <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Hitansu T.</span>
+          <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Lead Trainer</span>
+        </div>
+      </div>
+        <a href="../log-in/LogIn.html" data-sidebar-signout class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-error font-label text-label-lg hover:bg-error-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-error">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">logout</span>
+          <span data-design-text-token="label-lg">Sign Out</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <header class="bg-surface-container-lowest border-b border-outline-variant px-gutter-xl py-gutter-md flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <a href="../assignments-trainer/AssignmentsTrainer.html" class="font-label text-label-md text-on-surface-variant hover:text-on-surface" data-design-text-token="label-md">Assignments</a>
+          <span class="text-outline-variant" aria-hidden="true">/</span>
+          <span id="gs-crumb-title" class="font-label text-label-md text-on-surface" data-design-text-token="label-md">RAG Chunking Benchmark · Grade</span>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm">
+          <a href="../assignments-trainer/AssignmentsTrainer.html" class="inline-flex items-center gap-gutter-xs rounded border border-outline-variant bg-surface-container-lowest text-primary px-gutter-md py-gutter-xs font-label text-label-md hover:bg-surface-container-low">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
+            <span data-design-text-token="label-md">Back to assignments</span>
+          </a>
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Open notifications" class="inline-flex items-center justify-center w-10 h-10 rounded bg-surface-container-lowest text-on-surface border border-outline-variant hover:bg-surface-container-low">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">notifications</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="flex-1 max-w-[1280px] w-full mx-auto px-gutter-xl py-gutter-xl flex flex-col gap-gutter-lg">
+        <!-- Assignment Header -->
+        <section class="flex flex-wrap items-end justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <span id="gs-course-label" class="font-label text-label-sm text-secondary" data-design-text-token="label-sm">GenAI Engineering Foundations · Due Dec 22, 11:59 PM</span>
+            <h1 id="gs-assignment-title" class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">RAG Chunking Benchmark</h1>
+          </div>
+          <span id="gs-total-marks-pill" class="inline-flex items-center rounded-full bg-secondary-container text-on-secondary-container px-gutter-md py-gutter-xs font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">100 pts max</span>
+        </section>
+
+        <!-- 5 Submission Summary Cards -->
+        <section aria-label="Submission summary" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-gutter-md">
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Total enrolled</span>
+            <span id="gs-stat-enrolled" class="font-headline text-headline-md text-on-surface tabular-nums" data-design-text-token="headline-md">24</span>
+          </div>
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Submitted</span>
+            <span id="gs-stat-submitted" class="font-headline text-headline-md text-primary tabular-nums" data-design-text-token="headline-md">18</span>
+          </div>
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Not submitted</span>
+            <span id="gs-stat-notsubmitted" class="font-headline text-headline-md text-on-surface-variant tabular-nums" data-design-text-token="headline-md">6</span>
+          </div>
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Awaiting grading</span>
+            <span id="gs-stat-awaiting" class="font-headline text-headline-md text-warning tabular-nums" data-design-text-token="headline-md">6</span>
+          </div>
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Graded</span>
+            <span id="gs-stat-graded" class="font-headline text-headline-md text-success tabular-nums" data-design-text-token="headline-md">12</span>
+          </div>
+        </section>
+
+        <!-- Search & Filter Learners + Quick Queue Selector -->
+        <section class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-md">
+          <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div class="flex flex-wrap items-center gap-gutter-sm flex-1 min-w-0">
+              <div class="relative flex-1 min-w-[200px]">
+                <span class="material-symbols-outlined text-title-md text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+                <input id="gs-search" type="search" placeholder="Search learner by name…" aria-label="Search learner by name" class="w-full pl-10 pr-gutter-md py-gutter-xs rounded border border-outline-variant bg-surface text-on-surface font-body text-body-md focus:border-primary focus:ring-primary">
+              </div>
+              <select id="gs-status-filter" aria-label="Filter submissions by status" class="rounded border border-outline-variant bg-surface text-on-surface font-body text-body-md px-gutter-md py-gutter-xs focus:border-primary focus:ring-primary">
+                <option value="all">All statuses</option>
+                <option value="Submitted">Awaiting grading</option>
+                <option value="Graded">Graded</option>
+                <option value="Not submitted">Not submitted</option>
+              </select>
+            </div>
+            <span id="gs-queue-count" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">Showing 4 learners</span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-surface-container-low border-b border-outline-variant">
+                  <th class="px-gutter-md py-gutter-xs font-label text-label-md text-on-surface-variant">Learner</th>
+                  <th class="px-gutter-md py-gutter-xs font-label text-label-md text-on-surface-variant">Status</th>
+                  <th class="px-gutter-md py-gutter-xs font-label text-label-md text-on-surface-variant">Submitted</th>
+                  <th class="px-gutter-md py-gutter-xs font-label text-label-md text-on-surface-variant">Marks</th>
+                  <th class="px-gutter-md py-gutter-xs font-label text-label-md text-on-surface-variant text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="gs-learner-tbody" class="divide-y divide-outline-variant"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <div id="gs-feedback-banner" hidden role="status" class="rounded-md border border-success bg-success-container text-on-success-container px-gutter-lg py-gutter-sm flex items-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">check_circle</span>
+          <span id="gs-feedback-banner-text" class="font-label text-label-md">Grade saved.</span>
+        </div>
+
+        <!-- Learner Queue Bar -->
+        <section class="bg-surface-container-lowest border border-outline-variant rounded-md px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-md">
+            <div id="gs-active-initials" class="w-10 h-10 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center font-label text-label-md shrink-0">AK</div>
+            <div class="flex flex-col">
+              <h2 id="gs-active-name" class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Asha Kulkarni</h2>
+              <span id="gs-active-meta" class="font-body text-body-sm text-on-surface-variant tabular-nums" data-design-text-token="body-sm">Submitted Dec 14, 5:10 PM · Awaiting grading</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-gutter-sm">
+            <button type="button" class="inline-flex items-center gap-gutter-xs rounded border border-outline-variant bg-surface-container-lowest text-primary px-gutter-md py-gutter-xs font-label text-label-md hover:bg-surface-container-low">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">chevron_left</span>
+              <span data-design-text-token="label-md">Previous</span>
+            </button>
+            <button type="button" class="inline-flex items-center gap-gutter-xs rounded border border-outline-variant bg-surface-container-lowest text-primary px-gutter-md py-gutter-xs font-label text-label-md hover:bg-surface-container-low">
+              <span data-design-text-token="label-md">Next</span>
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">chevron_right</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- 2-Column Grading Workspace: Submission | AI Suggestion + Marks & Feedback Form -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+          <!-- Left: Learner Submission -->
+          <section class="lg:col-span-7 bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between gap-gutter-sm pb-gutter-sm border-b border-outline-variant">
+              <h2 class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Learner submission</h2>
+              <span class="inline-flex items-center rounded-full bg-secondary-container text-on-secondary-container px-gutter-sm py-gutter-xs font-label text-label-sm" data-design-text-token="label-sm">100 pts max</span>
+            </div>
+
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Summary notes</span>
+              <p class="font-body text-body-md text-on-surface text-pretty" data-design-text-token="body-md">
+                Evaluated 512-token (64 overlap) vs 1024-token (128 overlap) chunks across 40 queries using bge-small-en-v1.5. 512-token chunks achieved 0.84 Recall@5 compared to 0.76 for 1024-token chunks, though 1024-token chunks reduced cross-section splits on multi-step procedures.
+              </p>
+            </div>
+
+            <!-- Attached Artifact -->
+            <div class="rounded border border-outline-variant bg-surface-container-low p-gutter-md flex items-center justify-between gap-gutter-md">
+              <div class="flex items-center gap-gutter-sm min-w-0">
+                <span class="material-symbols-outlined text-title-md text-primary" aria-hidden="true">description</span>
+                <div class="flex flex-col min-w-0">
+                  <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">rag_chunking_eval.py</span>
+                  <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">18 KB · Python script</span>
+                </div>
+              </div>
+              <a href="#download" class="inline-flex items-center gap-gutter-xs rounded border border-outline-variant bg-surface-container-lowest text-primary px-gutter-md py-gutter-xs font-label text-label-md hover:bg-surface-container-low">
+                <span data-design-text-token="label-md">Inspect file</span>
+              </a>
+            </div>
+
+            <!-- Benchmark Output Preview -->
+            <div class="rounded border border-outline-variant bg-surface-container-low p-gutter-md flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Benchmark output</span>
+              <pre class="font-mono text-mono-sm text-on-surface overflow-x-auto tabular-nums">chunk_size=512  overlap=64   recall@5=0.84  mrr=0.79  p95=41ms
+chunk_size=1024 overlap=128  recall@5=0.76  mrr=0.71  p95=46ms</pre>
+            </div>
+          </section>
+
+          <!-- Right: AI Suggestion + Marks & Feedback Form -->
+          <div class="lg:col-span-5 flex flex-col gap-gutter-md">
+            <!-- AI Suggestion Card -->
+            <section class="bg-surface-container-lowest border border-secondary rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <div class="flex items-center gap-gutter-xs">
+                  <span class="material-symbols-outlined text-title-md text-secondary" aria-hidden="true">auto_awesome</span>
+                  <h2 class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">AI suggestion</h2>
+                </div>
+                <span class="inline-flex items-center rounded-full bg-secondary-container text-on-secondary-container px-gutter-sm py-gutter-xs font-mono text-mono-md tabular-nums" data-design-text-token="mono-md">88 / 100</span>
+              </div>
+
+              <div class="flex flex-col gap-gutter-xs">
+                <div class="flex items-center justify-between font-body text-body-sm text-on-surface-variant tabular-nums">
+                  <span data-design-text-token="body-sm">Methodology &amp; overlap setup</span>
+                  <span class="font-mono text-mono-sm text-on-surface" data-design-text-token="mono-sm">38 / 40</span>
+                </div>
+                <div class="flex items-center justify-between font-body text-body-sm text-on-surface-variant tabular-nums">
+                  <span data-design-text-token="body-sm">Recall@5 &amp; MRR analysis</span>
+                  <span class="font-mono text-mono-sm text-on-surface" data-design-text-token="mono-sm">32 / 35</span>
+                </div>
+                <div class="flex items-center justify-between font-body text-body-sm text-on-surface-variant tabular-nums">
+                  <span data-design-text-token="body-sm">Code clarity &amp; reproducibility</span>
+                  <span class="font-mono text-mono-sm text-on-surface" data-design-text-token="mono-sm">18 / 25</span>
+                </div>
+              </div>
+
+              <p id="ai-suggested-feedback" class="rounded bg-surface-container-low p-gutter-sm font-body text-body-sm text-on-surface text-pretty" data-design-text-token="body-sm">
+                Strong empirical comparison with clear Recall@5 and MRR metrics. Next time, include a hybrid 768-token test or semantic boundary split to address the procedural context loss you noted.
+              </p>
+
+              <button id="btn-apply-ai" type="button" class="w-full inline-flex items-center justify-center gap-gutter-xs rounded bg-secondary-container text-on-secondary-container border border-secondary px-gutter-md py-gutter-xs font-label text-label-md hover:bg-secondary hover:text-on-secondary">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">auto_awesome</span>
+                <span data-design-text-token="label-md">Apply AI suggestion</span>
+              </button>
+            </section>
+
+            <!-- Marks & Feedback Form -->
+            <section class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+              <h2 class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Marks &amp; feedback</h2>
+
+              <form id="grade-form" class="flex flex-col gap-gutter-md">
+                <div class="flex flex-col gap-gutter-xs">
+                  <label for="marks-input" class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Marks (out of 100)</label>
+                  <input id="marks-input" type="number" min="0" max="100" value="88" class="rounded border-outline-variant bg-surface text-on-surface font-mono text-mono-md tabular-nums px-gutter-sm py-gutter-sm focus:border-primary focus:ring-primary">
+                </div>
+
+                <div class="flex flex-col gap-gutter-xs">
+                  <label for="feedback-input" class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Trainer feedback</label>
+                  <textarea id="feedback-input" rows="4" placeholder="Write constructive feedback for the learner…" class="rounded border-outline-variant bg-surface text-on-surface font-body text-body-md p-gutter-sm focus:border-primary focus:ring-primary">Strong empirical comparison with clear Recall@5 and MRR metrics. Next time, include a hybrid 768-token test or semantic boundary split to address the procedural context loss you noted.</textarea>
+                </div>
+
+                <div class="grid grid-cols-2 gap-gutter-sm">
+                  <button type="button" class="inline-flex items-center justify-center rounded border border-outline-variant bg-surface-container-lowest text-primary px-gutter-md py-gutter-sm font-label text-label-lg hover:bg-surface-container-low">
+                    <span data-design-text-token="label-lg">Save draft</span>
+                  </button>
+                  <button id="btn-publish-grade" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center rounded bg-primary text-on-primary px-gutter-md py-gutter-sm font-label text-label-lg hover:bg-on-primary-container">
+                    <span data-design-text-token="label-lg">Publish grade</span>
+                  </button>
+                </div>
+              </form>
+            </section>
+          </div>
+        </div>
+      </main>
+      </div>
+    </div>
+
+      <footer class="w-full bg-surface-container-lowest border-t border-outline-variant px-gutter-xl py-gutter-md">
+        <div class="w-full flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Meridian Learn</span>
+            <span class="text-outline-variant" aria-hidden="true">·</span>
+            <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">AI Quiz &amp; Assessment Platform</span>
+          </div>
+          <nav aria-label="Footer navigation" class="flex flex-wrap items-center gap-gutter-md font-label text-label-sm text-on-surface-variant">
+            <a href="../trainer-dashboard/TrainerDashboard.html" class="hover:text-primary">Dashboard</a>
+            <a href="../course-list/CourseList.html" class="hover:text-primary">Courses</a>
+            <a href="../learners-enrolment/LearnersEnrolment.html" class="hover:text-primary">Learners</a>
+            <a href="#privacy" class="hover:text-primary">Privacy</a>
+            <a href="#terms" class="hover:text-primary">Terms</a>
+            <a href="#support" class="hover:text-primary">Support</a>
+            <a href="#help" class="hover:text-primary">Help</a>
+          </nav>
+          <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">© 2026 Meridian Learn</span>
+        </div>
+      </footer>
+  </div>
+
+  <script>
+    (function () {
+      var totalMarks = 100;
+      try {
+        var sel = JSON.parse(localStorage.getItem('meridian_selected_assignment') || 'null');
+        if (sel && sel.title) {
+          totalMarks = Number(sel.marks) || 100;
+          document.getElementById('gs-assignment-title').textContent = sel.title;
+          document.getElementById('gs-crumb-title').textContent = sel.title + ' · Grade';
+          document.getElementById('gs-course-label').textContent = (sel.course || 'GenAI Engineering Foundations') + ' · Due ' + (sel.dueLabel || 'Dec 22, 11:59 PM');
+          document.getElementById('gs-total-marks-pill').textContent = totalMarks + ' pts max';
+        }
+      } catch (e) {}
+
+      var submissions = [
+        { id: 'ak', initials: 'AK', name: 'Asha Kulkarni', status: 'Submitted', submittedAt: 'Dec 14, 5:10 PM', marks: null, aiMarks: 88, aiFeedback: 'Strong empirical comparison with clear Recall@5 and MRR metrics. Next time, include a hybrid 768-token test or semantic boundary split to address the procedural context loss you noted.', trainerFeedback: '' },
+        { id: 'mc', initials: 'MC', name: 'Marcus Chen', status: 'Graded', submittedAt: 'Dec 14, 3:42 PM', marks: 94, aiMarks: 92, aiFeedback: 'Clean benchmark harness with reproducible seeds and clear latency percentiles.', trainerFeedback: 'Excellent benchmark methodology and clear trade-off summary.' },
+        { id: 'pn', initials: 'PN', name: 'Priya Nair', status: 'Submitted', submittedAt: 'Dec 14, 6:15 PM', marks: null, aiMarks: 81, aiFeedback: 'Good Recall@5 evaluation; add MRR breakdown per query category for full credit.', trainerFeedback: '' },
+        { id: 'er', initials: 'ER', name: 'Elena Rostova', status: 'Not submitted', submittedAt: '—', marks: null, aiMarks: null, aiFeedback: '', trainerFeedback: '' }
+      ];
+
+      var activeId = 'ak';
+      var tbody = document.getElementById('gs-learner-tbody');
+      var searchEl = document.getElementById('gs-search');
+      var filterEl = document.getElementById('gs-status-filter');
+      var queueCount = document.getElementById('gs-queue-count');
+      var marksInput = document.getElementById('marks-input');
+      var feedbackInput = document.getElementById('feedback-input');
+      var applyBtn = document.getElementById('btn-apply-ai');
+      var publishBtn = document.getElementById('btn-publish-grade');
+      var banner = document.getElementById('gs-feedback-banner');
+      var bannerText = document.getElementById('gs-feedback-banner-text');
+
+      marksInput.setAttribute('max', String(totalMarks));
+      marksInput.value = '';
+      feedbackInput.value = '';
+
+      function updateStats() {
+        var enrolled = 24;
+        var submitted = 18;
+        var notSub = enrolled - submitted;
+        var gradedBase = 11;
+        var localGraded = submissions.filter(function (s) { return s.status === 'Graded'; }).length;
+        var graded = gradedBase + localGraded;
+        var awaiting = Math.max(0, submitted - graded);
+
+        document.getElementById('gs-stat-enrolled').textContent = String(enrolled);
+        document.getElementById('gs-stat-submitted').textContent = String(submitted);
+        document.getElementById('gs-stat-notsubmitted').textContent = String(notSub);
+        document.getElementById('gs-stat-awaiting').textContent = String(awaiting);
+        document.getElementById('gs-stat-graded').textContent = String(graded);
+      }
+
+      function statusBadge(st) {
+        if (st === 'Graded') return 'bg-success-container text-on-success-container';
+        if (st === 'Submitted') return 'bg-warning-container text-on-warning-container';
+        return 'bg-surface-container-high text-on-surface-variant';
+      }
+
+      function renderTable() {
+        var q = (searchEl.value || '').trim().toLowerCase();
+        var st = filterEl.value;
+        var list = submissions.filter(function (s) {
+          if (q && s.name.toLowerCase().indexOf(q) === -1) return false;
+          if (st !== 'all' && s.status !== st) return false;
+          return true;
+        });
+        queueCount.textContent = 'Showing ' + list.length + ' learner' + (list.length === 1 ? '' : 's');
+        tbody.innerHTML = '';
+        list.forEach(function (s) {
+          var tr = document.createElement('tr');
+          if (s.id === activeId) tr.className = 'bg-primary-container/30';
+          var label = s.status === 'Submitted' ? 'Awaiting grading' : s.status;
+          tr.innerHTML =
+            '<td class="px-gutter-md py-gutter-xs font-label text-label-md text-on-surface">' + s.name + '</td>' +
+            '<td class="px-gutter-md py-gutter-xs"><span class="inline-flex items-center rounded-full px-gutter-sm py-gutter-xs font-label text-label-sm ' + statusBadge(s.status) + '">' + label + '</span></td>' +
+            '<td class="px-gutter-md py-gutter-xs font-mono text-mono-sm text-on-surface-variant tabular-nums">' + s.submittedAt + '</td>' +
+            '<td class="px-gutter-md py-gutter-xs font-mono text-mono-sm text-on-surface tabular-nums">' + (s.marks !== null ? s.marks + ' / ' + totalMarks : '—') + '</td>' +
+            '<td class="px-gutter-md py-gutter-xs text-right">' +
+              (s.status !== 'Not submitted'
+                ? '<button type="button" data-gs-select="' + s.id + '" class="inline-flex items-center rounded border border-outline-variant bg-surface-container-lowest text-primary px-gutter-sm py-gutter-xs font-label text-label-sm hover:bg-surface-container-low">' + (s.id === activeId ? 'Selected' : 'Grade') + '</button>'
+                : '<span class="font-body text-body-sm text-on-surface-variant">—</span>') +
+            '</td>';
+          tbody.appendChild(tr);
+        });
+      }
+
+      function selectLearner(id) {
+        var s = submissions.find(function (x) { return x.id === id; });
+        if (!s || s.status === 'Not submitted') return;
+        activeId = id;
+        document.getElementById('gs-active-initials').textContent = s.initials;
+        document.getElementById('gs-active-name').textContent = s.name;
+        document.getElementById('gs-active-meta').textContent = 'Submitted ' + s.submittedAt + ' · ' + (s.status === 'Graded' ? 'Graded (' + s.marks + '/' + totalMarks + ')' : 'Awaiting grading');
+        document.getElementById('ai-suggested-feedback').textContent = s.aiFeedback;
+        marksInput.value = s.marks !== null ? String(s.marks) : '';
+        feedbackInput.value = s.trainerFeedback || '';
+        renderTable();
+      }
+
+      tbody.addEventListener('click', function (e) {
+        var btn = e.target.closest('button[data-gs-select]');
+        if (btn) selectLearner(btn.getAttribute('data-gs-select'));
+      });
+
+      applyBtn.addEventListener('click', function () {
+        var s = submissions.find(function (x) { return x.id === activeId; });
+        if (!s) return;
+        marksInput.value = String(s.aiMarks || 88);
+        feedbackInput.value = s.aiFeedback;
+        banner.className = 'rounded-md border border-secondary bg-secondary-container text-on-secondary-container px-gutter-lg py-gutter-sm flex items-center gap-gutter-sm';
+        bannerText.textContent = 'AI suggestion copied into form for ' + s.name + '. Review and click Publish grade to save.';
+        banner.removeAttribute('hidden');
+      });
+
+      publishBtn.addEventListener('click', function () {
+        var s = submissions.find(function (x) { return x.id === activeId; });
+        if (!s) return;
+        var val = Number(marksInput.value);
+        if (marksInput.value === '' || isNaN(val) || val < 0 || val > totalMarks) {
+          banner.className = 'rounded-md border border-error bg-error-container text-on-error-container px-gutter-lg py-gutter-sm flex items-center gap-gutter-sm';
+          bannerText.textContent = 'Enter valid marks between 0 and ' + totalMarks + ' before publishing.';
+          banner.removeAttribute('hidden');
+          return;
+        }
+        s.marks = val;
+        s.trainerFeedback = feedbackInput.value.trim();
+        s.status = 'Graded';
+        updateStats();
+        selectLearner(s.id);
+        banner.className = 'rounded-md border border-success bg-success-container text-on-success-container px-gutter-lg py-gutter-sm flex items-center gap-gutter-sm';
+        bannerText.textContent = 'Saved grade (' + val + '/' + totalMarks + ') for ' + s.name + '.';
+        banner.removeAttribute('hidden');
+      });
+
+      searchEl.addEventListener('input', renderTable);
+      filterEl.addEventListener('change', renderTable);
+
+      updateStats();
+      selectLearner('ak');
+    })();
+  </script>
+
+
+  <script>
+    (function () {
+      document.querySelectorAll("aside[data-sidebar]").forEach(function (aside) {
+        var btn = aside.querySelector("[data-sidebar-toggle]");
+        if (!btn) return;
+        btn.addEventListener("click", function () {
+          var collapsed = aside.getAttribute("data-collapsed") === "true";
+          aside.setAttribute("data-collapsed", String(!collapsed));
+          btn.setAttribute("aria-expanded", String(collapsed));
+          btn.setAttribute("aria-label", collapsed ? "Collapse sidebar" : "Expand sidebar");
+        });
+      });
+    })();
+  </script>
+</body></html>

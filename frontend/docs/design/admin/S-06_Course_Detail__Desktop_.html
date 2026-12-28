@@ -1,0 +1,860 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Generative AI Training — Meridian Learn</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="f3da3738d4c863b6===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'prussian-slate': '#284B63',
+        'ming-teal': '#3C6E71',
+        'graphite': '#353535',
+        'platinum-gray': '#D9D9D9',
+        'pure-white': '#FFFFFF',
+        'primary': '#284B63',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#E6F2FF',
+        'on-primary-container': '#0C344A',
+        'secondary': '#3C6E71',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#C6FAFD',
+        'on-secondary-container': '#003739',
+        'surface': '#FCFCFF',
+        'surface-container-low': '#F3F0F0',
+        'surface-container': '#ECEFEF',
+        'surface-container-high': '#E4E2E1',
+        'surface-container-lowest': '#FFFFFF',
+        'on-surface': '#353535',
+        'on-surface-variant': '#5A5F64',
+        'outline': '#72787D',
+        'outline-variant': '#D9D9D9',
+        'success': '#1B6D24',
+        'on-success': '#FFFFFF',
+        'success-container': '#C8FFBF',
+        'on-success-container': '#003909',
+        'warning': '#9B4500',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFEDE5',
+        'on-warning-container': '#532200',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690005',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Text:wght@500;600;700&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    @keyframes meridianEnter {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    main > * { animation: meridianEnter 220ms cubic-bezier(0.2, 0, 0, 1) both; }
+    main > *:nth-child(2) { animation-delay: 40ms; }
+    main > *:nth-child(3) { animation-delay: 80ms; }
+    button, a, input, select, textarea {
+      transition: background-color 120ms ease-out, border-color 120ms ease-out, color 120ms ease-out, transform 120ms ease-out, box-shadow 120ms ease-out;
+    }
+    button:active:not(:disabled) { transform: scale(0.985); }
+    aside[data-collapsed="true"] { width: 76px; }
+    aside[data-collapsed="true"] .sidebar-label,
+    aside[data-collapsed="true"] .sidebar-group-title,
+    aside[data-collapsed="true"] .sidebar-org-meta,
+    aside[data-collapsed="true"] .sidebar-profile-meta { display: none; }
+    aside[data-collapsed="true"] .sidebar-nav-link {
+      justify-content: center;
+      padding-left: 8px;
+      padding-right: 8px;
+    }
+    aside[data-collapsed="true"] .sidebar-brand-row,
+    aside[data-collapsed="true"] .sidebar-profile-row { justify-content: center; }
+    @media (prefers-reduced-motion: reduce) {
+      main > * { animation: none !important; }
+      button, a, input, select, textarea { transition: none !important; }
+      button:active:not(:disabled) { transform: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased">
+  <div class="min-h-screen flex bg-surface">
+    <!-- Collapsible Left Sidebar (Shell Parity with S-04 & S-05) -->
+    <aside id="admin-sidebar" data-collapsed="false" class="w-64 shrink-0 min-h-screen bg-surface-container-lowest border-r border-outline-variant flex flex-col justify-between p-gutter-md transition-[width] duration-200 ease-out">
+      <div class="flex flex-col gap-gutter-lg">
+        <div class="flex flex-col gap-gutter-sm">
+          <div class="sidebar-brand-row flex items-center justify-between gap-gutter-sm">
+            <a href="../dashboard-desktop/RoleDashboardDesktop.html" class="flex items-center gap-gutter-sm min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded">
+              <span class="inline-flex items-center justify-center w-9 h-9 rounded bg-primary text-on-primary shrink-0">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">school</span>
+              </span>
+              <div class="sidebar-org-meta flex flex-col min-w-0">
+                <span class="font-headline text-headline-sm text-on-surface truncate" data-design-text-token="headline-sm">Meridian Learn</span>
+                <span class="font-label text-label-sm text-on-surface-variant truncate" data-design-text-token="label-sm">Nisum Consulting Pvt Ltd</span>
+              </div>
+            </a>
+            <button id="sidebar-collapse-btn" type="button" aria-label="Collapse sidebar" aria-expanded="true" class="inline-flex items-center justify-center w-8 h-8 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface shrink-0">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">dock_to_left</span>
+            </button>
+          </div>
+          <div class="sidebar-org-meta rounded bg-surface-container-low border border-outline-variant px-gutter-sm py-gutter-xs flex items-center justify-between gap-gutter-xs">
+            <span class="font-label text-label-sm text-on-surface-variant truncate">Workspace</span>
+            <span class="font-label text-label-sm text-primary truncate">Applied AI</span>
+          </div>
+        </div>
+
+        <nav aria-label="Primary navigation" class="flex flex-col gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="sidebar-group-title px-gutter-sm font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Workspace</span>
+            <a href="../dashboard-desktop/RoleDashboardDesktop.html" title="Dashboard" class="sidebar-nav-link flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-surface-variant font-label text-label-lg hover:bg-surface-container-low hover:text-on-surface">
+              <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">dashboard</span>
+              <span class="sidebar-label truncate">Dashboard</span>
+            </a>
+            <a href="../course-list-desktop/CourseListDesktop.html" aria-current="page" title="Courses" class="sidebar-nav-link flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded bg-primary text-on-primary font-label text-label-lg">
+              <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">menu_book</span>
+              <span class="sidebar-label truncate">Courses</span>
+            </a>
+            <a href="../learners-desktop/LearnersDesktop.html" data-admin-only="true" title="Team Members" class="sidebar-nav-link flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-surface-variant font-label text-label-lg hover:bg-surface-container-low hover:text-on-surface">
+              <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">group</span>
+              <span class="sidebar-label truncate">Team Members</span>
+            </a>
+            <a href="../quiz-list-desktop/QuizListDesktop.html" title="Quizzes" class="sidebar-nav-link flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-surface-variant font-label text-label-lg hover:bg-surface-container-low hover:text-on-surface">
+              <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">quiz</span>
+              <span class="sidebar-label truncate">Quizzes</span>
+            </a>
+            <a href="../assignments-desktop/AssignmentsDesktop.html" title="Assignments" class="sidebar-nav-link flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-surface-variant font-label text-label-lg hover:bg-surface-container-low hover:text-on-surface">
+              <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">assignment</span>
+              <span class="sidebar-label truncate">Assignments</span>
+            </a>
+            <a href="../trainer-results-desktop/TrainerResultsDesktop.html" data-staff-only="true" title="Analytics" class="sidebar-nav-link flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-surface-variant font-label text-label-lg hover:bg-surface-container-low hover:text-on-surface">
+              <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">insights</span>
+              <span class="sidebar-label truncate">Analytics</span>
+            </a>
+          </div>
+
+          <div data-admin-only="true" class="flex flex-col gap-gutter-xs">
+            <span class="sidebar-group-title px-gutter-sm font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Administration</span>
+            <a href="../team-invitations-desktop/TeamInvitationsDesktop.html" title="Invitations" class="sidebar-nav-link flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-surface-variant font-label text-label-lg hover:bg-surface-container-low hover:text-on-surface">
+              <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">mail</span>
+              <span class="sidebar-label truncate">Invitations</span>
+            </a>
+            <a href="../usage-cost-desktop/UsageCostDesktop.html" title="AI Usage &amp; Cost" class="sidebar-nav-link flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-surface-variant font-label text-label-lg hover:bg-surface-container-low hover:text-on-surface">
+              <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">token</span>
+              <span class="sidebar-label truncate">AI Usage &amp; Cost</span>
+            </a>
+            <a href="#org-settings" title="Organisation Settings" class="sidebar-nav-link flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-surface-variant font-label text-label-lg hover:bg-surface-container-low hover:text-on-surface">
+              <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">settings</span>
+              <span class="sidebar-label truncate">Organisation Settings</span>
+            </a>
+          </div>
+        </nav>
+      </div>
+
+      <!-- Logged-in User Profile -->
+      <div class="relative pt-gutter-md border-t border-outline-variant">
+        <div class="sidebar-profile-row flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm min-w-0">
+            <div class="w-9 h-9 rounded-full bg-primary text-on-primary flex items-center justify-center font-label text-label-md shrink-0">
+              <span id="sidebar-avatar">ST</span>
+            </div>
+            <div class="sidebar-profile-meta flex flex-col min-w-0">
+              <span id="sidebar-user-name" class="font-label text-label-md text-on-surface truncate">Sana Tiwari</span>
+              <span id="sidebar-user-role" class="font-body text-body-sm text-on-surface-variant truncate">Admin</span>
+            </div>
+          </div>
+          <a href="../login-desktop/LogInDesktop.html" title="Log out" aria-label="Log out" class="sidebar-profile-meta inline-flex items-center justify-center w-8 h-8 rounded text-on-surface-variant hover:bg-error-container hover:text-error">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">logout</span>
+          </a>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <!-- Top Navigation Bar -->
+      <header class="sticky top-0 z-20 bg-surface-container-lowest border-b border-outline-variant px-gutter-xl py-gutter-sm flex items-center justify-between gap-gutter-md">
+        <nav aria-label="Breadcrumb" class="flex items-center gap-gutter-sm">
+          <a href="../course-list-desktop/CourseListDesktop.html" class="font-label text-label-md text-on-surface-variant hover:text-primary">Courses</a>
+          <span class="text-outline-variant" aria-hidden="true">/</span>
+          <span id="topbar-course-crumb" class="font-label text-label-md text-on-surface">Generative AI Training</span>
+        </nav>
+
+        <div class="flex items-center gap-gutter-md">
+          <div class="flex items-center gap-gutter-xs">
+            <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">apartment</span>
+            <span class="font-label text-label-md text-on-surface">Nisum Consulting Pvt Ltd</span>
+          </div>
+
+          <span class="inline-flex items-center gap-gutter-xs rounded-full bg-primary-container text-on-primary-container px-gutter-sm py-gutter-xs font-label text-label-sm">
+            <span class="material-symbols-outlined text-label-md" aria-hidden="true">verified_user</span>
+            <span id="topbar-role-text">Admin</span>
+          </span>
+
+          <div class="flex items-center gap-gutter-sm">
+            <span id="topbar-avatar" class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center font-label text-label-sm">ST</span>
+            <span id="topbar-user-name" class="font-label text-label-md text-on-surface">Sana Tiwari</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Page Body -->
+      <main class="flex-1 p-gutter-lg max-w-[1360px] w-full mx-auto flex flex-col gap-gutter-lg">
+        <!-- Toast Banner -->
+        <div id="toast-banner" hidden role="status" class="rounded-md bg-success-container text-on-success-container border border-outline-variant px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">check_circle</span>
+            <span id="toast-message" class="font-label text-label-md">Course updated successfully.</span>
+          </div>
+          <button id="toast-close-btn" type="button" aria-label="Dismiss notification" class="text-on-success-container hover:opacity-75">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <!-- 2. Back to Courses & Course Breadcrumb -->
+        <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+          <a href="../course-list-desktop/CourseListDesktop.html" class="inline-flex items-center gap-gutter-xs font-label text-label-md text-on-surface-variant hover:text-primary">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
+            <span>Back to Courses</span>
+          </a>
+        </div>
+
+        <!-- 3. Compact Course Information Header -->
+        <section id="course-header-card" class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+          <div class="flex flex-wrap items-start justify-between gap-gutter-md">
+            <div class="flex items-start gap-gutter-md flex-1 min-w-[280px]">
+              <span class="inline-flex items-center justify-center w-12 h-12 rounded-md bg-primary-container text-primary shrink-0">
+                <span class="material-symbols-outlined text-headline-md" aria-hidden="true">auto_awesome</span>
+              </span>
+              <div class="flex flex-col gap-gutter-xs min-w-0">
+                <h1 id="course-title-heading" class="font-headline text-headline-lg text-on-surface text-balance" data-design-text-token="headline-lg">Generative AI Training</h1>
+                <p id="course-desc-text" class="font-body text-body-md text-on-surface-variant text-pretty max-w-3xl" data-design-text-token="body-md">
+                  Explore large language models, prompt engineering, retrieval-augmented generation, vector databases and modern AI application development through structured topics, AI-generated assessments and an intelligent course tutor.
+                </p>
+                <p class="font-label text-label-sm text-on-surface-variant pt-1">Created by Sana Tiwari</p>
+              </div>
+            </div>
+
+            <!-- Admin / Trainer Actions -->
+            <div data-staff-only="true" class="flex items-center gap-gutter-xs shrink-0 relative">
+              <button id="edit-course-btn" type="button" class="inline-flex items-center gap-gutter-xs rounded bg-surface-container-lowest text-primary border border-outline-variant px-gutter-md py-gutter-xs font-label text-label-md hover:bg-surface-container-low">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">edit</span>
+                <span>Edit Course</span>
+              </button>
+              <button id="course-menu-btn" type="button" aria-label="Course management menu" aria-expanded="false" class="inline-flex items-center justify-center w-9 h-9 rounded border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">more_vert</span>
+              </button>
+
+              <div id="course-menu-dropdown" hidden class="absolute right-0 top-11 w-52 bg-surface-container-lowest border border-outline-variant rounded-md shadow-lg p-gutter-xs flex flex-col gap-gutter-xs z-30">
+                <button id="menu-edit-course" type="button" class="text-left flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded text-body-sm text-on-surface hover:bg-surface-container-low">
+                  <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">edit</span>
+                  <span>Edit Course</span>
+                </button>
+                <a href="../topics-desktop/TopicsDesktop.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded text-body-sm text-on-surface hover:bg-surface-container-low">
+                  <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">format_list_numbered</span>
+                  <span>Manage Topics</span>
+                </a>
+                <a href="../learners-desktop/LearnersDesktop.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded text-body-sm text-on-surface hover:bg-surface-container-low">
+                  <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">group</span>
+                  <span>Manage Learners</span>
+                </a>
+                <a href="../ai-quality-report-desktop/AiQualityReportDesktop.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded text-body-sm text-on-surface hover:bg-surface-container-low">
+                  <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">verified</span>
+                  <span>AI Quality Report</span>
+                </a>
+                <div class="border-t border-outline-variant my-0.5"></div>
+                <button id="menu-delete-course" type="button" class="text-left flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs rounded text-body-sm text-error hover:bg-error-container">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">delete</span>
+                  <span>Delete Course</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. Official Course Navigation Tabs -->
+          <nav aria-label="Course sections" class="flex items-center gap-gutter-xs border-t border-outline-variant pt-gutter-sm overflow-x-auto">
+            <a href="#overview" aria-current="page" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-primary text-on-primary font-label text-label-md shrink-0">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">dashboard</span>
+              <span>Overview</span>
+            </a>
+            <a href="../material-desktop/MaterialDesktop.html" data-staff-only="true" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded text-on-surface-variant font-label text-label-md hover:bg-surface-container-low hover:text-on-surface shrink-0">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">folder_open</span>
+              <span>Material</span>
+            </a>
+            <a href="../quiz-list-desktop/QuizListDesktop.html" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded text-on-surface-variant font-label text-label-md hover:bg-surface-container-low hover:text-on-surface shrink-0">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">quiz</span>
+              <span>Quizzes</span>
+            </a>
+            <a href="../assignments-desktop/AssignmentsDesktop.html" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded text-on-surface-variant font-label text-label-md hover:bg-surface-container-low hover:text-on-surface shrink-0">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">assignment</span>
+              <span>Assignments</span>
+            </a>
+            <a href="../tutor-chat-desktop/TutorChatDesktop.html" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded text-on-surface-variant font-label text-label-md hover:bg-surface-container-low hover:text-on-surface shrink-0">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">auto_awesome</span>
+              <span>Tutor</span>
+            </a>
+            <a href="../learners-desktop/LearnersDesktop.html" data-staff-only="true" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded text-on-surface-variant font-label text-label-md hover:bg-surface-container-low hover:text-on-surface shrink-0">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">group</span>
+              <span>Learners</span>
+            </a>
+          </nav>
+        </section>
+
+        <!-- 5. Overview Tab Content -->
+        <div id="overview-content" class="flex flex-col gap-gutter-lg">
+          <!-- A. Course Summary Statistics (Admin/Trainer: 4 cards) -->
+          <section data-staff-only="true" aria-label="Course summary statistics" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md items-stretch">
+            <article class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg shadow-sm flex items-center justify-between gap-gutter-sm">
+              <div class="flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-md text-on-surface-variant">Total Topics</span>
+                <p class="font-headline text-headline-lg text-on-surface tabular-nums">6</p>
+              </div>
+              <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-primary-container text-primary">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">format_list_numbered</span>
+              </span>
+            </article>
+
+            <article class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg shadow-sm flex items-center justify-between gap-gutter-sm">
+              <div class="flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-md text-on-surface-variant">Training Materials</span>
+                <p class="font-headline text-headline-lg text-on-surface tabular-nums">4</p>
+              </div>
+              <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-secondary-container text-secondary">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">description</span>
+              </span>
+            </article>
+
+            <article class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg shadow-sm flex items-center justify-between gap-gutter-sm">
+              <div class="flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-md text-on-surface-variant">Total Quizzes</span>
+                <p class="font-headline text-headline-lg text-on-surface tabular-nums">5</p>
+              </div>
+              <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-primary-container text-primary">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">quiz</span>
+              </span>
+            </article>
+
+            <article class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg shadow-sm flex items-center justify-between gap-gutter-sm">
+              <div class="flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-md text-on-surface-variant">Enrolled Learners</span>
+                <p class="font-headline text-headline-lg text-on-surface tabular-nums">24</p>
+              </div>
+              <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-secondary-container text-secondary">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">groups</span>
+              </span>
+            </article>
+          </section>
+
+          <!-- A (Learner Variant): 3 Learning Statistics -->
+          <section data-learner-only="true" hidden aria-label="Learner course statistics" class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md items-stretch">
+            <article class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg shadow-sm flex items-center justify-between gap-gutter-sm">
+              <div class="flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-md text-on-surface-variant">Course Topics</span>
+                <p class="font-headline text-headline-lg text-on-surface tabular-nums">6</p>
+              </div>
+              <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-primary-container text-primary">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">format_list_numbered</span>
+              </span>
+            </article>
+            <article class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg shadow-sm flex items-center justify-between gap-gutter-sm">
+              <div class="flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-md text-on-surface-variant">Published Quizzes</span>
+                <p class="font-headline text-headline-lg text-on-surface tabular-nums">3</p>
+              </div>
+              <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-secondary-container text-secondary">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">quiz</span>
+              </span>
+            </article>
+            <article class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg shadow-sm flex items-center justify-between gap-gutter-sm">
+              <div class="flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-md text-on-surface-variant">Published Assignments</span>
+                <p class="font-headline text-headline-lg text-on-surface tabular-nums">2</p>
+              </div>
+              <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-primary-container text-primary">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">assignment</span>
+              </span>
+            </article>
+          </section>
+
+          <!-- Main Two-Column Body: Topics + Assessment Preview (Left) | Quick Actions + AI Tutor (Right) -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+            <!-- Left 7 Cols: Course Topics + Assessment Preview -->
+            <div class="lg:col-span-7 flex flex-col gap-gutter-lg">
+              <!-- B. Course Topics Section -->
+              <section class="bg-surface-container-lowest border border-outline-variant rounded-md shadow-sm overflow-hidden">
+                <header class="px-gutter-lg py-gutter-md border-b border-outline-variant flex items-center justify-between gap-gutter-sm">
+                  <h2 class="font-headline text-headline-sm text-on-surface">Course topics</h2>
+                  <a href="../topics-desktop/TopicsDesktop.html" data-staff-only="true" class="font-label text-label-md text-primary hover:underline">Manage Topics</a>
+                </header>
+                <ol class="divide-y divide-outline-variant">
+                  <li class="px-gutter-lg py-gutter-md flex items-center gap-gutter-md">
+                    <span class="font-mono text-mono-md text-primary tabular-nums">01</span>
+                    <span class="font-title text-title-md text-on-surface">Introduction to Generative AI</span>
+                  </li>
+                  <li class="px-gutter-lg py-gutter-md flex items-center gap-gutter-md">
+                    <span class="font-mono text-mono-md text-primary tabular-nums">02</span>
+                    <span class="font-title text-title-md text-on-surface">Large Language Models</span>
+                  </li>
+                  <li class="px-gutter-lg py-gutter-md flex items-center gap-gutter-md">
+                    <span class="font-mono text-mono-md text-primary tabular-nums">03</span>
+                    <span class="font-title text-title-md text-on-surface">Prompt Engineering</span>
+                  </li>
+                  <li class="px-gutter-lg py-gutter-md flex items-center gap-gutter-md">
+                    <span class="font-mono text-mono-md text-primary tabular-nums">04</span>
+                    <span class="font-title text-title-md text-on-surface">Embeddings &amp; Vector Databases</span>
+                  </li>
+                  <li class="px-gutter-lg py-gutter-md flex items-center gap-gutter-md">
+                    <span class="font-mono text-mono-md text-primary tabular-nums">05</span>
+                    <span class="font-title text-title-md text-on-surface">Retrieval-Augmented Generation</span>
+                  </li>
+                  <li class="px-gutter-lg py-gutter-md flex items-center gap-gutter-md">
+                    <span class="font-mono text-mono-md text-primary tabular-nums">06</span>
+                    <span class="font-title text-title-md text-on-surface">AI Evaluation &amp; Guardrails</span>
+                  </li>
+                </ol>
+              </section>
+
+              <!-- E. Assessment Preview -->
+              <section class="bg-surface-container-lowest border border-outline-variant rounded-md shadow-sm overflow-hidden">
+                <header class="px-gutter-lg py-gutter-md border-b border-outline-variant flex items-center justify-between gap-gutter-sm">
+                  <h2 class="font-headline text-headline-sm text-on-surface">Course assessments</h2>
+                  <a href="../quiz-list-desktop/QuizListDesktop.html" class="font-label text-label-md text-primary hover:underline">View All Quizzes</a>
+                </header>
+                <ul class="divide-y divide-outline-variant">
+                  <li class="px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm">
+                    <div class="flex flex-col gap-gutter-xs">
+                      <div class="flex items-center gap-gutter-sm">
+                        <span class="font-title text-title-md text-on-surface">Generative AI Fundamentals</span>
+                        <span data-staff-only="true" class="inline-flex items-center rounded-full bg-success-container text-on-success-container px-gutter-xs py-0.5 font-label text-label-sm">Published</span>
+                      </div>
+                      <span class="font-body text-body-sm text-on-surface-variant">Medium · 20 min limit · Due Dec 20</span>
+                    </div>
+                    <a href="../quiz-list-desktop/QuizListDesktop.html" class="font-label text-label-md text-primary hover:underline">Open Quiz</a>
+                  </li>
+                  <li class="px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm">
+                    <div class="flex flex-col gap-gutter-xs">
+                      <div class="flex items-center gap-gutter-sm">
+                        <span class="font-title text-title-md text-on-surface">Prompt Engineering Assessment</span>
+                        <span data-staff-only="true" class="inline-flex items-center rounded-full bg-success-container text-on-success-container px-gutter-xs py-0.5 font-label text-label-sm">Published</span>
+                      </div>
+                      <span class="font-body text-body-sm text-on-surface-variant">Easy · 15 min limit · Due Dec 22</span>
+                    </div>
+                    <a href="../quiz-list-desktop/QuizListDesktop.html" class="font-label text-label-md text-primary hover:underline">Open Quiz</a>
+                  </li>
+                  <li data-staff-only="true" class="px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm">
+                    <div class="flex flex-col gap-gutter-xs">
+                      <div class="flex items-center gap-gutter-sm">
+                        <span class="font-title text-title-md text-on-surface">RAG &amp; Vector Databases Quiz</span>
+                        <span class="inline-flex items-center rounded-full bg-secondary-container text-on-secondary-container px-gutter-xs py-0.5 font-label text-label-sm">Draft</span>
+                      </div>
+                      <span class="font-body text-body-sm text-on-surface-variant">Hard · 30 min limit</span>
+                    </div>
+                    <a href="../quiz-review-edit/QuizReviewEdit.html" class="font-label text-label-md text-primary hover:underline">Review Draft</a>
+                  </li>
+                </ul>
+              </section>
+            </div>
+
+            <!-- Right 5 Cols: AI Tutor Entry Point + Role-Based Quick Actions -->
+            <div class="lg:col-span-5 flex flex-col gap-gutter-lg">
+              <!-- D. AI Tutor Entry Point -->
+              <section class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+                <div class="flex items-start gap-gutter-sm">
+                  <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-secondary-container text-secondary shrink-0">
+                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">auto_awesome</span>
+                  </span>
+                  <div class="flex flex-col gap-gutter-xs">
+                    <h2 class="font-headline text-headline-sm text-on-surface">Learn with your AI Tutor</h2>
+                    <p class="font-body text-body-sm text-on-surface-variant">
+                      Ask questions about this course and receive answers grounded in your training materials with source citations.
+                    </p>
+                  </div>
+                </div>
+
+                <div class="flex flex-col gap-gutter-xs">
+                  <span class="font-label text-label-sm text-on-surface-variant">Suggested questions</span>
+                  <a href="../tutor-chat-desktop/TutorChatDesktop.html" class="px-gutter-sm py-gutter-xs rounded border border-outline-variant bg-surface text-body-sm text-on-surface hover:border-secondary">What is retrieval-augmented generation?</a>
+                  <a href="../tutor-chat-desktop/TutorChatDesktop.html" class="px-gutter-sm py-gutter-xs rounded border border-outline-variant bg-surface text-body-sm text-on-surface hover:border-secondary">Explain embeddings with a simple example.</a>
+                  <a href="../tutor-chat-desktop/TutorChatDesktop.html" class="px-gutter-sm py-gutter-xs rounded border border-outline-variant bg-surface text-body-sm text-on-surface hover:border-secondary">What is the difference between RAG and fine-tuning?</a>
+                </div>
+
+                <a href="../tutor-chat-desktop/TutorChatDesktop.html" class="w-full inline-flex items-center justify-center gap-gutter-xs rounded bg-secondary text-on-secondary px-gutter-md py-gutter-sm font-label text-label-lg hover:bg-on-secondary-container">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">auto_awesome</span>
+                  <span>Open AI Tutor</span>
+                </a>
+              </section>
+
+              <!-- C. Quick Actions (Admin & Trainer) -->
+              <section data-staff-only="true" class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+                <h2 class="font-headline text-headline-sm text-on-surface">Quick actions</h2>
+                <div class="flex flex-col gap-gutter-xs">
+                  <a href="../material-desktop/MaterialDesktop.html" class="flex items-center justify-between gap-gutter-sm p-gutter-sm rounded border border-outline-variant bg-surface hover:border-primary">
+                    <div class="flex items-center gap-gutter-sm">
+                      <span class="material-symbols-outlined text-title-md text-primary" aria-hidden="true">upload_file</span>
+                      <div>
+                        <p class="font-label text-label-md text-on-surface">Upload Material</p>
+                        <p class="font-body text-body-sm text-on-surface-variant">Add training documents to this course.</p>
+                      </div>
+                    </div>
+                    <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">arrow_forward</span>
+                  </a>
+
+                  <a href="../generate-quiz-desktop/GenerateQuizDesktop.html" class="flex items-center justify-between gap-gutter-sm p-gutter-sm rounded border border-outline-variant bg-surface hover:border-primary">
+                    <div class="flex items-center gap-gutter-sm">
+                      <span class="material-symbols-outlined text-title-md text-secondary" aria-hidden="true">auto_awesome</span>
+                      <div>
+                        <p class="font-label text-label-md text-on-surface">Generate Quiz</p>
+                        <p class="font-body text-body-sm text-on-surface-variant">Create AI-powered quizzes from course content.</p>
+                      </div>
+                    </div>
+                    <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">arrow_forward</span>
+                  </a>
+
+                  <a href="../learners-desktop/LearnersDesktop.html" class="flex items-center justify-between gap-gutter-sm p-gutter-sm rounded border border-outline-variant bg-surface hover:border-primary">
+                    <div class="flex items-center gap-gutter-sm">
+                      <span class="material-symbols-outlined text-title-md text-primary" aria-hidden="true">group</span>
+                      <div>
+                        <p class="font-label text-label-md text-on-surface">Manage Learners</p>
+                        <p class="font-body text-body-sm text-on-surface-variant">Add or remove enrolled learners.</p>
+                      </div>
+                    </div>
+                    <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">arrow_forward</span>
+                  </a>
+
+                  <a href="../topics-desktop/TopicsDesktop.html" class="flex items-center justify-between gap-gutter-sm p-gutter-sm rounded border border-outline-variant bg-surface hover:border-primary">
+                    <div class="flex items-center gap-gutter-sm">
+                      <span class="material-symbols-outlined text-title-md text-secondary" aria-hidden="true">format_list_numbered</span>
+                      <div>
+                        <p class="font-label text-label-md text-on-surface">Manage Topics</p>
+                        <p class="font-body text-body-sm text-on-surface-variant">Organise the course topic structure.</p>
+                      </div>
+                    </div>
+                    <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">arrow_forward</span>
+                  </a>
+
+                  <a href="../assignments-desktop/AssignmentsDesktop.html" class="flex items-center justify-between gap-gutter-sm p-gutter-sm rounded border border-outline-variant bg-surface-container-low hover:border-outline">
+                    <div class="flex items-center gap-gutter-sm">
+                      <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">assignment</span>
+                      <div>
+                        <p class="font-label text-label-md text-on-surface">Assignments</p>
+                        <p class="font-body text-body-sm text-on-surface-variant">Create and manage course assignments.</p>
+                      </div>
+                    </div>
+                    <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">arrow_forward</span>
+                  </a>
+
+                  <a href="../ai-quality-report-desktop/AiQualityReportDesktop.html" class="flex items-center justify-between gap-gutter-sm p-gutter-sm rounded border border-outline-variant bg-surface-container-low hover:border-outline">
+                    <div class="flex items-center gap-gutter-sm">
+                      <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">verified</span>
+                      <div>
+                        <p class="font-label text-label-md text-on-surface">AI Quality Report</p>
+                        <p class="font-body text-body-sm text-on-surface-variant">Review AI evaluation metrics.</p>
+                      </div>
+                    </div>
+                    <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">arrow_forward</span>
+                  </a>
+                </div>
+              </section>
+
+              <!-- C (Learner Variant): Continue Learning -->
+              <section data-learner-only="true" hidden class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+                <h2 class="font-headline text-headline-sm text-on-surface">Continue learning</h2>
+                <div class="flex flex-col gap-gutter-xs">
+                  <a href="../quiz-list-desktop/QuizListDesktop.html" class="flex items-center justify-between gap-gutter-sm p-gutter-sm rounded border border-outline-variant bg-surface hover:border-primary">
+                    <div class="flex items-center gap-gutter-sm">
+                      <span class="material-symbols-outlined text-title-md text-primary" aria-hidden="true">quiz</span>
+                      <div>
+                        <p class="font-label text-label-md text-on-surface">View Quizzes</p>
+                        <p class="font-body text-body-sm text-on-surface-variant">Explore your available published quizzes.</p>
+                      </div>
+                    </div>
+                    <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">arrow_forward</span>
+                  </a>
+
+                  <a href="../assignments-desktop/AssignmentsDesktop.html" class="flex items-center justify-between gap-gutter-sm p-gutter-sm rounded border border-outline-variant bg-surface hover:border-primary">
+                    <div class="flex items-center gap-gutter-sm">
+                      <span class="material-symbols-outlined text-title-md text-secondary" aria-hidden="true">assignment</span>
+                      <div>
+                        <p class="font-label text-label-md text-on-surface">Assignments</p>
+                        <p class="font-body text-body-sm text-on-surface-variant">View and submit your course assignments.</p>
+                      </div>
+                    </div>
+                    <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">arrow_forward</span>
+                  </a>
+
+                  <a href="../tutor-chat-desktop/TutorChatDesktop.html" class="flex items-center justify-between gap-gutter-sm p-gutter-sm rounded border border-outline-variant bg-surface hover:border-primary">
+                    <div class="flex items-center gap-gutter-sm">
+                      <span class="material-symbols-outlined text-title-md text-primary" aria-hidden="true">auto_awesome</span>
+                      <div>
+                        <p class="font-label text-label-md text-on-surface">Ask AI Tutor</p>
+                        <p class="font-body text-body-sm text-on-surface-variant">Get help understanding course concepts.</p>
+                      </div>
+                    </div>
+                    <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">arrow_forward</span>
+                  </a>
+
+                  <a href="../weak-topics-desktop/WeakTopicsDesktop.html" class="flex items-center justify-between gap-gutter-sm p-gutter-sm rounded border border-outline-variant bg-surface hover:border-primary">
+                    <div class="flex items-center gap-gutter-sm">
+                      <span class="material-symbols-outlined text-title-md text-secondary" aria-hidden="true">insights</span>
+                      <div>
+                        <p class="font-label text-label-md text-on-surface">My Progress</p>
+                        <p class="font-body text-body-sm text-on-surface-variant">Review your scores and weak topics.</p>
+                      </div>
+                    </div>
+                    <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">arrow_forward</span>
+                  </a>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+
+        <!-- 16. Loading, Error & Unavailable States (hidden by default) -->
+        <section id="state-loading" hidden class="flex flex-col gap-gutter-md animate-pulse">
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg h-32"></div>
+          <div class="grid grid-cols-4 gap-gutter-md">
+            <div class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg h-24"></div>
+            <div class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg h-24"></div>
+            <div class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg h-24"></div>
+            <div class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg h-24"></div>
+          </div>
+        </section>
+
+        <section id="state-error" hidden class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-xl text-center flex flex-col items-center gap-gutter-md">
+          <span class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-error-container text-error">
+            <span class="material-symbols-outlined text-headline-md" aria-hidden="true">error</span>
+          </span>
+          <h2 id="state-error-heading" class="font-headline text-headline-sm text-on-surface">Unable to load course</h2>
+          <p id="state-error-desc" class="font-body text-body-md text-on-surface-variant max-w-md">There was a problem loading this course. Please try again.</p>
+          <div class="flex items-center gap-gutter-sm">
+            <button id="retry-course-btn" type="button" class="px-gutter-md py-gutter-sm rounded bg-primary text-on-primary font-label text-label-md">Retry</button>
+            <a href="../course-list-desktop/CourseListDesktop.html" class="px-gutter-md py-gutter-sm rounded border border-outline-variant font-label text-label-md">Back to Courses</a>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- 13. Edit Course Modal -->
+  <div id="edit-modal-backdrop" hidden class="fixed inset-0 z-40 bg-on-surface/40 backdrop-blur-[1px] flex items-center justify-center p-gutter-md">
+    <div role="dialog" aria-modal="true" aria-labelledby="edit-modal-title" class="w-full max-w-lg bg-surface-container-lowest border border-outline-variant rounded-md shadow-xl p-gutter-lg flex flex-col gap-gutter-md">
+      <header class="flex items-start justify-between gap-gutter-sm">
+        <div class="flex flex-col gap-gutter-xs">
+          <h2 id="edit-modal-title" class="font-headline text-headline-sm text-on-surface">Edit course</h2>
+          <p class="font-body text-body-sm text-on-surface-variant">Update the basic information for this course.</p>
+        </div>
+        <button id="edit-modal-close" type="button" aria-label="Close modal" class="inline-flex items-center justify-center w-8 h-8 rounded text-on-surface-variant hover:bg-surface-container-low">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
+        </button>
+      </header>
+
+      <div id="edit-modal-error" hidden role="alert" class="rounded bg-error-container text-on-error-container px-gutter-sm py-gutter-xs font-body text-body-sm">Course title is required.</div>
+
+      <form id="edit-modal-form" class="flex flex-col gap-gutter-md" novalidate>
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="edit-title-input" class="font-label text-label-md text-on-surface">Course title <span class="text-error">*</span></label>
+          <input id="edit-title-input" type="text" required class="w-full rounded border border-outline-variant bg-surface text-on-surface px-gutter-md py-gutter-sm font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary">
+        </div>
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="edit-desc-input" class="font-label text-label-md text-on-surface">Course description</label>
+          <textarea id="edit-desc-input" rows="4" class="w-full rounded border border-outline-variant bg-surface text-on-surface px-gutter-md py-gutter-sm font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary"></textarea>
+        </div>
+        <footer class="flex items-center justify-end gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
+          <button id="edit-modal-cancel" type="button" class="px-gutter-md py-gutter-sm rounded border border-outline-variant bg-surface-container-lowest text-on-surface font-label text-label-md hover:bg-surface-container-low">Cancel</button>
+          <button type="submit" class="px-gutter-md py-gutter-sm rounded bg-primary text-on-primary font-label text-label-md hover:bg-on-primary-container">Save Changes</button>
+        </footer>
+      </form>
+    </div>
+  </div>
+
+  <!-- 14. Delete Course Confirmation -->
+  <div id="delete-modal-backdrop" hidden class="fixed inset-0 z-40 bg-on-surface/40 backdrop-blur-[1px] flex items-center justify-center p-gutter-md">
+    <div role="alertdialog" aria-modal="true" aria-labelledby="delete-modal-title" class="w-full max-w-md bg-surface-container-lowest border border-outline-variant rounded-md shadow-xl p-gutter-lg flex flex-col gap-gutter-md">
+      <div class="flex items-start gap-gutter-sm">
+        <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-error-container text-error shrink-0">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">delete</span>
+        </span>
+        <div class="flex flex-col gap-gutter-xs">
+          <h2 id="delete-modal-title" class="font-headline text-headline-sm text-on-surface">Delete course?</h2>
+          <p id="delete-course-name" class="font-label text-label-md text-on-surface">Generative AI Training</p>
+          <p class="font-body text-body-sm text-on-surface-variant">
+            Deleting this course will permanently remove the course and its associated content, including topics, materials, quizzes and learner enrolments. This action cannot be undone.
+          </p>
+        </div>
+      </div>
+      <footer class="flex items-center justify-end gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
+        <button id="delete-modal-cancel" type="button" class="px-gutter-md py-gutter-sm rounded border border-outline-variant bg-surface-container-lowest text-on-surface font-label text-label-md hover:bg-surface-container-low">Cancel</button>
+        <a href="../course-list-desktop/CourseListDesktop.html" class="px-gutter-md py-gutter-sm rounded bg-error text-on-error font-label text-label-md hover:opacity-90">Delete Course</a>
+      </footer>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const params = new URLSearchParams(window.location.search);
+      const role = ['admin', 'trainer', 'learner'].includes(params.get('role')) ? params.get('role') : 'admin';
+
+      const roleProfiles = {
+        admin: { name: 'Sana Tiwari', initials: 'ST', label: 'Admin' },
+        trainer: { name: 'Rohan Mehta', initials: 'RM', label: 'Trainer' },
+        learner: { name: 'Asha Kulkarni', initials: 'AK', label: 'Learner' }
+      };
+      const profile = roleProfiles[role];
+      document.getElementById('sidebar-avatar').textContent = profile.initials;
+      document.getElementById('sidebar-user-name').textContent = profile.name;
+      document.getElementById('sidebar-user-role').textContent = profile.label;
+      document.getElementById('topbar-avatar').textContent = profile.initials;
+      document.getElementById('topbar-user-name').textContent = profile.name;
+      document.getElementById('topbar-role-text').textContent = profile.label;
+
+      if (role === 'learner') {
+        document.querySelectorAll('[data-staff-only="true"]').forEach(function (el) { el.setAttribute('hidden', ''); });
+        document.querySelectorAll('[data-admin-only="true"]').forEach(function (el) { el.setAttribute('hidden', ''); });
+        document.querySelectorAll('[data-learner-only="true"]').forEach(function (el) { el.removeAttribute('hidden'); });
+      } else if (role === 'trainer') {
+        document.querySelectorAll('[data-admin-only="true"]').forEach(function (el) { el.setAttribute('hidden', ''); });
+      }
+
+      // Sidebar collapse
+      const sidebar = document.getElementById('admin-sidebar');
+      const collapseBtn = document.getElementById('sidebar-collapse-btn');
+      if (sidebar && collapseBtn) {
+        collapseBtn.addEventListener('click', function () {
+          const isCollapsed = sidebar.getAttribute('data-collapsed') === 'true';
+          sidebar.setAttribute('data-collapsed', isCollapsed ? 'false' : 'true');
+          collapseBtn.setAttribute('aria-expanded', isCollapsed ? 'true' : 'false');
+        });
+      }
+
+      // Three-dot menu
+      const menuBtn = document.getElementById('course-menu-btn');
+      const menuDrop = document.getElementById('course-menu-dropdown');
+      if (menuBtn && menuDrop) {
+        menuBtn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          const open = !menuDrop.hasAttribute('hidden');
+          if (open) { menuDrop.setAttribute('hidden', ''); menuBtn.setAttribute('aria-expanded', 'false'); }
+          else { menuDrop.removeAttribute('hidden'); menuBtn.setAttribute('aria-expanded', 'true'); }
+        });
+        document.addEventListener('click', function () { menuDrop.setAttribute('hidden', ''); });
+      }
+
+      // Edit & Delete modals
+      const editModal = document.getElementById('edit-modal-backdrop');
+      const titleHeading = document.getElementById('course-title-heading');
+      const descText = document.getElementById('course-desc-text');
+      const titleInput = document.getElementById('edit-title-input');
+      const descInput = document.getElementById('edit-desc-input');
+      const editError = document.getElementById('edit-modal-error');
+
+      function openEdit() {
+        titleInput.value = titleHeading.textContent.trim();
+        descInput.value = descText.textContent.trim();
+        editError.setAttribute('hidden', '');
+        editModal.removeAttribute('hidden');
+      }
+      const editBtn = document.getElementById('edit-course-btn');
+      const menuEditBtn = document.getElementById('menu-edit-course');
+      if (editBtn) editBtn.addEventListener('click', openEdit);
+      if (menuEditBtn) menuEditBtn.addEventListener('click', openEdit);
+
+      document.getElementById('edit-modal-close').addEventListener('click', function () { editModal.setAttribute('hidden', ''); });
+      document.getElementById('edit-modal-cancel').addEventListener('click', function () { editModal.setAttribute('hidden', ''); });
+      document.getElementById('edit-modal-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        const t = titleInput.value.trim();
+        if (!t) { editError.removeAttribute('hidden'); return; }
+        titleHeading.textContent = t;
+        document.getElementById('topbar-course-crumb').textContent = t;
+        document.getElementById('delete-course-name').textContent = t;
+        descText.textContent = descInput.value.trim();
+        editModal.setAttribute('hidden', '');
+        document.getElementById('toast-banner').removeAttribute('hidden');
+      });
+
+      document.getElementById('toast-close-btn').addEventListener('click', function () {
+        document.getElementById('toast-banner').setAttribute('hidden', '');
+      });
+
+      const delModal = document.getElementById('delete-modal-backdrop');
+      const menuDelBtn = document.getElementById('menu-delete-course');
+      if (menuDelBtn) menuDelBtn.addEventListener('click', function () { delModal.removeAttribute('hidden'); });
+      document.getElementById('delete-modal-cancel').addEventListener('click', function () { delModal.setAttribute('hidden', ''); });
+    })();
+  </script>
+
+
+</body></html>

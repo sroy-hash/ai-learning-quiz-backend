@@ -1,0 +1,853 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Assignments (Mobile) — Meridian Learn</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'prussian-slate': '#284B63',
+        'ming-teal': '#3C6E71',
+        'graphite': '#353535',
+        'platinum-gray': '#D9D9D9',
+        'pure-white': '#FFFFFF',
+        'primary': '#284B63',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#E6F2FF',
+        'on-primary-container': '#0C344A',
+        'secondary': '#3C6E71',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#C6FAFD',
+        'on-secondary-container': '#003739',
+        'surface': '#FCFCFF',
+        'surface-container-low': '#F3F0F0',
+        'surface-container': '#ECEFEF',
+        'surface-container-high': '#E4E2E1',
+        'surface-container-lowest': '#FFFFFF',
+        'on-surface': '#353535',
+        'on-surface-variant': '#5A5F64',
+        'outline': '#72787D',
+        'outline-variant': '#D9D9D9',
+        'success': '#1B6D24',
+        'on-success': '#FFFFFF',
+        'success-container': '#C8FFBF',
+        'on-success-container': '#003909',
+        'warning': '#9B4500',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFEDE5',
+        'on-warning-container': '#532200',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690005',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Text:wght@500;600;700&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    @keyframes meridianEnter {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes mlModalIn {
+      from { opacity: 0; transform: scale(0.97) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes mlBackdropIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes mlDrawerIn {
+      from { transform: translateX(-100%); }
+      to { transform: translateX(0); }
+    }
+    @keyframes mlSpin {
+      to { transform: rotate(360deg); }
+    }
+    @keyframes mlCheckDraw {
+      from { stroke-dashoffset: 16; }
+      to { stroke-dashoffset: 0; }
+    }
+    main > * {
+      animation: meridianEnter 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    main > *:nth-child(2) { animation-delay: 40ms; }
+    main > *:nth-child(3) { animation-delay: 80ms; }
+    main > *:nth-child(4) { animation-delay: 120ms; }
+    main > *:nth-child(5) { animation-delay: 160ms; }
+    button, a, input, select, textarea, [role="tab"] {
+      transition: background-color 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms cubic-bezier(0.22, 1, 0.36, 1), color 180ms cubic-bezier(0.22, 1, 0.36, 1), transform 140ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease-out;
+    }
+    button:active:not(:disabled), [role="tab"]:active {
+      transform: scale(0.98);
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    section, article, .mob-assign-card {
+      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), border-color 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .mob-assign-card:hover {
+      transform: translateY(-2.5px);
+      border-color: #3C6E71;
+      box-shadow: 0 6px 18px -6px rgba(40, 75, 99, 0.12), 0 2px 6px -2px rgba(40, 75, 99, 0.06);
+    }
+    .rounded-full {
+      transition: background-color 220ms cubic-bezier(0.22, 1, 0.36, 1), color 220ms cubic-bezier(0.22, 1, 0.36, 1), border-color 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease-out;
+    }
+    .ml-card-enter {
+      animation: meridianEnter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    #mob-detail-modal:not(.hidden),
+    #mob-confirm-modal:not(.hidden) {
+      animation: mlBackdropIn 200ms ease-out both;
+    }
+    #mob-detail-modal:not(.hidden) > div,
+    #mob-confirm-modal:not(.hidden) > div {
+      animation: mlModalIn 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .ml-dropzone {
+      transition: border-color 180ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .ml-dropzone.ml-dropzone-active {
+      border-color: #3C6E71;
+      background-color: rgba(198, 250, 253, 0.28);
+      box-shadow: 0 0 0 3px rgba(60, 110, 113, 0.14);
+    }
+    .ml-progress-bar {
+      transition: width 360ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .ml-file-enter {
+      animation: meridianEnter 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .ml-file-exit {
+      opacity: 0;
+      transform: translateY(-4px) scale(0.985);
+      transition: opacity 150ms ease-out, transform 150ms ease-out;
+    }
+    #mob-submit-complete:not(.hidden),
+    #mob-feedback-panel:not(.hidden) {
+      animation: meridianEnter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    #mob-submit-complete:not(.hidden) .ml-check-path {
+      stroke-dasharray: 16;
+      stroke-dashoffset: 0;
+      animation: mlCheckDraw 360ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
+    }
+    details summary svg {
+      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    details[open] summary svg {
+      transform: rotate(180deg);
+    }
+    details[open] > *:not(summary) {
+      animation: meridianEnter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .ml-spinner {
+      width: 1em;
+      height: 1em;
+      border: 2px solid currentColor;
+      border-right-color: transparent;
+      border-radius: 9999px;
+      display: inline-block;
+      animation: mlSpin 0.7s linear infinite;
+    }
+    #app-nav-backdrop:not(.hidden) {
+      animation: mlBackdropIn 220ms ease-out both;
+    }
+    #app-nav-drawer:not(.hidden) {
+      animation: mlDrawerIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      main > *, .ml-card-enter, .ml-file-enter, #mob-detail-modal:not(.hidden), #mob-confirm-modal:not(.hidden), #mob-detail-modal:not(.hidden) > div, #mob-confirm-modal:not(.hidden) > div, #mob-submit-complete:not(.hidden), #mob-feedback-panel:not(.hidden), #mob-submit-complete:not(.hidden) .ml-check-path, details[open] > *:not(summary), #app-nav-backdrop:not(.hidden), #app-nav-drawer:not(.hidden) { animation: none !important; }
+      button, a, input, select, textarea, [role="tab"], section, article, .mob-assign-card, .rounded-full, .ml-dropzone, .ml-progress-bar, .ml-file-exit, details summary svg { transition: none !important; }
+      button:active:not(:disabled), [role="tab"]:active, .mob-assign-card:hover, .ml-file-exit, details[open] summary svg { transform: none !important; }
+      .ml-spinner { animation: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased">
+  <div class="min-h-screen flex flex-col bg-surface">
+    <!-- Contextual Detail Header -->
+    <header class="sticky top-0 z-20 bg-surface-container-lowest border-b border-outline-variant px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm">
+      <div class="flex items-center gap-gutter-sm min-w-0">
+        <button id="btn-open-nav" type="button" aria-expanded="false" aria-controls="app-nav-drawer" aria-label="Open navigation" class="inline-flex items-center justify-center w-9 h-9 rounded bg-surface-container-lowest text-on-surface border border-outline-variant hover:bg-surface-container-low shrink-0">
+          <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <a href="#course-detail" aria-label="Back to course" class="inline-flex items-center justify-center w-9 h-9 rounded bg-surface-container-lowest text-on-surface border border-outline-variant shrink-0">
+          <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        </a>
+        <div class="flex flex-col min-w-0">
+          <h1 class="font-title text-title-md text-on-surface truncate" data-design-text-token="title-md">My Assignments</h1>
+          <span class="font-body text-body-sm text-on-surface-variant truncate" data-design-text-token="body-sm">Coursework &amp; deadlines</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-gutter-xs shrink-0">
+        <button type="button" aria-label="Notifications" class="inline-flex items-center justify-center w-9 h-9 rounded bg-surface-container-lowest text-on-surface border border-outline-variant">
+          <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+        </button>
+        <div class="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center font-label text-label-sm shrink-0">AK</div>
+      </div>
+    </header>
+
+    <main class="flex-1 px-gutter-md py-gutter-md flex flex-col gap-gutter-md">
+      <!-- 3-Column Summary Dashboard Cards -->
+      <section class="grid grid-cols-3 gap-gutter-sm" aria-label="Assignment summary">
+        <div class="rounded-md border border-warning/25 bg-warning-container/35 p-3 flex flex-col justify-between gap-gutter-sm">
+          <div class="flex items-center justify-between gap-1">
+            <span class="w-7 h-7 rounded bg-warning-container text-on-warning-container inline-flex items-center justify-center shrink-0">
+              <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-body-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2"/><circle cx="15" cy="15" r="4"/><path d="M15 13v2l1.5 1"/></svg>
+            </span>
+            <span class="font-headline text-headline-md text-on-warning-container tabular-nums">1</span>
+          </div>
+          <div class="flex flex-col">
+            <span class="font-label text-label-md text-on-warning-container">Pending</span>
+            <span class="font-body text-body-sm text-on-surface-variant">1 due soon</span>
+          </div>
+        </div>
+
+        <div class="rounded-md border border-secondary/25 bg-secondary-container/35 p-3 flex flex-col justify-between gap-gutter-sm">
+          <div class="flex items-center justify-between gap-1">
+            <span class="w-7 h-7 rounded bg-secondary-container text-on-secondary-container inline-flex items-center justify-center shrink-0">
+              <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-body-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></svg>
+            </span>
+            <span class="font-headline text-headline-md text-on-secondary-container tabular-nums">1</span>
+          </div>
+          <div class="flex flex-col">
+            <span class="font-label text-label-md text-on-secondary-container">Submitted</span>
+            <span class="font-body text-body-sm text-on-surface-variant">In review</span>
+          </div>
+        </div>
+
+        <div class="rounded-md border border-success/25 bg-success-container/35 p-3 flex flex-col justify-between gap-gutter-sm">
+          <div class="flex items-center justify-between gap-1">
+            <span class="w-7 h-7 rounded bg-success-container text-on-success-container inline-flex items-center justify-center shrink-0">
+              <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-body-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 10h16M4 14h10M4 18h6M15 18l2 2 4-4"/></svg>
+            </span>
+            <span class="font-headline text-headline-md text-on-success-container tabular-nums">1</span>
+          </div>
+          <div class="flex flex-col">
+            <span class="font-label text-label-md text-on-success-container">Graded</span>
+            <span class="font-body text-body-sm text-on-surface-variant">92 / 100</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Horizontally Scrollable Tabs + Search/Status Filter -->
+      <section class="flex flex-col gap-gutter-xs">
+        <div role="tablist" aria-label="Assignment categories" class="flex items-center gap-1 overflow-x-auto bg-surface-container-low p-1 rounded border border-outline-variant">
+          <button type="button" role="tab" aria-selected="true" data-mob-tab="all" class="mob-tab shrink-0 px-gutter-sm py-1.5 rounded-sm bg-surface-container-lowest text-primary border border-outline-variant font-label text-label-sm">All Assignments</button>
+          <button type="button" role="tab" aria-selected="false" data-mob-tab="pending" class="mob-tab shrink-0 px-gutter-sm py-1.5 rounded-sm text-on-surface-variant border border-transparent font-label text-label-sm">Pending</button>
+          <button type="button" role="tab" aria-selected="false" data-mob-tab="submitted" class="mob-tab shrink-0 px-gutter-sm py-1.5 rounded-sm text-on-surface-variant border border-transparent font-label text-label-sm">Submitted</button>
+          <button type="button" role="tab" aria-selected="false" data-mob-tab="graded" class="mob-tab shrink-0 px-gutter-sm py-1.5 rounded-sm text-on-surface-variant border border-transparent font-label text-label-sm">Graded</button>
+        </div>
+
+        <div class="flex items-center gap-gutter-xs">
+          <div class="relative flex-1 min-w-0">
+            <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-body-md text-on-surface-variant absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+            <label for="mob-search" class="sr-only">Search assignments</label>
+            <input id="mob-search" type="search" placeholder="Search…" class="w-full rounded border-outline-variant bg-surface-container-lowest text-on-surface font-body text-body-sm pl-7 pr-2 py-1.5 focus:border-primary focus:ring-primary">
+          </div>
+          <label for="mob-status-filter" class="sr-only">Status filter</label>
+          <select id="mob-status-filter" class="rounded border-outline-variant bg-surface-container-lowest text-on-surface font-body text-body-sm px-2 py-1.5 focus:border-primary focus:ring-primary max-w-[135px]">
+            <option value="all">All statuses</option>
+            <option value="Due soon">Due soon</option>
+            <option value="In progress / Draft">In progress / Draft</option>
+            <option value="Submitted">Submitted</option>
+            <option value="Under review">Under review</option>
+            <option value="Graded">Graded</option>
+            <option value="Feedback available">Feedback available</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- Single-Column Assignment List -->
+      <div id="mob-learner" class="flex flex-col gap-gutter-md">
+        <!-- Assignment 1: Pending / Draft -->
+        <article tabindex="0" role="button" data-mob-id="assign-1" data-mob-cat="pending" data-mob-statuses="Due soon|In progress / Draft" class="mob-assign-card cursor-pointer bg-surface-container-lowest border border-outline-variant hover:border-primary rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+          <header class="flex items-start justify-between gap-gutter-sm">
+            <div class="flex flex-col gap-gutter-xs min-w-0">
+              <span class="font-label text-label-sm text-secondary" data-design-text-token="label-sm">GenAI Engineering · AsyncIO</span>
+              <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Async HTTP Rate-Limited Fetcher</h2>
+            </div>
+            <div class="flex flex-col items-end gap-1 shrink-0">
+              <span class="rounded-full bg-warning-container text-on-warning-container px-gutter-sm py-0.5 font-label text-label-sm" data-design-text-token="label-sm">Due soon</span>
+              <span class="rounded-full bg-primary-container text-on-primary-container px-gutter-sm py-0.5 font-label text-label-sm" data-design-text-token="label-sm">Draft</span>
+            </div>
+          </header>
+          <p class="font-body text-body-sm text-on-surface-variant text-pretty" data-design-text-token="body-sm">
+            Build an async batch fetcher with asyncio.Semaphore(5), backoff on HTTP 429, and clean TaskGroup cancellation.
+          </p>
+          <footer class="flex items-center justify-between gap-gutter-sm pt-gutter-xs border-t border-outline-variant">
+            <span class="font-body text-body-sm text-on-surface-variant tabular-nums">Due Dec 22 · 100 pts</span>
+            <span class="inline-flex items-center rounded bg-primary text-on-primary px-gutter-sm py-1 font-label text-label-sm">Continue Draft</span>
+          </footer>
+        </article>
+
+        <!-- Assignment 2: Submitted -->
+        <article tabindex="0" role="button" data-mob-id="assign-2" data-mob-cat="submitted" data-mob-statuses="Submitted|Under review" class="mob-assign-card cursor-pointer bg-surface-container-lowest border border-outline-variant hover:border-primary rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+          <header class="flex items-start justify-between gap-gutter-sm">
+            <div class="flex flex-col gap-gutter-xs min-w-0">
+              <span class="font-label text-label-sm text-secondary">GenAI Engineering · RAG</span>
+              <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">RAG Chunking Benchmark</h2>
+            </div>
+            <div class="flex flex-col items-end gap-1 shrink-0">
+              <span class="rounded-full bg-secondary-container text-on-secondary-container px-gutter-sm py-0.5 font-label text-label-sm" data-design-text-token="label-sm">Submitted</span>
+              <span class="rounded-full bg-surface-container text-on-surface-variant px-gutter-sm py-0.5 font-label text-label-sm">Under review</span>
+            </div>
+          </header>
+          <p class="font-body text-body-sm text-on-surface-variant">Compare 512-token vs 1024-token chunks on recall@5 across the sample technical manual.</p>
+          <footer class="flex items-center justify-between gap-gutter-sm pt-gutter-xs border-t border-outline-variant">
+            <span class="font-body text-body-sm text-on-surface-variant tabular-nums">Submitted Dec 14 · 100 pts</span>
+            <span class="inline-flex items-center rounded border border-outline-variant bg-surface text-primary px-gutter-sm py-1 font-label text-label-sm">View Submission</span>
+          </footer>
+        </article>
+
+        <!-- Assignment 3: Graded -->
+        <article tabindex="0" role="button" data-mob-id="assign-3" data-mob-cat="graded" data-mob-statuses="Graded|Feedback available" class="mob-assign-card cursor-pointer bg-surface-container-lowest border border-outline-variant hover:border-primary rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+          <header class="flex items-start justify-between gap-gutter-sm">
+            <div class="flex flex-col gap-gutter-xs min-w-0">
+              <span class="font-label text-label-sm text-secondary">GenAI Engineering · Evaluation</span>
+              <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Prompt Evaluation Harness</h2>
+            </div>
+            <div class="flex flex-col items-end gap-1 shrink-0">
+              <span class="rounded-full bg-success-container text-on-success-container px-gutter-sm py-0.5 font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">92 / 100</span>
+              <span class="rounded-full bg-surface-container text-on-surface-variant px-gutter-sm py-0.5 font-label text-label-sm">Graded</span>
+            </div>
+          </header>
+          <p class="font-body text-body-sm text-on-surface-variant">Build an automated prompt regression suite with deterministic JSON schema assertions.</p>
+          <footer class="flex items-center justify-between gap-gutter-sm pt-gutter-xs border-t border-outline-variant">
+            <span class="font-body text-body-sm text-on-surface-variant tabular-nums">Graded Dec 8 · 100 pts</span>
+            <span class="inline-flex items-center rounded border border-outline-variant bg-surface text-primary px-gutter-sm py-1 font-label text-label-sm">View Feedback</span>
+          </footer>
+        </article>
+      </div>
+    </main>
+
+    <!-- Page Footer -->
+    <footer class="mt-auto bg-surface-container-lowest border-t border-outline-variant px-gutter-md py-gutter-md">
+      <div class="flex flex-col gap-gutter-xs text-body-sm font-body text-on-surface-variant">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <span class="font-label text-label-md text-on-surface">Meridian Learn</span>
+          <span>© 2026</span>
+        </div>
+        <nav aria-label="Footer links" class="flex flex-wrap items-center gap-x-gutter-md gap-y-1 font-label text-label-sm">
+          <a href="#courses" class="hover:text-on-surface">Courses</a>
+          <a href="#quizzes" class="hover:text-on-surface">Quizzes</a>
+          <a href="#help" class="hover:text-on-surface">Help &amp; Support</a>
+          <a href="#privacy" class="hover:text-on-surface">Privacy</a>
+          <a href="#terms" class="hover:text-on-surface">Terms</a>
+        </nav>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Mobile Pop-up Modal: Assignment Details, Submission & Feedback -->
+  <div id="mob-detail-modal" class="hidden fixed inset-0 z-40 bg-on-surface/50 flex items-end sm:items-center justify-center p-gutter-sm overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="mob-detail-title">
+    <div class="w-full max-w-md my-auto rounded-md bg-surface-container-lowest border border-outline-variant p-gutter-md flex flex-col gap-gutter-md shadow-xl">
+      <div class="flex flex-col gap-1 pb-gutter-xs border-b border-outline-variant">
+        <div class="flex items-center justify-between gap-gutter-xs">
+          <span id="mob-detail-topic" class="font-label text-label-sm text-secondary">GenAI Engineering · AsyncIO</span>
+          <div class="flex items-center gap-gutter-xs">
+            <span id="mob-detail-badge" class="rounded-full bg-warning-container text-on-warning-container px-gutter-sm py-0.5 font-label text-label-sm">Due soon</span>
+            <button id="mob-close-detail" type="button" aria-label="Close assignment details" class="inline-flex items-center justify-center w-8 h-8 rounded text-on-surface-variant hover:bg-surface-container-low">
+              <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+        </div>
+        <h2 id="mob-detail-title" class="font-headline text-headline-sm text-on-surface">Async HTTP Rate-Limited Fetcher</h2>
+        <p id="mob-detail-due" class="font-body text-body-sm text-on-surface-variant tabular-nums">Due Dec 22 (5 days left) · 100 pts</p>
+      </div>
+
+      <p id="mob-detail-instructions" class="font-body text-body-sm text-on-surface text-pretty">
+        Implement an async batch fetcher with asyncio.Semaphore(5), backoff on HTTP 429, and clean TaskGroup cancellation.
+      </p>
+
+      <details class="rounded border border-outline-variant bg-surface p-gutter-sm">
+        <summary class="cursor-pointer list-none flex items-center justify-between font-label text-label-sm text-on-surface">
+          <span>Requirements &amp; rubric (100 pts)</span>
+          <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-body-md text-on-surface-variant" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <div class="mt-gutter-xs pt-gutter-xs border-t border-outline-variant flex flex-col gap-1 font-body text-body-sm text-on-surface-variant">
+          <span id="mob-detail-req">Deliverable: Repo URL or .py / .zip / .pdf (max 25 MB)</span>
+          <span>• Semaphore(5) concurrency (35 pts)</span>
+          <span>• HTTP 429 backoff (35 pts) · TaskGroup tests (30 pts)</span>
+        </div>
+      </details>
+
+      <div id="mob-submit-complete" class="hidden rounded border border-secondary bg-secondary-container/40 p-gutter-sm flex flex-col gap-1">
+        <div class="flex items-center gap-1 text-on-secondary-container font-label text-label-md">
+          <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-body-md text-secondary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path class="ml-check-path" d="m9 12 2 2 4-4"/></svg>
+          <span>Submission complete</span>
+        </div>
+        <span id="mob-submit-time" class="font-body text-body-sm text-on-surface tabular-nums">Submitted Dec 14, 5:10 PM</span>
+        <span id="mob-submit-artifact" class="font-mono text-mono-sm text-on-surface-variant break-all">Repository: https://github.com/asha-k/rag-chunking-bench</span>
+      </div>
+
+      <div id="mob-feedback-panel" class="hidden rounded bg-success-container/25 border border-success/30 p-gutter-sm flex flex-col gap-1">
+        <div class="flex items-center justify-between gap-gutter-xs">
+          <span class="font-label text-label-sm text-success">Trainer feedback</span>
+          <span id="mob-feedback-score" class="rounded-full bg-success-container text-on-success-container px-gutter-sm py-0.5 font-mono text-mono-sm tabular-nums">92 / 100</span>
+        </div>
+        <p class="font-body text-body-sm text-on-surface">Strong schema assertions and clean latency percentiles. Add empty tool-call fixtures for full marks.</p>
+        <span class="font-body text-body-sm text-on-surface-variant">Resubmission not permitted</span>
+      </div>
+
+      <form id="mob-submit-form" class="flex flex-col gap-gutter-sm pt-gutter-xs border-t border-outline-variant" novalidate>
+        <div class="flex flex-col gap-1">
+          <label for="mob-notes" class="font-label text-label-sm text-on-surface">Solution summary</label>
+          <textarea id="mob-notes" rows="2" placeholder="Summarize your implementation…" class="w-full rounded border-outline-variant bg-surface text-on-surface font-body text-body-sm p-gutter-sm focus:border-primary focus:ring-primary">Implemented Semaphore(5) guard and jittered 429 backoff.</textarea>
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label for="mob-repo" class="font-label text-label-sm text-on-surface">Repository URL <span class="text-on-surface-variant font-normal">(optional if file attached)</span></label>
+          <input id="mob-repo" type="url" value="https://github.com/asha-k/async-rate-limited-fetcher" class="w-full rounded border-outline-variant bg-surface text-on-surface font-body text-body-sm px-gutter-sm py-2 focus:border-primary focus:ring-primary">
+        </div>
+
+        <label id="mob-file-dropzone" for="mob-file-input" class="ml-dropzone min-h-[80px] rounded border border-dashed border-outline bg-surface-container-low p-gutter-sm flex flex-col items-center justify-center text-center gap-1 cursor-pointer">
+          <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9.5 14.5 12 12l2.5 2.5"/></svg>
+          <span class="font-label text-label-md text-on-surface">Tap to attach .py, .zip, or .pdf</span>
+          <span class="font-body text-body-sm text-on-surface-variant">Max 25 MB</span>
+          <input id="mob-file-input" type="file" accept=".py,.zip,.pdf" class="sr-only">
+        </label>
+
+        <div id="mob-file-card" class="rounded border border-outline-variant bg-surface p-gutter-sm flex flex-col gap-1">
+          <div class="flex items-center justify-between gap-gutter-xs">
+            <span id="mob-file-name" class="font-mono text-mono-sm text-on-surface truncate">rate_limited_fetcher.py (18.4 KB)</span>
+            <button id="mob-remove-file" type="button" class="font-label text-label-sm text-error px-1.5 py-0.5 rounded hover:bg-error-container shrink-0">Remove</button>
+          </div>
+          <div class="flex items-center gap-gutter-xs">
+            <div class="flex-1 h-1.5 rounded-full bg-surface-container-high overflow-hidden">
+              <div id="mob-progress-bar" class="h-full bg-secondary rounded-full ml-progress-bar" style="width: 100%"></div>
+            </div>
+            <span id="mob-progress-label" class="font-mono text-mono-sm text-secondary tabular-nums">100%</span>
+          </div>
+        </div>
+
+        <div id="mob-error" role="alert" class="hidden rounded bg-error-container text-on-error-container p-gutter-xs font-body text-body-sm">
+          Provide a repository URL or attach a .py, .zip, or .pdf file.
+        </div>
+
+        <button id="mob-submit-btn" type="submit" class="w-full min-h-[44px] inline-flex items-center justify-center gap-gutter-xs rounded bg-primary text-on-primary px-gutter-md py-gutter-sm font-label text-label-lg">
+          <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4Z"/></svg>
+          <span data-design-text-token="label-lg">Submit assignment</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Mobile Confirmation Dialog -->
+  <div id="mob-confirm-modal" class="hidden fixed inset-0 z-50 bg-on-surface/50 flex items-end sm:items-center justify-center p-gutter-md" role="dialog" aria-modal="true" aria-labelledby="mob-confirm-title">
+    <div class="w-full max-w-sm rounded-md bg-surface-container-lowest border border-outline-variant p-gutter-md flex flex-col gap-gutter-md shadow-xl">
+      <div class="flex flex-col gap-1">
+        <h3 id="mob-confirm-title" class="font-headline text-headline-sm text-on-surface">Confirm submission</h3>
+        <p id="mob-confirm-artifact" class="font-mono text-mono-sm text-on-surface-variant break-all">File: rate_limited_fetcher.py (18.4 KB)</p>
+      </div>
+      <div class="flex items-center justify-end gap-gutter-sm">
+        <button id="mob-cancel-confirm" type="button" class="rounded border border-outline-variant px-gutter-md py-gutter-xs font-label text-label-md text-on-surface">Cancel</button>
+        <button id="mob-final-confirm" type="button" class="rounded bg-primary text-on-primary px-gutter-md py-gutter-xs font-label text-label-md">Confirm &amp; Submit</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const MOB_DATA = {
+        'assign-1': {
+          topic: 'GenAI Engineering · AsyncIO',
+          title: 'Async HTTP Rate-Limited Fetcher',
+          due: 'Due Dec 22 (5 days left) · 100 pts',
+          badge: 'Due soon',
+          badgeClass: 'bg-warning-container text-on-warning-container',
+          instructions: 'Implement an async batch fetcher with asyncio.Semaphore(5), backoff on HTTP 429, and clean TaskGroup cancellation.',
+          req: 'Deliverable: Repo URL or .py / .zip / .pdf (max 25 MB)',
+          state: 'pending',
+          resubmittable: true
+        },
+        'assign-2': {
+          topic: 'GenAI Engineering · RAG',
+          title: 'RAG Chunking Benchmark',
+          due: 'Submitted Dec 14 · 100 pts',
+          badge: 'Submitted',
+          badgeClass: 'bg-secondary-container text-on-secondary-container',
+          instructions: 'Compare 512-token vs 1024-token overlapping chunks on recall@5 across the sample technical manual.',
+          req: 'Deliverable: Repo URL or PDF benchmark report (max 25 MB)',
+          state: 'submitted',
+          submittedAt: 'Submitted Dec 14, 2026 at 5:10 PM',
+          artifact: 'Repository: https://github.com/asha-k/rag-chunking-bench',
+          resubmittable: true
+        },
+        'assign-3': {
+          topic: 'GenAI Engineering · Evaluation',
+          title: 'Prompt Evaluation Harness',
+          due: 'Submitted Dec 6 · Graded Dec 8',
+          badge: 'Graded',
+          badgeClass: 'bg-success-container text-on-success-container',
+          instructions: 'Build an automated prompt regression suite with deterministic JSON schema assertions and latency tracking.',
+          req: 'Deliverable: Python test suite (.py/.zip) or repository URL',
+          state: 'graded',
+          resubmittable: false
+        }
+      };
+
+      const tabs = document.querySelectorAll('.mob-tab');
+      const cards = document.querySelectorAll('.mob-assign-card');
+      const search = document.getElementById('mob-search');
+      const statusSel = document.getElementById('mob-status-filter');
+      let curTab = 'all';
+      let activeMobId = 'assign-1';
+
+      const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      function animateScoreCount(el, targetScore) {
+        if (!el) return;
+        if (prefersReducedMotion) {
+          el.textContent = targetScore + ' / 100';
+          return;
+        }
+        const duration = 420;
+        const start = performance.now();
+        function frame(now) {
+          const t = Math.min(1, (now - start) / duration);
+          const eased = 1 - Math.pow(1 - t, 3);
+          el.textContent = Math.round(targetScore * eased) + ' / 100';
+          if (t < 1) requestAnimationFrame(frame);
+        }
+        requestAnimationFrame(frame);
+      }
+
+      function filterCards() {
+        const q = (search.value || '').trim().toLowerCase();
+        const st = statusSel.value;
+        cards.forEach(function (c) {
+          const catOk = curTab === 'all' || c.getAttribute('data-mob-cat') === curTab;
+          const stOk = st === 'all' || (c.getAttribute('data-mob-statuses') || '').split('|').includes(st);
+          const qOk = q === '' || c.textContent.toLowerCase().includes(q);
+          const show = catOk && stOk && qOk;
+          c.classList.toggle('hidden', !show);
+          if (show && !prefersReducedMotion) {
+            c.classList.remove('ml-card-enter');
+            void c.offsetWidth;
+            c.classList.add('ml-card-enter');
+          }
+        });
+      }
+
+      tabs.forEach(function (t) {
+        t.addEventListener('click', function () {
+          curTab = t.getAttribute('data-mob-tab');
+          tabs.forEach(function (b) {
+            const on = b === t;
+            b.setAttribute('aria-selected', String(on));
+            b.classList.toggle('bg-surface-container-lowest', on);
+            b.classList.toggle('text-primary', on);
+            b.classList.toggle('border-outline-variant', on);
+            b.classList.toggle('text-on-surface-variant', !on);
+            b.classList.toggle('border-transparent', !on);
+          });
+          filterCards();
+        });
+      });
+      search.addEventListener('input', filterCards);
+      statusSel.addEventListener('change', filterCards);
+
+      const mobDetailModal = document.getElementById('mob-detail-modal');
+      const mobCloseDetail = document.getElementById('mob-close-detail');
+      const mobComplete = document.getElementById('mob-submit-complete');
+      const mobFeedback = document.getElementById('mob-feedback-panel');
+      const mobFeedbackScore = document.getElementById('mob-feedback-score');
+      const mobForm = document.getElementById('mob-submit-form');
+
+      function openMobDetail(id) {
+        activeMobId = id;
+        const a = MOB_DATA[id];
+        if (!a) return;
+        document.getElementById('mob-detail-topic').textContent = a.topic;
+        document.getElementById('mob-detail-title').textContent = a.title;
+        document.getElementById('mob-detail-due').textContent = a.due;
+        const badge = document.getElementById('mob-detail-badge');
+        badge.textContent = a.badge;
+        badge.className = 'rounded-full px-gutter-sm py-0.5 font-label text-label-sm ' + a.badgeClass;
+        document.getElementById('mob-detail-instructions').textContent = a.instructions;
+        document.getElementById('mob-detail-req').textContent = a.req;
+        mobComplete.classList.toggle('hidden', a.state !== 'submitted');
+        if (a.state === 'submitted') {
+          document.getElementById('mob-submit-time').textContent = a.submittedAt;
+          document.getElementById('mob-submit-artifact').textContent = a.artifact;
+        }
+        mobFeedback.classList.toggle('hidden', a.state !== 'graded');
+        if (a.state === 'graded') {
+          animateScoreCount(mobFeedbackScore, 92);
+        }
+        mobForm.classList.toggle('hidden', a.state === 'graded' && !a.resubmittable);
+        mobDetailModal.classList.remove('hidden');
+      }
+
+      cards.forEach(function (c) {
+        c.addEventListener('click', function () {
+          openMobDetail(c.getAttribute('data-mob-id'));
+        });
+      });
+      mobCloseDetail.addEventListener('click', function () { mobDetailModal.classList.add('hidden'); });
+      mobDetailModal.addEventListener('click', function (e) {
+        if (e.target === mobDetailModal) mobDetailModal.classList.add('hidden');
+      });
+
+      let mobHasFile = true;
+      const mobDropzone = document.getElementById('mob-file-dropzone');
+      const mobFileInput = document.getElementById('mob-file-input');
+      const mobFileCard = document.getElementById('mob-file-card');
+      const mobFileName = document.getElementById('mob-file-name');
+      const mobProgressBar = document.getElementById('mob-progress-bar');
+      const mobProgressLabel = document.getElementById('mob-progress-label');
+      const mobErr = document.getElementById('mob-error');
+
+      function handleMobFile(f) {
+        if (!f) return;
+        mobErr.classList.add('hidden');
+        if (!/\.(py|zip|pdf)$/i.test(f.name) || f.size > 25 * 1024 * 1024) {
+          mobErr.classList.remove('hidden');
+          mobFileInput.value = '';
+          return;
+        }
+        mobHasFile = true;
+        mobFileName.textContent = f.name + ' (' + (f.size / 1024).toFixed(1) + ' KB)';
+        mobFileCard.classList.remove('hidden', 'ml-file-exit');
+        if (!prefersReducedMotion) {
+          mobFileCard.classList.remove('ml-file-enter');
+          void mobFileCard.offsetWidth;
+          mobFileCard.classList.add('ml-file-enter');
+        }
+        if (mobProgressBar && mobProgressLabel) {
+          mobProgressBar.style.width = '0%';
+          mobProgressLabel.textContent = '0%';
+          requestAnimationFrame(function () {
+            mobProgressBar.style.width = '100%';
+            mobProgressLabel.textContent = '100%';
+          });
+        }
+      }
+
+      document.getElementById('mob-remove-file').addEventListener('click', function () {
+        mobHasFile = false;
+        mobFileInput.value = '';
+        if (prefersReducedMotion) {
+          mobFileCard.classList.add('hidden');
+          return;
+        }
+        mobFileCard.classList.add('ml-file-exit');
+        setTimeout(function () {
+          mobFileCard.classList.add('hidden');
+          mobFileCard.classList.remove('ml-file-exit');
+        }, 150);
+      });
+      mobFileInput.addEventListener('change', function () {
+        handleMobFile(mobFileInput.files && mobFileInput.files[0]);
+      });
+
+      if (mobDropzone) {
+        ['dragenter', 'dragover'].forEach(function (ev) {
+          mobDropzone.addEventListener(ev, function (e) {
+            e.preventDefault();
+            mobDropzone.classList.add('ml-dropzone-active');
+          });
+        });
+        ['dragleave', 'drop'].forEach(function (ev) {
+          mobDropzone.addEventListener(ev, function (e) {
+            e.preventDefault();
+            mobDropzone.classList.remove('ml-dropzone-active');
+          });
+        });
+        mobDropzone.addEventListener('drop', function (e) {
+          const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+          if (f) handleMobFile(f);
+        });
+      }
+
+      const mobModal = document.getElementById('mob-confirm-modal');
+      const mobRepo = document.getElementById('mob-repo');
+      const mobFinalConfirm = document.getElementById('mob-final-confirm');
+      const mobFinalDefaultHtml = mobFinalConfirm.innerHTML;
+
+      mobForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        mobErr.classList.add('hidden');
+        const repo = (mobRepo.value || '').trim();
+        if (!mobHasFile && !repo) {
+          mobErr.classList.remove('hidden');
+          return;
+        }
+        document.getElementById('mob-confirm-artifact').textContent = mobHasFile ? 'File: ' + mobFileName.textContent : 'Repository: ' + repo;
+        mobModal.classList.remove('hidden');
+      });
+      document.getElementById('mob-cancel-confirm').addEventListener('click', function () { mobModal.classList.add('hidden'); });
+      mobFinalConfirm.addEventListener('click', function () {
+        if (mobFinalConfirm.disabled) return;
+        mobFinalConfirm.disabled = true;
+        mobFinalConfirm.innerHTML = '<span class="inline-flex items-center gap-1.5"><span class="ml-spinner" aria-hidden="true"></span><span>Submitting…</span></span>';
+        const delay = prefersReducedMotion ? 0 : 420;
+        setTimeout(function () {
+          mobFinalConfirm.disabled = false;
+          mobFinalConfirm.innerHTML = mobFinalDefaultHtml;
+          mobModal.classList.add('hidden');
+          const a = MOB_DATA[activeMobId];
+          a.state = 'submitted';
+          a.badge = 'Submitted';
+          a.badgeClass = 'bg-secondary-container text-on-secondary-container';
+          a.submittedAt = 'Submitted ' + new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+          a.artifact = document.getElementById('mob-confirm-artifact').textContent;
+          const cardEl = document.querySelector('.mob-assign-card[data-mob-id="' + activeMobId + '"]');
+          if (cardEl) {
+            cardEl.setAttribute('data-mob-cat', 'submitted');
+            cardEl.setAttribute('data-mob-statuses', 'Submitted|Under review');
+            const cardBadge = cardEl.querySelector('header .rounded-full');
+            if (cardBadge) {
+              cardBadge.textContent = 'Submitted';
+              cardBadge.className = 'rounded-full bg-secondary-container text-on-secondary-container px-gutter-sm py-0.5 font-label text-label-sm';
+            }
+          }
+          openMobDetail(activeMobId);
+        }, delay);
+      });
+    })();
+  </script>
+  <div id="app-nav-backdrop" class="hidden fixed inset-0 z-40 bg-on-surface/40" aria-hidden="true"></div>
+  <aside id="app-nav-drawer" aria-label="Primary navigation" class="hidden fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] bg-surface-container-lowest border-r border-outline-variant p-gutter-md flex flex-col justify-between shadow-xl">
+    <div class="flex flex-col gap-gutter-lg">
+      <div class="flex items-center justify-between gap-gutter-sm pb-gutter-sm border-b border-outline-variant">
+        <span class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Meridian Learn</span>
+        <button id="btn-close-nav" type="button" aria-label="Close navigation" class="inline-flex items-center justify-center w-8 h-8 rounded text-on-surface-variant hover:bg-surface-container-low">
+          <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <nav aria-label="Primary navigation" class="flex flex-col gap-gutter-xs">
+        <a href="#dashboard" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-variant font-label text-label-lg hover:bg-surface-container-low">
+          <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+          <span>Dashboard</span>
+        </a>
+        <a href="#courses" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-primary text-on-primary font-label text-label-lg">
+          <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4a2 2 0 0 1-2-2zM22 5a2 2 0 0 0-2-2h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6a2 2 0 0 0 2-2z"/></svg>
+          <span>Courses</span>
+        </a>
+        <a href="#quizzes" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-variant font-label text-label-lg hover:bg-surface-container-low">
+          <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9.5 9a2.5 2.5 0 0 1 4.5 1.5c0 1.5-2 2-2 3.5M12 17h.01"/></svg>
+          <span>Quizzes</span>
+        </a>
+        <a href="#tutor" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-variant font-label text-label-lg hover:bg-surface-container-low">
+          <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3zM5 16l.9 2.1L8 19l-2.1.9L5 22l-.9-2.1L2 19l2.1-.9L5 16zM19 15l.7 1.6L21.3 17l-1.6.7L19 19.3l-.7-1.6L16.7 17l1.6-.4L19 15z"/></svg>
+          <span>AI Tutor</span>
+        </a>
+        <a href="#progress" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-variant font-label text-label-lg hover:bg-surface-container-low">
+          <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8M17 7h4v4"/></svg>
+          <span>Progress</span>
+        </a>
+        <a href="#settings" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-variant font-label text-label-lg hover:bg-surface-container-low">
+          <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3h.1a1.6 1.6 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8v.1a1.6 1.6 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1Z"/></svg>
+          <span>Settings</span>
+        </a>
+      </nav>
+    </div>
+    <div class="pt-gutter-md border-t border-outline-variant flex items-center gap-gutter-sm">
+      <div class="w-9 h-9 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center font-label text-label-md shrink-0">AK</div>
+      <div class="flex flex-col min-w-0">
+        <span class="font-label text-label-md text-on-surface truncate">Asha Kulkarni</span>
+        <span class="font-body text-body-sm text-on-surface-variant truncate">Applied AI Cohort</span>
+      </div>
+    </div>
+  </aside>
+  <script>
+    (function () {
+      const openBtn = document.getElementById('btn-open-nav');
+      const closeBtn = document.getElementById('btn-close-nav');
+      const drawer = document.getElementById('app-nav-drawer');
+      const backdrop = document.getElementById('app-nav-backdrop');
+      if (!openBtn || !drawer) return;
+      function setOpen(open) {
+        drawer.classList.toggle('hidden', !open);
+        backdrop.classList.toggle('hidden', !open);
+        openBtn.setAttribute('aria-expanded', String(open));
+      }
+      openBtn.addEventListener('click', function () { setOpen(true); });
+      if (closeBtn) closeBtn.addEventListener('click', function () { setOpen(false); });
+      if (backdrop) backdrop.addEventListener('click', function () { setOpen(false); });
+    })();
+  </script>
+</body></html>

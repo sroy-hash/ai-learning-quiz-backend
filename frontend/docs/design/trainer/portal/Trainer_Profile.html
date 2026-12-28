@@ -1,0 +1,781 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trainer Profile — Meridian Learn</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="f3da3738d4c863b6===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'prussian-slate': '#284B63',
+        'ming-teal': '#3C6E71',
+        'graphite': '#353535',
+        'platinum-gray': '#D9D9D9',
+        'pure-white': '#FFFFFF',
+        'primary': '#284B63',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#E6F2FF',
+        'on-primary-container': '#0C344A',
+        'secondary': '#3C6E71',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#C6FAFD',
+        'on-secondary-container': '#003739',
+        'surface': '#FCFCFF',
+        'surface-container-low': '#F3F0F0',
+        'surface-container': '#ECEFEF',
+        'surface-container-high': '#E4E2E1',
+        'surface-container-lowest': '#FFFFFF',
+        'on-surface': '#353535',
+        'on-surface-variant': '#5A5F64',
+        'outline': '#72787D',
+        'outline-variant': '#D9D9D9',
+        'success': '#1B6D24',
+        'on-success': '#FFFFFF',
+        'success-container': '#C8FFBF',
+        'on-success-container': '#003909',
+        'warning': '#9B4500',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFEDE5',
+        'on-warning-container': '#532200',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690005',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Text:wght@500;600;700&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    aside[data-sidebar] {
+      transition: width 220ms cubic-bezier(0.2, 0, 0, 1), padding 220ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    aside[data-sidebar][data-collapsed="true"] {
+      width: 72px;
+      padding-left: 12px;
+      padding-right: 12px;
+    }
+    aside[data-sidebar] [data-sidebar-arrow] {
+      transition: transform 220ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    aside[data-sidebar][data-collapsed="true"] [data-sidebar-arrow] {
+      transform: rotate(180deg);
+    }
+    aside[data-sidebar][data-collapsed="true"] .flex.flex-col.min-w-0,
+    aside[data-sidebar][data-collapsed="true"] > div > a > .flex.flex-col,
+    aside[data-sidebar][data-collapsed="true"] nav a span[data-design-text-token],
+    aside[data-sidebar][data-collapsed="true"] [data-sidebar-signout] span[data-design-text-token] {
+      display: none;
+    }
+    aside[data-sidebar][data-collapsed="true"] > div > a,
+    aside[data-sidebar][data-collapsed="true"] nav a,
+    aside[data-sidebar][data-collapsed="true"] > div:last-child > div,
+    aside[data-sidebar][data-collapsed="true"] [data-sidebar-signout] {
+      justify-content: center;
+      padding-left: 0;
+      padding-right: 0;
+    }
+  
+    /* Meridian Subtle Motion System */
+    @keyframes meridianEnter {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes meridianSurfaceIn {
+      from { opacity: 0; transform: translateY(4px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes meridianBarIn {
+      from { opacity: 0.7; transform: scaleY(0.88); }
+      to { opacity: 1; transform: scaleY(1); }
+    }
+    main > * {
+      animation: meridianEnter 220ms cubic-bezier(0.2, 0, 0, 1) both;
+    }
+    main > *:nth-child(2) { animation-delay: 40ms; }
+    main > *:nth-child(3) { animation-delay: 80ms; }
+    main > *:nth-child(4) { animation-delay: 120ms; }
+    main > *:nth-child(5) { animation-delay: 160ms; }
+    main > *:nth-child(6) { animation-delay: 180ms; }
+    button, a, input, select, textarea, [role="tab"], summary {
+      transition: background-color 160ms cubic-bezier(0.2, 0, 0, 1), border-color 160ms cubic-bezier(0.2, 0, 0, 1), color 160ms cubic-bezier(0.2, 0, 0, 1), box-shadow 160ms cubic-bezier(0.2, 0, 0, 1), transform 160ms cubic-bezier(0.2, 0, 0, 1), opacity 160ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    button:active:not(:disabled), [role="tab"]:active {
+      transform: scale(0.985);
+    }
+    aside[data-sidebar] nav a .material-symbols-outlined {
+      transition: color 160ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    main article,
+    main section > .grid > div[class*="border-outline-variant"],
+    main section > .grid > article {
+      transition: border-color 180ms cubic-bezier(0.2, 0, 0, 1), box-shadow 180ms cubic-bezier(0.2, 0, 0, 1), transform 180ms cubic-bezier(0.2, 0, 0, 1), background-color 180ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    main article:hover,
+    main section > .grid > article:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(40, 75, 99, 0.06);
+    }
+    tbody tr {
+      transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    tbody tr:hover {
+      background-color: rgba(40, 75, 99, 0.03);
+    }
+    div[style*="width:"] {
+      transition: width 240ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    .items-end > div > div[class*="rounded-t"] {
+      transform-origin: bottom;
+      animation: meridianBarIn 240ms cubic-bezier(0.2, 0, 0, 1) both;
+    }
+    [role="dialog"]:not([hidden]) > div,
+    [role="menu"]:not([hidden]),
+    #notif-dropdown:not([hidden]),
+    #profile-dropdown:not([hidden]),
+    aside#mob-sidebar:not([hidden]) {
+      animation: meridianSurfaceIn 180ms cubic-bezier(0.2, 0, 0, 1) both;
+    }
+    [role="alert"]:not([hidden]),
+    #upload-feedback:not([hidden]),
+    [id*="toast"]:not([hidden]) {
+      animation: meridianEnter 180ms cubic-bezier(0.2, 0, 0, 1) both;
+    }
+    details[open] > *:not(summary) {
+      animation: meridianEnter 180ms cubic-bezier(0.2, 0, 0, 1) both;
+    }
+    #drop-zone, [data-dropzone] {
+      transition: border-color 180ms cubic-bezier(0.2, 0, 0, 1), background-color 180ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      main > *,
+      .items-end > div > div[class*="rounded-t"],
+      [role="dialog"]:not([hidden]) > div,
+      [role="menu"]:not([hidden]),
+      #notif-dropdown:not([hidden]),
+      #profile-dropdown:not([hidden]),
+      aside#mob-sidebar:not([hidden]),
+      [role="alert"]:not([hidden]),
+      #upload-feedback:not([hidden]),
+      [id*="toast"]:not([hidden]),
+      details[open] > *:not(summary) { animation: none !important; }
+      button, a, input, select, textarea, [role="tab"], summary,
+      aside[data-sidebar], aside[data-sidebar] [data-sidebar-arrow], aside[data-sidebar] nav a .material-symbols-outlined,
+      main article, main section > .grid > div[class*="border-outline-variant"], main section > .grid > article,
+      tbody tr, div[style*="width:"], #drop-zone, [data-dropzone] { transition: none !important; }
+      button:active:not(:disabled), [role="tab"]:active, main article:hover, main section > .grid > article:hover { transform: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased">
+  <div class="min-h-screen flex flex-col bg-surface">
+    <div class="flex-1 flex min-w-0">
+    <!-- Collapsible Left Navigation Rail -->
+    <aside class="relative w-60 shrink-0 bg-surface-container-lowest border-r border-outline-variant flex flex-col justify-between p-gutter-lg" data-sidebar data-collapsed="false">
+      <button type="button" data-sidebar-toggle aria-label="Collapse sidebar" aria-expanded="true" class="absolute -right-3.5 top-[72px] z-20 inline-flex items-center justify-center w-7 h-7 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:text-primary hover:border-outline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+        <span data-sidebar-arrow class="material-symbols-outlined text-body-md" aria-hidden="true">chevron_left</span>
+      </button>
+
+      <div class="flex flex-col gap-gutter-xl">
+        <a href="../trainer-dashboard/TrainerDashboard.html" class="flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded bg-primary text-on-primary shrink-0">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">school</span>
+          </span>
+          <div class="flex flex-col">
+            <span class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Meridian Learn</span>
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Trainer Portal</span>
+          </div>
+        </a>
+
+        <nav aria-label="Trainer navigation" class="flex flex-col gap-gutter-xs">
+          <a href="../trainer-dashboard/TrainerDashboard.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-variant font-label text-label-md hover:bg-surface-container-low hover:text-on-surface">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">dashboard</span>
+            <span data-design-text-token="label-md">Dashboard</span>
+          </a>
+          <a href="../course-list/CourseList.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-variant font-label text-label-md hover:bg-surface-container-low hover:text-on-surface">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">menu_book</span>
+            <span data-design-text-token="label-md">My Courses</span>
+          </a>
+          <a href="../material/Material.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-variant font-label text-label-md hover:bg-surface-container-low hover:text-on-surface">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">folder_open</span>
+            <span data-design-text-token="label-md">Materials &amp; Topics</span>
+          </a>
+          <a href="../learners-enrolment/LearnersEnrolment.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-variant font-label text-label-md hover:bg-surface-container-low hover:text-on-surface">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">group</span>
+            <span data-design-text-token="label-md">Learners</span>
+          </a>
+          <a href="../quiz-list/QuizList.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-variant font-label text-label-md hover:bg-surface-container-low hover:text-on-surface">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">quiz</span>
+            <span data-design-text-token="label-md">Quizzes</span>
+          </a>
+          <a href="../assignments-trainer/AssignmentsTrainer.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-variant font-label text-label-md hover:bg-surface-container-low hover:text-on-surface">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">assignment</span>
+            <span data-design-text-token="label-md">Assignments</span>
+          </a>
+          <a href="../quiz-results-trainer/QuizResultsTrainer.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-variant font-label text-label-md hover:bg-surface-container-low hover:text-on-surface">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">insights</span>
+            <span data-design-text-token="label-md">Results &amp; Analytics</span>
+          </a>
+          <a href="../tutor-chat/TutorChat.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-variant font-label text-label-md hover:bg-surface-container-low hover:text-on-surface">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">auto_awesome</span>
+            <span data-design-text-token="label-md">AI Tutor</span>
+          </a>
+          <a href="../ai-quality-report/AIQualityReport.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-variant font-label text-label-md hover:bg-surface-container-low hover:text-on-surface">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">verified</span>
+            <span data-design-text-token="label-md">AI Quality</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="pt-gutter-md border-t border-outline-variant flex flex-col gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm">
+        <div class="w-9 h-9 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center font-label text-label-md shrink-0">
+          <span data-design-text-token="label-md">RO</span>
+        </div>
+        <div class="flex flex-col min-w-0">
+          <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Roshmi</span>
+          <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Role: Trainer</span>
+        </div>
+      </div>
+        <a href="../log-in/LogIn.html" data-sidebar-signout class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-error font-label text-label-lg hover:bg-error-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-error">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">logout</span>
+          <span data-design-text-token="label-lg">Sign Out</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <!-- Top Utility Header -->
+      <header class="bg-surface-container-lowest border-b border-outline-variant px-gutter-xl py-gutter-md flex items-center justify-between gap-gutter-md relative z-30">
+        <div class="flex items-center gap-gutter-sm">
+          <a href="../trainer-dashboard/TrainerDashboard.html" class="font-label text-label-md text-on-surface-variant hover:text-on-surface" data-design-text-token="label-md">Trainer Workspace</a>
+          <span class="text-outline-variant" aria-hidden="true">/</span>
+          <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Trainer Profile</span>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm">
+          <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums hidden sm:inline" data-design-text-token="mono-sm">Wed, Dec 16, 2026</span>
+
+          <!-- Notification Centre Trigger + Dropdown -->
+          <div class="relative">
+            <button id="notif-bell-btn" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Open notifications" aria-expanded="false" class="relative inline-flex items-center justify-center w-10 h-10 rounded bg-surface-container-lowest text-on-surface border border-outline-variant hover:bg-surface-container-low">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">notifications</span>
+              <span id="notif-unread-badge" class="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-secondary text-on-secondary font-mono text-label-sm flex items-center justify-center tabular-nums">6</span>
+            </button>
+
+            <div id="notif-dropdown" hidden class="absolute right-0 mt-2 w-[380px] bg-surface-container-lowest border border-outline-variant rounded-md shadow-lg z-50 flex flex-col overflow-hidden">
+              <header class="px-gutter-md py-gutter-sm border-b border-outline-variant flex items-center justify-between gap-gutter-sm bg-surface-container-low">
+                <div class="flex items-center gap-gutter-xs">
+                  <span class="font-title text-title-md text-on-surface">Notifications</span>
+                  <span id="notif-header-count" class="rounded-full bg-secondary-container text-on-secondary-container px-2 py-0.5 font-mono text-[11px] tabular-nums">6 unread</span>
+                </div>
+                <button id="notif-mark-all-btn" type="button" class="font-label text-label-sm text-primary hover:underline">Mark All as Read</button>
+              </header>
+              <div class="px-gutter-md py-gutter-xs border-b border-outline-variant flex items-center gap-gutter-xs" role="tablist" aria-label="Filter notifications">
+                <button type="button" data-notif-tab="all" role="tab" aria-selected="true" class="px-gutter-sm py-1 rounded-sm bg-primary text-on-primary font-label text-label-sm">All</button>
+                <button type="button" data-notif-tab="unread" role="tab" aria-selected="false" class="px-gutter-sm py-1 rounded-sm text-on-surface-variant font-label text-label-sm hover:bg-surface-container-low">Unread</button>
+                <button type="button" data-notif-tab="read" role="tab" aria-selected="false" class="px-gutter-sm py-1 rounded-sm text-on-surface-variant font-label text-label-sm hover:bg-surface-container-low">Read</button>
+              </div>
+              <div id="notif-list" class="max-h-80 overflow-y-auto divide-y divide-outline-variant"></div>
+              <footer class="px-gutter-md py-gutter-sm border-t border-outline-variant bg-surface-container-low text-center">
+                <button id="notif-view-all-btn" type="button" class="font-label text-label-md text-primary hover:underline">View All Notifications</button>
+              </footer>
+            </div>
+          </div>
+
+          <!-- Profile Avatar Dropdown -->
+          <div class="relative">
+            <button id="profile-menu-btn" type="button" aria-haspopup="menu" aria-expanded="false" class="inline-flex items-center gap-gutter-xs rounded border border-outline-variant bg-surface-container-lowest px-gutter-sm py-gutter-xs hover:bg-surface-container-low">
+              <span class="w-7 h-7 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center font-label text-label-sm" data-design-text-token="label-sm">RO</span>
+              <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Roshmi</span>
+              <span class="material-symbols-outlined text-body-md text-on-surface-variant" aria-hidden="true">expand_more</span>
+            </button>
+            <div id="profile-dropdown" hidden role="menu" class="absolute right-0 mt-2 w-56 bg-surface-container-lowest border border-outline-variant rounded-md shadow-lg z-50 py-1">
+              <div class="px-gutter-md py-gutter-sm border-b border-outline-variant">
+                <p class="font-label text-label-md text-on-surface">Roshmi</p>
+                <p class="font-body text-body-sm text-on-surface-variant">roshmi@meridianlearn.edu</p>
+              </div>
+              <a href="../trainer-profile/TrainerProfile.html" role="menuitem" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm font-body text-body-md text-on-surface hover:bg-surface-container-low">
+                <span class="material-symbols-outlined text-title-md text-primary" aria-hidden="true">person</span>
+                <span>View Profile</span>
+              </a>
+              <a href="#preferences" role="menuitem" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm font-body text-body-md text-on-surface hover:bg-surface-container-low">
+                <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">tune</span>
+                <span>Notification Preferences</span>
+              </a>
+              <a href="#account" role="menuitem" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm font-body text-body-md text-on-surface hover:bg-surface-container-low">
+                <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">settings</span>
+                <span>Account Settings</span>
+              </a>
+              <div class="border-t border-outline-variant mt-1 pt-1">
+                <a href="../log-in/LogIn.html" role="menuitem" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm font-body text-body-md text-error hover:bg-error-container">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">logout</span>
+                  <span>Sign Out</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="flex-1 max-w-[1280px] w-full mx-auto px-gutter-xl py-gutter-xl pb-24 flex flex-col gap-gutter-xl">
+        <!-- Profile Hero Banner -->
+        <section class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-xl flex flex-wrap items-center justify-between gap-gutter-lg">
+          <div class="flex items-center gap-gutter-lg">
+            <div class="w-20 h-20 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center font-headline text-headline-lg shrink-0 border-2 border-secondary">
+              RO
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="flex flex-wrap items-center gap-gutter-sm">
+                <h1 id="profile-hero-name" class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Roshmi</h1>
+                <span class="rounded-full bg-secondary-container text-on-secondary-container px-gutter-sm py-gutter-xs font-label text-label-sm">Trainer</span>
+                <span class="rounded-full bg-success-container text-on-success-container px-gutter-sm py-gutter-xs font-label text-label-sm">Active Account</span>
+              </div>
+              <p class="font-body text-body-md text-on-surface-variant">Lead AI Curriculum Trainer · Meridian Learn</p>
+              <p class="font-mono text-mono-sm text-on-surface-variant">roshmi@meridianlearn.edu · Joined Aug 14, 2025</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-gutter-sm">
+            <button id="edit-profile-btn" type="button" class="inline-flex items-center gap-gutter-xs rounded bg-primary text-on-primary px-gutter-md py-gutter-sm font-label text-label-lg hover:bg-on-primary-container">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">edit</span>
+              <span>Edit Profile</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Save Feedback Banner -->
+        <div id="profile-feedback" hidden role="status" class="rounded-md border border-success bg-success-container text-on-success-container px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">check_circle</span>
+            <span id="profile-feedback-text" class="font-body text-body-md">Profile changes saved.</span>
+          </div>
+          <button type="button" id="dismiss-profile-feedback" aria-label="Dismiss" class="text-on-success-container">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <!-- Personal & Professional Details Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg">
+          <!-- Personal Details -->
+          <section class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+            <header class="flex items-center justify-between pb-gutter-sm border-b border-outline-variant">
+              <h2 class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Personal Details</h2>
+              <span class="material-symbols-outlined text-primary text-title-md" aria-hidden="true">badge</span>
+            </header>
+            <form id="personal-form" class="flex flex-col gap-gutter-md">
+              <div class="flex flex-col gap-gutter-xs">
+                <label for="pf-name" class="font-label text-label-md text-on-surface-variant">Full name</label>
+                <input id="pf-name" type="text" value="Roshmi" readonly class="rounded border border-outline-variant bg-surface-container-low text-on-surface font-body text-body-md px-gutter-md py-gutter-sm focus:border-primary focus:ring-primary">
+              </div>
+              <div class="flex flex-col gap-gutter-xs">
+                <label for="pf-email" class="font-label text-label-md text-on-surface-variant">Email address</label>
+                <input id="pf-email" type="email" value="roshmi@meridianlearn.edu" readonly class="rounded border border-outline-variant bg-surface-container-low text-on-surface font-mono text-mono-md px-gutter-md py-gutter-sm focus:border-primary focus:ring-primary">
+              </div>
+              <div class="flex flex-col gap-gutter-xs">
+                <label for="pf-phone" class="font-label text-label-md text-on-surface-variant">Contact information</label>
+                <input id="pf-phone" type="tel" value="+91 98204 11420" readonly class="rounded border border-outline-variant bg-surface-container-low text-on-surface font-mono text-mono-md px-gutter-md py-gutter-sm focus:border-primary focus:ring-primary">
+              </div>
+              <div id="personal-save-row" hidden class="flex justify-end gap-gutter-sm pt-gutter-xs">
+                <button id="cancel-edit-btn" type="button" class="rounded border border-outline-variant bg-surface-container-lowest text-on-surface px-gutter-md py-gutter-xs font-label text-label-md hover:bg-surface-container-low">Cancel</button>
+                <button id="save-personal-btn" type="button" class="rounded bg-primary text-on-primary px-gutter-md py-gutter-xs font-label text-label-md hover:bg-on-primary-container">Save Changes</button>
+              </div>
+            </form>
+          </section>
+
+          <!-- Professional Details -->
+          <section class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+            <header class="flex items-center justify-between pb-gutter-sm border-b border-outline-variant">
+              <h2 class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Professional Details</h2>
+              <span class="material-symbols-outlined text-secondary text-title-md" aria-hidden="true">work</span>
+            </header>
+            <dl class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+              <div class="flex flex-col gap-gutter-xs">
+                <dt class="font-label text-label-sm text-on-surface-variant">Role</dt>
+                <dd class="font-body text-body-md text-on-surface font-semibold">Trainer</dd>
+              </div>
+              <div class="flex flex-col gap-gutter-xs">
+                <dt class="font-label text-label-sm text-on-surface-variant">Designation</dt>
+                <dd class="font-body text-body-md text-on-surface">Lead AI Curriculum Trainer</dd>
+              </div>
+              <div class="flex flex-col gap-gutter-xs sm:col-span-2">
+                <dt class="font-label text-label-sm text-on-surface-variant">Organisation</dt>
+                <dd class="font-body text-body-md text-on-surface">Meridian Learn — Applied AI Academy</dd>
+              </div>
+            </dl>
+            <div class="flex flex-col gap-gutter-xs pt-gutter-xs">
+              <span class="font-label text-label-sm text-on-surface-variant">Assigned Courses (3)</span>
+              <div class="flex flex-col gap-gutter-xs">
+                <a href="../course-detail/CourseDetail.html" class="rounded border border-outline-variant p-gutter-sm flex items-center justify-between hover:bg-surface-container-low">
+                  <span class="font-body text-body-md text-on-surface">CRS-101 · GenAI Engineering Foundations</span>
+                  <span class="font-mono text-mono-sm text-primary">26 learners</span>
+                </a>
+                <a href="../course-detail/CourseDetail.html" class="rounded border border-outline-variant p-gutter-sm flex items-center justify-between hover:bg-surface-container-low">
+                  <span class="font-body text-body-md text-on-surface">CRS-102 · Applied LLM Systems</span>
+                  <span class="font-mono text-mono-sm text-primary">22 learners</span>
+                </a>
+                <a href="../course-detail/CourseDetail.html" class="rounded border border-outline-variant p-gutter-sm flex items-center justify-between hover:bg-surface-container-low">
+                  <span class="font-body text-body-md text-on-surface">CRS-103 · Production Python &amp; Async</span>
+                  <span class="font-mono text-mono-sm text-primary">24 learners</span>
+                </a>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- Account Details & Preferences Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg">
+          <!-- Account Details & Security -->
+          <section id="account" class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+            <header class="flex items-center justify-between pb-gutter-sm border-b border-outline-variant">
+              <h2 class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Account &amp; Security Settings</h2>
+              <span class="material-symbols-outlined text-primary text-title-md" aria-hidden="true">security</span>
+            </header>
+            <dl class="grid grid-cols-2 gap-gutter-md">
+              <div class="flex flex-col gap-gutter-xs">
+                <dt class="font-label text-label-sm text-on-surface-variant">Account status</dt>
+                <dd><span class="inline-flex items-center rounded-full bg-success-container text-on-success-container px-gutter-sm py-gutter-xs font-label text-label-sm">Active</span></dd>
+              </div>
+              <div class="flex flex-col gap-gutter-xs">
+                <dt class="font-label text-label-sm text-on-surface-variant">Date joined</dt>
+                <dd class="font-mono text-mono-md text-on-surface">August 14, 2025</dd>
+              </div>
+            </dl>
+            <div class="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <div class="flex flex-col">
+                  <span class="font-label text-label-md text-on-surface">Two-factor authentication (2FA)</span>
+                  <span class="font-body text-body-sm text-on-surface-variant">Authenticator app enabled for trainer login</span>
+                </div>
+                <span class="rounded-full bg-primary-container text-on-primary-container px-gutter-sm py-gutter-xs font-label text-label-sm">Enabled</span>
+              </div>
+              <div class="flex items-center justify-between gap-gutter-sm pt-gutter-xs">
+                <div class="flex flex-col">
+                  <span class="font-label text-label-md text-on-surface">Timezone &amp; locale</span>
+                  <span class="font-body text-body-sm text-on-surface-variant">Asia/Kolkata (IST, UTC+05:30)</span>
+                </div>
+                <button type="button" id="save-security-btn" class="rounded border border-outline-variant bg-surface-container-lowest text-primary px-gutter-sm py-gutter-xs font-label text-label-sm hover:bg-surface-container-low">Update Password</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Notification Preferences -->
+          <section id="preferences" class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+            <header class="flex items-center justify-between pb-gutter-sm border-b border-outline-variant">
+              <h2 class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Notification Preferences</h2>
+              <span class="material-symbols-outlined text-secondary text-title-md" aria-hidden="true">notifications_active</span>
+            </header>
+            <div class="flex flex-col gap-gutter-sm">
+              <label class="flex items-center justify-between gap-gutter-md p-gutter-sm rounded border border-outline-variant cursor-pointer hover:bg-surface-container-low">
+                <div class="flex flex-col">
+                  <span class="font-label text-label-md text-on-surface">Document processing &amp; ingestion</span>
+                  <span class="font-body text-body-sm text-on-surface-variant">Alerts when uploaded materials become Ready or Fail</span>
+                </div>
+                <input type="checkbox" checked class="rounded border-outline text-primary focus:ring-primary">
+              </label>
+              <label class="flex items-center justify-between gap-gutter-md p-gutter-sm rounded border border-outline-variant cursor-pointer hover:bg-surface-container-low">
+                <div class="flex flex-col">
+                  <span class="font-label text-label-md text-on-surface">Quiz generation &amp; completions</span>
+                  <span class="font-body text-body-sm text-on-surface-variant">Notify when AI drafts are ready or learners submit quizzes</span>
+                </div>
+                <input type="checkbox" checked class="rounded border-outline text-primary focus:ring-primary">
+              </label>
+              <label class="flex items-center justify-between gap-gutter-md p-gutter-sm rounded border border-outline-variant cursor-pointer hover:bg-surface-container-low">
+                <div class="flex flex-col">
+                  <span class="font-label text-label-md text-on-surface">Assignment submissions &amp; grading reminders</span>
+                  <span class="font-body text-body-sm text-on-surface-variant">New submissions, pending grading, and deadline alerts</span>
+                </div>
+                <input type="checkbox" checked class="rounded border-outline text-primary focus:ring-primary">
+              </label>
+              <label class="flex items-center justify-between gap-gutter-md p-gutter-sm rounded border border-outline-variant cursor-pointer hover:bg-surface-container-low">
+                <div class="flex flex-col">
+                  <span class="font-label text-label-md text-on-surface">AI quality evaluation reports</span>
+                  <span class="font-body text-body-sm text-on-surface-variant">Notify when course-level AI quality runs complete</span>
+                </div>
+                <input type="checkbox" checked class="rounded border-outline text-primary focus:ring-primary">
+              </label>
+            </div>
+            <div class="flex justify-end">
+              <button id="save-prefs-btn" type="button" class="rounded bg-primary text-on-primary px-gutter-md py-gutter-xs font-label text-label-md hover:bg-on-primary-container">Save Preferences</button>
+            </div>
+          </section>
+        </div>
+      </main>
+      </div>
+    </div>
+
+      <footer class="w-full bg-surface-container-lowest border-t border-outline-variant px-gutter-xl py-gutter-md">
+        <div class="w-full flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Meridian Learn</span>
+            <span class="text-outline-variant" aria-hidden="true">·</span>
+            <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">AI Quiz &amp; Assessment Platform</span>
+          </div>
+          <nav aria-label="Footer navigation" class="flex flex-wrap items-center gap-gutter-md font-label text-label-sm text-on-surface-variant">
+            <a href="../trainer-dashboard/TrainerDashboard.html" class="hover:text-primary">Dashboard</a>
+            <a href="../course-list/CourseList.html" class="hover:text-primary">Courses</a>
+            <a href="../learners-enrolment/LearnersEnrolment.html" class="hover:text-primary">Learners</a>
+            <a href="#privacy" class="hover:text-primary">Privacy</a>
+            <a href="#terms" class="hover:text-primary">Terms</a>
+            <a href="#support" class="hover:text-primary">Support</a>
+            <a href="#help" class="hover:text-primary">Help</a>
+          </nav>
+          <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">© 2026 Meridian Learn</span>
+        </div>
+      </footer>
+  </div>
+
+  <!-- View All Notifications Modal -->
+  <div id="all-notif-modal" hidden role="dialog" aria-modal="true" aria-labelledby="all-notif-title" class="fixed inset-0 z-50 flex items-center justify-center bg-on-surface/50 p-gutter-lg">
+    <div class="bg-surface-container-lowest border border-outline-variant rounded-md w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
+      <header class="px-gutter-lg py-gutter-md border-b border-outline-variant flex items-center justify-between gap-gutter-md">
+        <h2 id="all-notif-title" class="font-headline text-headline-sm text-on-surface">All Notifications</h2>
+        <button id="close-all-notif" type="button" aria-label="Close" class="inline-flex items-center justify-center w-8 h-8 rounded border border-outline-variant text-on-surface hover:bg-surface-container-low">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
+        </button>
+      </header>
+      <div id="all-notif-list" class="divide-y divide-outline-variant overflow-y-auto flex-1"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // Sidebar toggle
+      document.querySelectorAll("aside[data-sidebar]").forEach(function (aside) {
+        var btn = aside.querySelector("[data-sidebar-toggle]");
+        if (!btn) return;
+        btn.addEventListener("click", function () {
+          var collapsed = aside.getAttribute("data-collapsed") === "true";
+          aside.setAttribute("data-collapsed", String(!collapsed));
+          btn.setAttribute("aria-expanded", String(collapsed));
+          btn.setAttribute("aria-label", collapsed ? "Collapse sidebar" : "Expand sidebar");
+        });
+      });
+
+      // Profile edit & preferences
+      const feedback = document.getElementById("profile-feedback");
+      const feedbackText = document.getElementById("profile-feedback-text");
+      function showFeedback(msg) {
+        feedbackText.textContent = msg;
+        feedback.hidden = false;
+      }
+      document.getElementById("dismiss-profile-feedback").addEventListener("click", () => { feedback.hidden = true; });
+
+      const editBtn = document.getElementById("edit-profile-btn");
+      const saveRow = document.getElementById("personal-save-row");
+      const inputs = [document.getElementById("pf-name"), document.getElementById("pf-email"), document.getElementById("pf-phone")];
+      function setEditing(editing) {
+        inputs.forEach(inp => {
+          inp.readOnly = !editing;
+          inp.classList.toggle("bg-surface-container-low", !editing);
+          inp.classList.toggle("bg-surface", editing);
+        });
+        saveRow.hidden = !editing;
+      }
+      editBtn.addEventListener("click", () => setEditing(true));
+      document.getElementById("cancel-edit-btn").addEventListener("click", () => setEditing(false));
+      document.getElementById("save-personal-btn").addEventListener("click", () => {
+        setEditing(false);
+        document.getElementById("profile-hero-name").textContent = document.getElementById("pf-name").value.trim() || "Roshmi";
+        showFeedback("Personal details updated.");
+      });
+      document.getElementById("save-prefs-btn").addEventListener("click", () => showFeedback("Notification preferences saved."));
+      document.getElementById("save-security-btn").addEventListener("click", () => showFeedback("Password reset instructions sent to roshmi@meridianlearn.edu."));
+
+      // Notification Centre + Profile Dropdown
+      const notifications = [
+        { id: "n1", icon: "person_add", tone: "text-primary", title: "New learner enrolled in a course", desc: "Ananya Das enrolled in CRS-101 GenAI Engineering Foundations.", time: "10 mins ago", read: false, actionLabel: "View Learners", href: "../learners-enrolment/LearnersEnrolment.html" },
+        { id: "n2", icon: "check_circle", tone: "text-success", title: "Document processing completed", desc: "Week_03_AsyncIO_Concurrency.pdf is Ready for quiz generation.", time: "25 mins ago", read: false, actionLabel: "Open Materials", href: "../material/Material.html" },
+        { id: "n3", icon: "error", tone: "text-error", title: "Document processing failed", desc: "pydantic_v2_recording.vtt timed out during chunking.", time: "42 mins ago", read: false, actionLabel: "Retry Upload", href: "../material/Material.html" },
+        { id: "n4", icon: "auto_awesome", tone: "text-secondary", title: "AI-generated quiz is ready for review", desc: "Week 4 Tool Calling Check (25 questions) awaits your review.", time: "1 hr ago", read: false, actionLabel: "Review Quiz", href: "../quiz-review-edit/QuizReviewEdit.html" },
+        { id: "n5", icon: "publish", tone: "text-success", title: "Quiz published successfully", desc: "Week 3 Quiz — Set A is now live for CRS-101 learners.", time: "2 hrs ago", read: true, actionLabel: "View Quiz List", href: "../quiz-list/QuizList.html" },
+        { id: "n6", icon: "quiz", tone: "text-primary", title: "Learner completed a quiz", desc: "Rohan Mehta scored 91% on Week 2 Quiz in CRS-101.", time: "3 hrs ago", read: true, actionLabel: "View Results", href: "../quiz-results-trainer/QuizResultsTrainer.html" },
+        { id: "n7", icon: "upload_file", tone: "text-primary", title: "New assignment submission received", desc: "Asha Kulkarni submitted Async HTTP Rate-Limited Fetcher.", time: "4 hrs ago", read: false, actionLabel: "Grade Submission", href: "../grade-submissions/GradeSubmissions.html" },
+        { id: "n8", icon: "pending_actions", tone: "text-warning", title: "Pending assignments require grading", desc: "7 submissions are awaiting your review in CRS-101.", time: "5 hrs ago", read: false, actionLabel: "Grade Submissions", href: "../grade-submissions/GradeSubmissions.html" },
+        { id: "n9", icon: "schedule", tone: "text-warning", title: "Assignment deadline approaching", desc: "RAG Chunking Benchmark (CRS-102) is due in 3 days.", time: "Yesterday", read: true, actionLabel: "Open Assignments", href: "../assignments-trainer/AssignmentsTrainer.html" },
+        { id: "n10", icon: "verified", tone: "text-secondary", title: "AI quality evaluation completed", desc: "CRS-101 faithfulness & citation grounding scored 92%.", time: "Yesterday", read: true, actionLabel: "View AI Quality", href: "../ai-quality-report/AIQualityReport.html" }
+      ];
+
+      let notifFilter = "all";
+      const bellBtn = document.getElementById("notif-bell-btn");
+      const notifDropdown = document.getElementById("notif-dropdown");
+      const notifList = document.getElementById("notif-list");
+      const badgeEl = document.getElementById("notif-unread-badge");
+      const headerCountEl = document.getElementById("notif-header-count");
+      const allModal = document.getElementById("all-notif-modal");
+      const allList = document.getElementById("all-notif-list");
+
+      function renderNotifs() {
+        const unreadCount = notifications.filter(n => !n.read).length;
+        badgeEl.textContent = String(unreadCount);
+        badgeEl.hidden = unreadCount === 0;
+        headerCountEl.textContent = `${unreadCount} unread`;
+
+        const filtered = notifications.filter(n => notifFilter === "all" ? true : (notifFilter === "unread" ? !n.read : n.read));
+        const renderItem = n => `
+          <div class="p-gutter-md flex items-start gap-gutter-sm ${n.read ? 'bg-surface-container-lowest' : 'bg-primary-container/25'}">
+            <span class="material-symbols-outlined text-title-md ${n.tone} shrink-0 mt-0.5" aria-hidden="true">${n.icon}</span>
+            <div class="flex-1 min-w-0 flex flex-col gap-gutter-xs">
+              <div class="flex items-start justify-between gap-gutter-xs">
+                <span class="font-label text-label-md text-on-surface">${n.title}</span>
+                ${!n.read ? '<span class="w-2 h-2 rounded-full bg-secondary shrink-0 mt-1.5" aria-label="Unread"></span>' : ''}
+              </div>
+              <p class="font-body text-body-sm text-on-surface-variant">${n.desc}</p>
+              <div class="flex flex-wrap items-center justify-between gap-gutter-xs pt-1">
+                <span class="font-mono text-[11px] text-on-surface-variant">${n.time}</span>
+                <div class="flex items-center gap-gutter-sm">
+                  ${!n.read ? `<button type="button" data-mark-read="${n.id}" class="font-label text-label-sm text-on-surface-variant hover:text-primary">Mark as Read</button>` : ''}
+                  <a href="${n.href}" class="font-label text-label-sm text-primary hover:underline">${n.actionLabel}</a>
+                </div>
+              </div>
+            </div>
+          </div>`;
+
+        notifList.innerHTML = filtered.length ? filtered.map(renderItem).join("") : '<p class="p-gutter-lg text-center font-body text-body-sm text-on-surface-variant">No notifications in this view.</p>';
+        allList.innerHTML = notifications.map(renderItem).join("");
+      }
+
+      bellBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        profileDropdown.hidden = true;
+        profileBtn.setAttribute("aria-expanded", "false");
+        const open = notifDropdown.hidden;
+        notifDropdown.hidden = !open;
+        bellBtn.setAttribute("aria-expanded", String(open));
+      });
+
+      document.querySelectorAll("[data-notif-tab]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          notifFilter = btn.getAttribute("data-notif-tab");
+          document.querySelectorAll("[data-notif-tab]").forEach(b => {
+            const active = b === btn;
+            b.setAttribute("aria-selected", String(active));
+            b.className = active
+              ? "px-gutter-sm py-1 rounded-sm bg-primary text-on-primary font-label text-label-sm"
+              : "px-gutter-sm py-1 rounded-sm text-on-surface-variant font-label text-label-sm hover:bg-surface-container-low";
+          });
+          renderNotifs();
+        });
+      });
+
+      document.getElementById("notif-mark-all-btn").addEventListener("click", () => {
+        notifications.forEach(n => { n.read = true; });
+        renderNotifs();
+      });
+
+      document.addEventListener("click", (e) => {
+        const markBtn = e.target.closest("[data-mark-read]");
+        if (markBtn) {
+          const n = notifications.find(x => x.id === markBtn.getAttribute("data-mark-read"));
+          if (n) n.read = true;
+          renderNotifs();
+          return;
+        }
+        if (!e.target.closest("#notif-dropdown") && !e.target.closest("#notif-bell-btn")) {
+          notifDropdown.hidden = true;
+          bellBtn.setAttribute("aria-expanded", "false");
+        }
+        if (!e.target.closest("#profile-dropdown") && !e.target.closest("#profile-menu-btn")) {
+          profileDropdown.hidden = true;
+          profileBtn.setAttribute("aria-expanded", "false");
+        }
+      });
+
+      document.getElementById("notif-view-all-btn").addEventListener("click", () => {
+        notifDropdown.hidden = true;
+        allModal.hidden = false;
+      });
+      document.getElementById("close-all-notif").addEventListener("click", () => { allModal.hidden = true; });
+
+      const profileBtn = document.getElementById("profile-menu-btn");
+      const profileDropdown = document.getElementById("profile-dropdown");
+      profileBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        notifDropdown.hidden = true;
+        bellBtn.setAttribute("aria-expanded", "false");
+        const open = profileDropdown.hidden;
+        profileDropdown.hidden = !open;
+        profileBtn.setAttribute("aria-expanded", String(open));
+      });
+
+      renderNotifs();
+    })();
+  </script>
+
+
+</body></html>

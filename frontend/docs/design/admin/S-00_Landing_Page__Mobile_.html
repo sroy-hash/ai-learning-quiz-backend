@@ -1,0 +1,259 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Meridian Learn (Mobile) — AI-Powered Learning &amp; Quiz Platform</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="f3da3738d4c863b6===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'prussian-slate': '#284B63',
+        'ming-teal': '#3C6E71',
+        'graphite': '#353535',
+        'platinum-gray': '#D9D9D9',
+        'pure-white': '#FFFFFF',
+        'primary': '#284B63',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#E6F2FF',
+        'on-primary-container': '#0C344A',
+        'secondary': '#3C6E71',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#C6FAFD',
+        'on-secondary-container': '#003739',
+        'surface': '#FCFCFF',
+        'surface-container-low': '#F3F0F0',
+        'surface-container': '#ECEFEF',
+        'surface-container-high': '#E4E2E1',
+        'surface-container-lowest': '#FFFFFF',
+        'on-surface': '#353535',
+        'on-surface-variant': '#5A5F64',
+        'outline': '#72787D',
+        'outline-variant': '#D9D9D9',
+        'success': '#1B6D24',
+        'on-success': '#FFFFFF',
+        'success-container': '#C8FFBF',
+        'on-success-container': '#003909',
+        'warning': '#9B4500',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFEDE5',
+        'on-warning-container': '#532200',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690005',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Text:wght@500;600;700&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased">
+  <div class="min-h-screen flex flex-col bg-surface">
+    <!-- Mobile Public Header -->
+    <header class="sticky top-0 z-30 bg-surface-container-lowest border-b border-outline-variant px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm">
+      <a href="#hero" class="flex items-center gap-gutter-xs">
+        <span class="inline-flex items-center justify-center w-8 h-8 rounded bg-primary text-on-primary">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">school</span>
+        </span>
+        <span class="font-headline text-headline-sm text-on-surface">Meridian Learn</span>
+      </a>
+      <div class="flex items-center gap-gutter-xs">
+        <a href="../signup-mobile/SignUpMobile.html" class="px-gutter-sm py-1 rounded bg-primary text-on-primary font-label text-label-sm">Get Started</a>
+        <button id="m-nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" class="inline-flex items-center justify-center w-9 h-9 rounded border border-outline-variant text-on-surface">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">menu</span>
+        </button>
+      </div>
+    </header>
+
+    <nav id="m-nav-drawer" hidden class="bg-surface-container-lowest border-b border-outline-variant px-gutter-md py-gutter-md flex flex-col gap-gutter-xs">
+      <a href="#hero" class="py-1 font-label text-label-md text-on-surface">Home</a>
+      <a href="#features" class="py-1 font-label text-label-md text-on-surface-variant">Features</a>
+      <a href="#how-it-works" class="py-1 font-label text-label-md text-on-surface-variant">How It Works</a>
+      <a href="#teams" class="py-1 font-label text-label-md text-on-surface-variant">For Teams</a>
+      <a href="../login-mobile/LogInMobile.html" class="py-1 font-label text-label-md text-primary">Log In</a>
+    </nav>
+
+    <main class="flex-1 flex flex-col">
+      <!-- Hero -->
+      <section id="hero" class="px-gutter-md py-gutter-xl flex flex-col gap-gutter-md">
+        <span class="self-start inline-flex items-center gap-1 rounded-full bg-primary-container text-on-primary-container px-gutter-sm py-1 font-label text-label-sm">
+          <span class="material-symbols-outlined text-label-md" aria-hidden="true">auto_awesome</span>
+          <span>AI-Powered Learning Platform</span>
+        </span>
+        <h1 class="font-headline text-display-lg-mobile text-on-surface text-balance">
+          Transform learning materials into smarter learning experiences.
+        </h1>
+        <p class="font-body text-body-md text-on-surface-variant">
+          Create AI-powered quizzes, learn with an intelligent tutor and manage your entire training team in one workspace.
+        </p>
+        <div class="flex flex-col gap-gutter-xs">
+          <a href="../signup-mobile/SignUpMobile.html" class="w-full inline-flex items-center justify-center gap-1 rounded bg-primary text-on-primary px-gutter-md py-gutter-sm font-label text-label-lg">
+            <span>Get Started</span>
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+          </a>
+          <a href="../login-mobile/LogInMobile.html" class="w-full inline-flex items-center justify-center rounded border border-outline-variant bg-surface-container-lowest text-primary px-gutter-md py-gutter-sm font-label text-label-lg">
+            <span>Log In</span>
+          </a>
+        </div>
+        <p class="font-label text-label-sm text-on-surface-variant text-center">Built for Admins, Trainers and Learners.</p>
+      </section>
+
+      <!-- Features -->
+      <section id="features" class="bg-surface-container-lowest border-y border-outline-variant px-gutter-md py-gutter-xl flex flex-col gap-gutter-md">
+        <h2 class="font-headline text-headline-md text-on-surface">Everything your learning team needs.</h2>
+        <div class="flex flex-col gap-gutter-sm">
+          <article class="rounded-md border border-outline-variant bg-surface p-gutter-md flex flex-col gap-1">
+            <h3 class="font-title text-title-md text-on-surface">Smart Material Upload</h3>
+            <p class="font-body text-body-sm text-on-surface-variant">Upload learning documents and turn them into searchable course content.</p>
+          </article>
+          <article class="rounded-md border border-outline-variant bg-surface p-gutter-md flex flex-col gap-1">
+            <h3 class="font-title text-title-md text-on-surface">AI Quiz Generation</h3>
+            <p class="font-body text-body-sm text-on-surface-variant">Generate course-based questions, review them and publish assessments.</p>
+          </article>
+          <article class="rounded-md border border-outline-variant bg-surface p-gutter-md flex flex-col gap-1">
+            <h3 class="font-title text-title-md text-on-surface">Intelligent AI Tutor</h3>
+            <p class="font-body text-body-sm text-on-surface-variant">Ask questions about course materials and receive answers supported by source citations.</p>
+          </article>
+          <article class="rounded-md border border-outline-variant bg-surface p-gutter-md flex flex-col gap-1">
+            <h3 class="font-title text-title-md text-on-surface">Performance Analytics</h3>
+            <p class="font-body text-body-sm text-on-surface-variant">Understand learner scores, assessment results and areas for improvement.</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- Teams -->
+      <section id="teams" class="px-gutter-md py-gutter-xl flex flex-col gap-gutter-md">
+        <h2 class="font-headline text-headline-md text-on-surface">One platform. Three powerful experiences.</h2>
+        <article class="rounded-md border border-outline-variant bg-surface-container-lowest p-gutter-md flex flex-col gap-gutter-sm">
+          <h3 class="font-title text-title-md text-on-surface">For Admins</h3>
+          <p class="font-body text-body-sm text-on-surface-variant">Manage members, invite Trainers &amp; Learners, and manage courses.</p>
+        </article>
+        <article class="rounded-md border border-outline-variant bg-surface-container-lowest p-gutter-md flex flex-col gap-gutter-sm">
+          <h3 class="font-title text-title-md text-on-surface">For Trainers</h3>
+          <p class="font-body text-body-sm text-on-surface-variant">Upload materials, organise topics, and generate, review and publish quizzes.</p>
+          <a href="../login-mobile/LogInMobile.html" class="w-full inline-flex items-center justify-center rounded border border-outline-variant text-primary py-gutter-xs font-label text-label-md">Trainer Login</a>
+        </article>
+        <article class="rounded-md border border-outline-variant bg-surface-container-lowest p-gutter-md flex flex-col gap-gutter-sm">
+          <h3 class="font-title text-title-md text-on-surface">For Learners</h3>
+          <p class="font-body text-body-sm text-on-surface-variant">Access enrolled courses, take interactive quizzes, and ask the AI Tutor.</p>
+          <a href="../login-mobile/LogInMobile.html" class="w-full inline-flex items-center justify-center rounded border border-outline-variant text-primary py-gutter-xs font-label text-label-md">Learner Login</a>
+        </article>
+      </section>
+
+      <!-- How It Works -->
+      <section id="how-it-works" class="bg-surface-container-lowest border-y border-outline-variant px-gutter-md py-gutter-xl flex flex-col gap-gutter-sm">
+        <h2 class="font-headline text-headline-md text-on-surface">From learning material to learning outcomes.</h2>
+        <ol class="flex flex-col gap-gutter-xs text-body-sm">
+          <li class="p-gutter-sm rounded border border-outline-variant bg-surface"><span class="font-mono text-primary mr-2">01</span>Build Your Team</li>
+          <li class="p-gutter-sm rounded border border-outline-variant bg-surface"><span class="font-mono text-primary mr-2">02</span>Upload Materials</li>
+          <li class="p-gutter-sm rounded border border-outline-variant bg-surface"><span class="font-mono text-secondary mr-2">03</span>Generate Assessments</li>
+          <li class="p-gutter-sm rounded border border-outline-variant bg-surface"><span class="font-mono text-secondary mr-2">04</span>Learn and Interact</li>
+          <li class="p-gutter-sm rounded border border-outline-variant bg-surface"><span class="font-mono text-secondary mr-2">05</span>Measure Performance</li>
+        </ol>
+      </section>
+
+      <!-- Final CTA -->
+      <section class="px-gutter-md py-gutter-xl">
+        <div class="rounded-md bg-primary text-on-primary p-gutter-lg text-center flex flex-col gap-gutter-sm">
+          <h2 class="font-headline text-headline-md text-on-primary">Ready to transform your team&#39;s learning?</h2>
+          <a href="../login-mobile/LogInMobile.html" class="w-full inline-flex items-center justify-center rounded bg-pure-white text-primary py-gutter-sm font-label text-label-lg">Log In</a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="bg-surface-container-lowest border-t border-outline-variant px-gutter-md py-gutter-lg text-center">
+      <p class="font-body text-body-sm text-on-surface-variant">© 2026 Meridian Learn</p>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const btn = document.getElementById('m-nav-toggle');
+      const drawer = document.getElementById('m-nav-drawer');
+      if (btn && drawer) {
+        btn.addEventListener('click', function () {
+          const open = !drawer.hasAttribute('hidden');
+          if (open) { drawer.setAttribute('hidden', ''); btn.setAttribute('aria-expanded', 'false'); }
+          else { drawer.removeAttribute('hidden'); btn.setAttribute('aria-expanded', 'true'); }
+        });
+      }
+    })();
+  </script>
+
+</body></html>

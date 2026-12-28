@@ -1,0 +1,672 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Learner Dashboard (Mobile) — Meridian Learn</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="f3da3738d4c863b6===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'prussian-slate': '#284B63',
+        'ming-teal': '#3C6E71',
+        'graphite': '#353535',
+        'platinum-gray': '#D9D9D9',
+        'pure-white': '#FFFFFF',
+        'primary': '#284B63',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#E6F2FF',
+        'on-primary-container': '#0C344A',
+        'secondary': '#3C6E71',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#C6FAFD',
+        'on-secondary-container': '#003739',
+        'surface': '#FCFCFF',
+        'surface-container-low': '#F3F0F0',
+        'surface-container': '#ECEFEF',
+        'surface-container-high': '#E4E2E1',
+        'surface-container-lowest': '#FFFFFF',
+        'on-surface': '#353535',
+        'on-surface-variant': '#5A5F64',
+        'outline': '#72787D',
+        'outline-variant': '#D9D9D9',
+        'success': '#1B6D24',
+        'on-success': '#FFFFFF',
+        'success-container': '#C8FFBF',
+        'on-success-container': '#003909',
+        'warning': '#9B4500',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFEDE5',
+        'on-warning-container': '#532200',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690005',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Text:wght@500;600;700&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <style>
+    [hidden] { display: none !important; }
+    @keyframes meridianEnter {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes mlBadgeIn {
+      from { opacity: 0; transform: scale(0.6); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    @keyframes mlBackdropIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes mlDrawerIn {
+      from { transform: translateX(-100%); }
+      to { transform: translateX(0); }
+    }
+    [aria-label="Learning overview"] > article {
+      animation: meridianEnter 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    [aria-label="Learning overview"] > article:nth-child(1) { animation-delay: 0ms; }
+    [aria-label="Learning overview"] > article:nth-child(2) { animation-delay: 100ms; }
+    [aria-label="Learning overview"] > article:nth-child(3) { animation-delay: 200ms; }
+    [aria-label="Learning overview"] > article:nth-child(4) { animation-delay: 300ms; }
+
+    main > section {
+      animation: meridianEnter 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    main > section:nth-child(2) { animation-delay: 60ms; }
+    main > section:nth-child(3) { animation-delay: 120ms; }
+    main > section:nth-child(4) { animation-delay: 180ms; }
+    main > section:nth-child(5) { animation-delay: 240ms; }
+    main > section:nth-child(6) { animation-delay: 280ms; }
+    main > section:nth-child(7) { animation-delay: 320ms; }
+    button, a, input, select, textarea, [role="tab"] {
+      transition: background-color 250ms cubic-bezier(0.22, 1, 0.36, 1), border-color 250ms cubic-bezier(0.22, 1, 0.36, 1), color 250ms cubic-bezier(0.22, 1, 0.36, 1), transform 250ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 250ms cubic-bezier(0.22, 1, 0.36, 1), opacity 250ms ease-out;
+    }
+    button:active:not(:disabled), [role="tab"]:active {
+      transform: scale(0.98);
+    }
+    article {
+      transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), border-color 260ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    article:hover {
+      transform: translateY(-2.5px);
+      border-color: #3C6E71;
+      box-shadow: 0 6px 18px -6px rgba(40, 75, 99, 0.12), 0 2px 6px -2px rgba(40, 75, 99, 0.06);
+    }
+    .ml-tutor-card {
+      transition: box-shadow 280ms cubic-bezier(0.22, 1, 0.36, 1), border-color 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .ml-tutor-card:hover {
+      border-color: rgba(60, 110, 113, 0.55);
+      box-shadow: 0 8px 24px -6px rgba(60, 110, 113, 0.22), 0 0 0 1px rgba(60, 110, 113, 0.25);
+    }
+    .ml-tutor-sparkle {
+      transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .ml-tutor-card:hover .ml-tutor-sparkle {
+      transform: rotate(10deg) scale(1.06);
+    }
+    .ml-deadline-badge {
+      opacity: 0;
+      transition: opacity 320ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .ml-deadline-badge.is-visible {
+      opacity: 1;
+    }
+    .ml-notif-dot {
+      animation: mlBadgeIn 300ms cubic-bezier(0.22, 1, 0.36, 1) 240ms both;
+    }
+    .ml-progress-fill {
+      transition: width 800ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .ml-chart-bar {
+      transform-origin: bottom;
+      transition: transform 750ms cubic-bezier(0.22, 1, 0.36, 1), background-color 250ms ease-out;
+    }
+    #mobile-drawer:not([hidden]) #drawer-backdrop {
+      animation: mlBackdropIn 250ms ease-out both;
+    }
+    #mobile-drawer:not([hidden]) aside {
+      animation: mlDrawerIn 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      main > section, [aria-label="Learning overview"] > article, .ml-notif-dot, #mobile-drawer:not([hidden]) #drawer-backdrop, #mobile-drawer:not([hidden]) aside { animation: none !important; }
+      .ml-deadline-badge { opacity: 1 !important; transition: none !important; }
+      button, a, input, select, textarea, [role="tab"], article, .ml-tutor-card, .ml-tutor-sparkle, .ml-progress-fill, .ml-chart-bar { transition: none !important; }
+      button:active:not(:disabled), [role="tab"]:active, article:hover, .ml-tutor-card:hover .ml-tutor-sparkle { transform: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col bg-surface">
+
+    <!-- Compact Mobile Top Navigation -->
+    <header class="sticky top-0 z-20 bg-surface-container-lowest border-b border-outline-variant px-gutter-md py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-gutter-sm min-w-0">
+        <button id="menu-open-btn" type="button" aria-label="Open navigation menu" class="inline-flex items-center justify-center w-9 h-9 rounded border border-outline-variant bg-surface-container-lowest text-on-surface shrink-0">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
+        </button>
+        <div class="flex items-center gap-2 min-w-0">
+          <div class="w-7 h-7 rounded bg-primary text-on-primary flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10 12 5 2 10l10 5 10-5zM6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"></path></svg>
+          </div>
+          <span data-design-text-token="title-md" class="font-headline text-title-md text-on-surface truncate">Meridian Learn</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="mob-notif-btn" type="button" aria-label="Notifications" class="relative inline-flex items-center justify-center w-9 h-9 rounded border border-outline-variant bg-surface-container-lowest text-on-surface-variant">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"></path></svg>
+          <span class="ml-notif-dot absolute top-2 right-2 w-2 h-2 rounded-full bg-secondary ring-2 ring-surface-container-lowest" aria-hidden="true"></span>
+        </button>
+        <button id="mob-profile-btn" type="button" aria-label="Learner profile" class="w-9 h-9 rounded-full bg-primary text-on-primary flex items-center justify-center font-label text-label-md">AK</button>
+      </div>
+    </header>
+
+    <!-- Mobile Content -->
+    <main class="flex-1 px-gutter-md py-gutter-md flex flex-col gap-gutter-md">
+
+      <!-- Personalized Welcome Header -->
+      <section aria-label="Welcome" class="flex flex-col gap-1">
+        <div class="flex items-center justify-between gap-2">
+          <span id="mob-date-text" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">Thu, Dec 17</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container">Applied AI Cohort</span>
+        </div>
+        <h1 id="mob-welcome-heading" data-design-text-token="display-lg-mobile" class="font-headline text-display-lg-mobile text-on-surface text-balance">Good morning, Asha!</h1>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Ready to continue your learning journey?</p>
+      </section>
+
+      <!-- Compact 2-Column Summary Grid -->
+      <section aria-label="Learning overview" class="grid grid-cols-2 gap-gutter-sm">
+        <article class="bg-surface-container-lowest border border-outline-variant rounded-md p-3.5 flex flex-col gap-1">
+          <div class="flex items-center justify-between">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Progress</span>
+            <svg class="w-4 h-4 text-secondary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M17 7h4v4"></path></svg>
+          </div>
+          <span data-design-text-token="headline-md" class="font-mono text-headline-md text-primary tabular-nums">76%</span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Overall completion</span>
+        </article>
+
+        <article class="bg-surface-container-lowest border border-outline-variant rounded-md p-3.5 flex flex-col gap-1">
+          <div class="flex items-center justify-between">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Active courses</span>
+            <svg class="w-4 h-4 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4a2 2 0 0 1-2-2zM22 5a2 2 0 0 0-2-2h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6a2 2 0 0 0 2-2z"></path></svg>
+          </div>
+          <span data-design-text-token="headline-md" class="font-mono text-headline-md text-on-surface tabular-nums">3</span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-secondary">In progress</span>
+        </article>
+
+        <article class="bg-surface-container-lowest border border-outline-variant rounded-md p-3.5 flex flex-col gap-1">
+          <div class="flex items-center justify-between">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Quizzes</span>
+            <svg class="w-4 h-4 text-success" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m9 12 2 2 4-4"></path></svg>
+          </div>
+          <span data-design-text-token="headline-md" class="font-mono text-headline-md text-on-surface tabular-nums">12</span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-success">84% average</span>
+        </article>
+
+        <article class="bg-surface-container-lowest border border-outline-variant rounded-md p-3.5 flex flex-col gap-1">
+          <div class="flex items-center justify-between">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Assignments</span>
+            <svg class="w-4 h-4 text-warning" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"></rect><path d="M9 4V2h6v2"></path><circle cx="15" cy="15" r="4"></circle><path d="M15 13v2l1.5 1"></path></svg>
+          </div>
+          <span data-design-text-token="headline-md" class="font-mono text-headline-md text-warning tabular-nums">2</span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-warning">1 due in 5d</span>
+        </article>
+      </section>
+
+      <!-- Continue Learning Card -->
+      <section aria-label="Continue learning" class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between gap-2">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container">Continue Learning</span>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-primary tabular-nums">68%</span>
+        </div>
+        <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Python Async Programming</h2>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Module 4 · Lesson 4.2: Structured Cancellation with asyncio.TaskGroup</p>
+        <div class="h-2 w-full rounded-full bg-surface-container overflow-hidden">
+          <div class="h-full bg-secondary rounded-full" style="width: 68%;"></div>
+        </div>
+        <a href="#course-python-async" class="mt-1 w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded bg-primary text-on-primary font-label text-label-lg">
+          <span>Continue Learning</span>
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"></path></svg>
+        </a>
+      </section>
+
+      <!-- Horizontally Scrollable My Courses -->
+      <section aria-label="My courses" class="flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between">
+          <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">My courses</h2>
+          <a href="#courses" data-design-text-token="label-md" class="font-label text-label-md text-primary">View All</a>
+        </div>
+        <div class="flex gap-gutter-sm overflow-x-auto pb-1">
+          <article class="w-64 shrink-0 bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm">
+            <div class="flex flex-col gap-1">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Python Async Programming</h3>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Dr. Elena Vance</p>
+            </div>
+            <div class="flex flex-col gap-2">
+              <div class="flex items-center justify-between">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Progress</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface tabular-nums">68%</span>
+              </div>
+              <div class="h-1.5 w-full rounded-full bg-surface-container overflow-hidden">
+                <div class="h-full bg-secondary rounded-full" style="width: 68%;"></div>
+              </div>
+              <a href="#course-python-async" class="w-full text-center py-2 rounded border border-outline-variant text-primary font-label text-label-md">Continue Course</a>
+            </div>
+          </article>
+
+          <article class="w-64 shrink-0 bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm">
+            <div class="flex flex-col gap-1">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">GenAI Engineering Foundations</h3>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Prof. Marcus Lin</p>
+            </div>
+            <div class="flex flex-col gap-2">
+              <div class="flex items-center justify-between">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Progress</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface tabular-nums">82%</span>
+              </div>
+              <div class="h-1.5 w-full rounded-full bg-surface-container overflow-hidden">
+                <div class="h-full bg-primary rounded-full" style="width: 82%;"></div>
+              </div>
+              <a href="#course-genai" class="w-full text-center py-2 rounded border border-outline-variant text-primary font-label text-label-md">Continue Course</a>
+            </div>
+          </article>
+
+          <article class="w-64 shrink-0 bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm">
+            <div class="flex flex-col gap-1">
+              <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">RAG &amp; Vector Retrieval</h3>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Priya Nair</p>
+            </div>
+            <div class="flex flex-col gap-2">
+              <div class="flex items-center justify-between">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Progress</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface tabular-nums">45%</span>
+              </div>
+              <div class="h-1.5 w-full rounded-full bg-surface-container overflow-hidden">
+                <div class="h-full bg-secondary rounded-full" style="width: 45%;"></div>
+              </div>
+              <a href="#course-rag" class="w-full text-center py-2 rounded border border-outline-variant text-primary font-label text-label-md">Continue Course</a>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Stacked Upcoming Assignments -->
+      <section aria-label="Upcoming assignments" class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between">
+          <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Upcoming assignments</h2>
+          <a href="#assignments" data-design-text-token="label-md" class="font-label text-label-md text-primary">View All</a>
+        </div>
+        <article class="rounded border border-warning/40 bg-warning-container/30 p-3 flex flex-col gap-1">
+          <div class="flex items-center justify-between gap-2">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Async HTTP Rate-Limited Fetcher</span>
+            <span data-design-text-token="label-sm" class="shrink-0 px-2 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">5d left</span>
+          </div>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Due Dec 22 · Draft saved</span>
+        </article>
+        <article class="rounded border border-outline-variant p-3 flex flex-col gap-1">
+          <div class="flex items-center justify-between gap-2">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">RAG Chunking Benchmark</span>
+            <span data-design-text-token="label-sm" class="shrink-0 px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm">Submitted</span>
+          </div>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Due Dec 24 · Under review</span>
+        </article>
+        <article class="rounded border border-outline-variant p-3 flex flex-col gap-1">
+          <div class="flex items-center justify-between gap-2">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Prompt Evaluation Harness</span>
+            <span data-design-text-token="label-sm" class="shrink-0 px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label text-label-sm">11d left</span>
+          </div>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Due Dec 28 · Not started</span>
+        </article>
+      </section>
+
+      <!-- Readable Performance Chart & Recent Quiz Activity -->
+      <section aria-label="Recent quiz activity" class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between">
+          <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Recent quiz activity</h2>
+          <a href="#quiz-results" data-design-text-token="label-md" class="font-label text-label-md text-primary">View All</a>
+        </div>
+        <div class="rounded bg-surface-container-low border border-outline-variant p-3">
+          <div class="grid grid-cols-5 gap-2 items-end h-20">
+            <div class="flex flex-col items-center gap-1 h-full justify-end">
+              <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">82%</span>
+              <div class="w-full max-w-[28px] rounded-t-sm bg-secondary" style="height: 62%;"></div>
+              <span class="font-body text-body-sm text-on-surface-variant">Q1</span>
+            </div>
+            <div class="flex flex-col items-center gap-1 h-full justify-end">
+              <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">85%</span>
+              <div class="w-full max-w-[28px] rounded-t-sm bg-primary" style="height: 68%;"></div>
+              <span class="font-body text-body-sm text-on-surface-variant">Q2</span>
+            </div>
+            <div class="flex flex-col items-center gap-1 h-full justify-end">
+              <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">74%</span>
+              <div class="w-full max-w-[28px] rounded-t-sm bg-secondary" style="height: 50%;"></div>
+              <span class="font-body text-body-sm text-on-surface-variant">RAG</span>
+            </div>
+            <div class="flex flex-col items-center gap-1 h-full justify-end">
+              <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">81%</span>
+              <div class="w-full max-w-[28px] rounded-t-sm bg-primary" style="height: 60%;"></div>
+              <span class="font-body text-body-sm text-on-surface-variant">Q3</span>
+            </div>
+            <div class="flex flex-col items-center gap-1 h-full justify-end">
+              <span class="font-mono text-mono-sm text-on-surface tabular-nums">88%</span>
+              <div class="w-full max-w-[28px] rounded-t-sm bg-primary" style="height: 76%;"></div>
+              <span class="font-body text-body-sm text-on-surface-variant">Mid</span>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center justify-between py-2 border-t border-outline-variant">
+          <div>
+            <p data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Week 3 Quiz — AsyncIO</p>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Dec 14 · Passed</p>
+          </div>
+          <a href="#quiz-result" class="px-3 py-1.5 rounded border border-outline-variant text-primary font-label text-label-md">88% · View</a>
+        </div>
+      </section>
+
+      <!-- Weak Topics -->
+      <section aria-label="Weak topics" class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between">
+          <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Weak topics</h2>
+          <a href="#progress" data-design-text-token="label-md" class="font-label text-label-md text-primary">Full Progress</a>
+        </div>
+        <article class="rounded border border-outline-variant p-3 flex flex-col gap-2">
+          <div class="flex items-center justify-between gap-2">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">asyncio.gather &amp; ExceptionGroup</span>
+            <span class="font-mono text-mono-sm text-error tabular-nums">38%</span>
+          </div>
+          <div class="h-1.5 w-full rounded-full bg-surface-container overflow-hidden"><div class="h-full bg-error rounded-full" style="width: 38%;"></div></div>
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <a href="#ai-tutor" class="text-center py-2 rounded border border-outline-variant text-secondary font-label text-label-md">Ask AI Tutor</a>
+            <a href="#practice" class="text-center py-2 rounded bg-primary text-on-primary font-label text-label-md">Practice Now</a>
+          </div>
+        </article>
+        <article class="rounded border border-outline-variant p-3 flex flex-col gap-2">
+          <div class="flex items-center justify-between gap-2">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Blocking I/O &amp; asyncio.to_thread()</span>
+            <span class="font-mono text-mono-sm text-warning tabular-nums">46%</span>
+          </div>
+          <div class="h-1.5 w-full rounded-full bg-surface-container overflow-hidden"><div class="h-full bg-warning rounded-full" style="width: 46%;"></div></div>
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <a href="#ai-tutor" class="text-center py-2 rounded border border-outline-variant text-secondary font-label text-label-md">Ask AI Tutor</a>
+            <a href="#practice" class="text-center py-2 rounded bg-primary text-on-primary font-label text-label-md">Practice Now</a>
+          </div>
+        </article>
+      </section>
+
+      <!-- AI Tutor Card -->
+      <section aria-label="AI Tutor" class="ml-tutor-card rounded-md bg-secondary-container/40 border border-secondary/30 p-gutter-md flex flex-col gap-gutter-sm">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-md bg-secondary text-on-secondary flex items-center justify-center shrink-0">
+            <svg class="ml-tutor-sparkle w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3z"></path></svg>
+          </div>
+          <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Your Personal AI Learning Assistant</h2>
+        </div>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Have questions? Get explanations, understand difficult concepts and improve your learning with your AI tutor.</p>
+        <a href="#ai-tutor" class="w-full py-2.5 px-4 rounded bg-secondary text-on-secondary text-center font-label text-label-lg">Ask AI Tutor</a>
+      </section>
+
+    </main>
+
+    <!-- Page Footer -->
+    <footer class="mt-auto bg-surface-container-lowest border-t border-outline-variant px-gutter-md py-gutter-md">
+      <div class="flex flex-col gap-gutter-xs text-body-sm font-body text-on-surface-variant">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <span class="font-label text-label-md text-on-surface">Meridian Learn</span>
+          <span>© 2026</span>
+        </div>
+        <nav aria-label="Footer links" class="flex flex-wrap items-center gap-x-gutter-md gap-y-1 font-label text-label-sm">
+          <a href="#courses" class="hover:text-on-surface">Courses</a>
+          <a href="#quizzes" class="hover:text-on-surface">Quizzes</a>
+          <a href="#help" class="hover:text-on-surface">Help &amp; Support</a>
+          <a href="#privacy" class="hover:text-on-surface">Privacy</a>
+          <a href="#terms" class="hover:text-on-surface">Terms</a>
+        </nav>
+      </div>
+    </footer>
+
+    <!-- Mobile Navigation Drawer -->
+    <div id="mobile-drawer" hidden class="fixed inset-0 z-40 flex">
+      <div id="drawer-backdrop" class="fixed inset-0 bg-on-surface/40"></div>
+      <aside class="relative z-10 w-72 max-w-[85vw] bg-surface-container-lowest min-h-screen p-gutter-md flex flex-col justify-between border-r border-outline-variant">
+        <div class="flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between pb-gutter-sm border-b border-outline-variant">
+            <span data-design-text-token="title-md" class="font-headline text-title-md text-on-surface">Meridian Learn</span>
+            <button id="menu-close-btn" type="button" aria-label="Close navigation menu" class="inline-flex items-center justify-center w-9 h-9 rounded text-on-surface-variant">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+            </button>
+          </div>
+          <nav aria-label="Mobile navigation" class="flex flex-col gap-1">
+            <a href="#dashboard" aria-current="page" class="px-3 py-2.5 rounded bg-primary text-on-primary font-label text-label-lg">Dashboard</a>
+            <a href="#courses" class="px-3 py-2.5 rounded text-on-surface-variant font-label text-label-lg">My Courses</a>
+            <a href="#assignments" class="px-3 py-2.5 rounded text-on-surface-variant font-label text-label-lg">Assignments</a>
+            <a href="#quizzes" class="px-3 py-2.5 rounded text-on-surface-variant font-label text-label-lg">Quizzes</a>
+            <a href="#progress" class="px-3 py-2.5 rounded text-on-surface-variant font-label text-label-lg">My Progress</a>
+            <a href="#ai-tutor" class="px-3 py-2.5 rounded text-on-surface-variant font-label text-label-lg">AI Tutor</a>
+          </nav>
+        </div>
+        <div class="flex flex-col gap-1 pt-gutter-sm border-t border-outline-variant">
+          <a href="#settings" class="px-3 py-2 rounded text-on-surface-variant font-label text-label-lg">Settings</a>
+          <a href="#help" class="px-3 py-2 rounded text-on-surface-variant font-label text-label-lg">Help and Support</a>
+          <a href="#logout" class="px-3 py-2 rounded text-error font-label text-label-lg">Logout</a>
+        </div>
+      </aside>
+    </div>
+
+  </div>
+
+  <script>
+    (function () {
+      const hour = new Date().getHours();
+      const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+      const h = document.getElementById('mob-welcome-heading');
+      if (h) h.textContent = greeting + ', Asha!';
+      const d = document.getElementById('mob-date-text');
+      if (d) d.textContent = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric' }).format(new Date());
+
+      const drawer = document.getElementById('mobile-drawer');
+      document.getElementById('menu-open-btn')?.addEventListener('click', () => { drawer.hidden = false; });
+      document.getElementById('menu-close-btn')?.addEventListener('click', () => { drawer.hidden = true; });
+      document.getElementById('drawer-backdrop')?.addEventListener('click', () => { drawer.hidden = true; });
+
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!reducedMotion) {
+        document.querySelectorAll('[aria-label="Learning overview"] .font-mono.text-headline-md').forEach((el) => {
+          const match = el.textContent.trim().match(/^(\d+)(%?)$/);
+          if (!match) return;
+          const target = parseInt(match[1], 10);
+          const suffix = match[2];
+          const start = performance.now();
+          (function tick(now) {
+            const p = Math.min(1, (now - start) / 750);
+            const eased = 1 - Math.pow(1 - p, 3);
+            el.textContent = Math.round(target * eased) + suffix;
+            if (p < 1) requestAnimationFrame(tick);
+          })(start);
+        });
+
+        // Continue Learning & Course progress bars fill smoothly when visible (one-shot)
+        const courseBars = document.querySelectorAll('[aria-label="Continue learning"] .rounded-full > div[style*="width"], [aria-label="My courses"] .rounded-full > div[style*="width"]');
+        courseBars.forEach((bar) => {
+          bar.dataset.targetWidth = bar.style.width;
+          bar.classList.add('ml-progress-fill');
+          bar.style.width = '0%';
+        });
+        if ('IntersectionObserver' in window && courseBars.length) {
+          const courseIo = new IntersectionObserver((entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) {
+                entry.target.style.width = entry.target.dataset.targetWidth || '0%';
+                courseIo.unobserve(entry.target);
+              }
+            });
+          }, { threshold: 0.2 });
+          courseBars.forEach((b) => courseIo.observe(b));
+        } else {
+          courseBars.forEach((b) => { b.style.width = b.dataset.targetWidth || '0%'; });
+        }
+
+        // Weak topics mastery bars fill sequentially when visible (one-shot)
+        const weakSection = document.querySelector('[aria-label="Weak topics"]');
+        const weakBars = weakSection ? weakSection.querySelectorAll('.rounded-full > div[style*="width"]') : [];
+        weakBars.forEach((bar, idx) => {
+          bar.dataset.targetWidth = bar.style.width;
+          bar.classList.add('ml-progress-fill');
+          bar.style.transitionDelay = idx * 150 + 'ms';
+          bar.style.width = '0%';
+        });
+        if (weakSection && weakBars.length && 'IntersectionObserver' in window) {
+          const weakIo = new IntersectionObserver((entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) {
+                weakBars.forEach((b) => { b.style.width = b.dataset.targetWidth || '0%'; });
+                weakIo.unobserve(entry.target);
+              }
+            });
+          }, { threshold: 0.2 });
+          weakIo.observe(weakSection);
+        } else {
+          weakBars.forEach((b) => { b.style.width = b.dataset.targetWidth || '0%'; });
+        }
+
+        // Upcoming assignments deadline badges gently fade into view when visible (one-shot)
+        const assignSection = document.querySelector('[aria-label="Upcoming assignments"]');
+        const assignBadges = assignSection ? assignSection.querySelectorAll('article > div:first-child span.rounded-full') : [];
+        assignBadges.forEach((badge, idx) => {
+          badge.classList.add('ml-deadline-badge');
+          badge.style.transitionDelay = (idx * 90) + 'ms';
+        });
+        if (assignSection && assignBadges.length && 'IntersectionObserver' in window) {
+          const assignIo = new IntersectionObserver((entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) {
+                assignBadges.forEach((b) => b.classList.add('is-visible'));
+                assignIo.unobserve(entry.target);
+              }
+            });
+          }, { threshold: 0.2 });
+          assignIo.observe(assignSection);
+        } else {
+          assignBadges.forEach((b) => b.classList.add('is-visible'));
+        }
+
+        const chartBars = document.querySelectorAll('[aria-label="Recent quiz activity"] [style*="height"]');
+        chartBars.forEach((bar, idx) => {
+          bar.classList.add('ml-chart-bar');
+          bar.style.transform = 'scaleY(0)';
+          bar.style.transitionDelay = idx * 55 + 'ms';
+        });
+        if ('IntersectionObserver' in window && chartBars.length) {
+          const io = new IntersectionObserver((entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) {
+                entry.target.style.transform = 'scaleY(1)';
+                io.unobserve(entry.target);
+              }
+            });
+          }, { threshold: 0.15 });
+          chartBars.forEach((b) => io.observe(b));
+        } else {
+          chartBars.forEach((b) => { b.style.transform = 'scaleY(1)'; });
+        }
+      }
+
+      window.showMeridianToast = function (message, variant) {
+        let region = document.getElementById('ml-toast-region');
+        if (!region) {
+          region = document.createElement('div');
+          region.id = 'ml-toast-region';
+          region.setAttribute('aria-live', 'polite');
+          region.className = 'fixed top-4 left-4 right-4 z-50 flex flex-col items-center gap-2 pointer-events-none';
+          document.body.appendChild(region);
+        }
+        const palette = variant === 'error'
+          ? 'border-error/40 bg-error-container text-on-error-container'
+          : variant === 'warning'
+            ? 'border-warning/40 bg-warning-container text-on-warning-container'
+            : 'border-secondary/40 bg-surface-container-lowest text-on-surface';
+        const toast = document.createElement('div');
+        toast.className = 'pointer-events-auto w-full max-w-sm rounded-md border px-4 py-2.5 shadow-lg font-body text-body-md transition-all duration-200 ' + palette;
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(-8px)';
+        toast.textContent = message;
+        region.appendChild(toast);
+        requestAnimationFrame(() => {
+          toast.style.opacity = '1';
+          toast.style.transform = 'translateY(0)';
+        });
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateY(-8px)';
+          setTimeout(() => toast.remove(), 220);
+        }, 3000);
+      };
+    })();
+  </script>
+
+
+</body></html>

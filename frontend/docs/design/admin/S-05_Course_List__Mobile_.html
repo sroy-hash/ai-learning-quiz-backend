@@ -1,0 +1,326 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Courses (Mobile) — Meridian Learn</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="f3da3738d4c863b6===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'prussian-slate': '#284B63',
+        'ming-teal': '#3C6E71',
+        'graphite': '#353535',
+        'platinum-gray': '#D9D9D9',
+        'pure-white': '#FFFFFF',
+        'primary': '#284B63',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#E6F2FF',
+        'on-primary-container': '#0C344A',
+        'secondary': '#3C6E71',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#C6FAFD',
+        'on-secondary-container': '#003739',
+        'surface': '#FCFCFF',
+        'surface-container-low': '#F3F0F0',
+        'surface-container': '#ECEFEF',
+        'surface-container-high': '#E4E2E1',
+        'surface-container-lowest': '#FFFFFF',
+        'on-surface': '#353535',
+        'on-surface-variant': '#5A5F64',
+        'outline': '#72787D',
+        'outline-variant': '#D9D9D9',
+        'success': '#1B6D24',
+        'on-success': '#FFFFFF',
+        'success-container': '#C8FFBF',
+        'on-success-container': '#003909',
+        'warning': '#9B4500',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFEDE5',
+        'on-warning-container': '#532200',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690005',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Text:wght@500;600;700&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    @keyframes meridianEnter {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    main > * { animation: meridianEnter 220ms cubic-bezier(0.2, 0, 0, 1) both; }
+    @media (prefers-reduced-motion: reduce) {
+      main > * { animation: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased">
+  <div class="min-h-screen flex flex-col bg-surface">
+    <!-- Mobile Top App Bar (Shell Parity with S-04) -->
+    <header class="sticky top-0 z-20 bg-surface-container-lowest border-b border-outline-variant px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm">
+      <div class="flex items-center gap-gutter-sm">
+        <button id="mobile-menu-toggle" type="button" aria-label="Open navigation menu" aria-expanded="false" class="inline-flex items-center justify-center w-10 h-10 rounded bg-surface-container-lowest text-on-surface border border-outline-variant hover:bg-surface-container-low">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">menu</span>
+        </button>
+        <a href="../dashboard-mobile/RoleDashboardMobile.html" class="flex items-center gap-gutter-xs">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded bg-primary text-on-primary">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">school</span>
+          </span>
+          <span class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Meridian Learn</span>
+        </a>
+      </div>
+      <div class="flex items-center gap-gutter-xs">
+        <span class="inline-flex items-center rounded-full bg-primary-container text-on-primary-container px-gutter-sm py-1 font-label text-label-sm">Admin</span>
+        <div class="w-9 h-9 rounded-full bg-primary text-on-primary flex items-center justify-center font-label text-label-sm">ST</div>
+      </div>
+    </header>
+
+    <!-- Collapsible Mobile Drawer -->
+    <nav id="mobile-nav-drawer" aria-label="Mobile navigation" hidden class="bg-surface-container-lowest border-b border-outline-variant px-gutter-md py-gutter-md flex flex-col gap-gutter-sm">
+      <div class="flex items-center justify-between px-gutter-sm py-gutter-xs rounded bg-surface-container-low border border-outline-variant">
+        <span class="font-label text-label-sm text-on-surface-variant">Nisum Consulting Pvt Ltd</span>
+        <span class="font-label text-label-sm text-primary">Applied AI</span>
+      </div>
+      <a href="../dashboard-mobile/RoleDashboardMobile.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-surface-variant font-label text-label-lg hover:bg-surface-container-low">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">dashboard</span>
+        <span>Dashboard</span>
+      </a>
+      <a href="#courses" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded bg-primary text-on-primary font-label text-label-lg">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">menu_book</span>
+        <span>Courses</span>
+      </a>
+      <a href="../learners-mobile/LearnersMobile.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-surface-variant font-label text-label-lg hover:bg-surface-container-low">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">group</span>
+        <span>Team Members</span>
+      </a>
+      <a href="../quiz-list-mobile/QuizListMobile.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-surface-variant font-label text-label-lg hover:bg-surface-container-low">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">quiz</span>
+        <span>Quizzes</span>
+      </a>
+      <a href="../login-mobile/LogInMobile.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-error font-label text-label-lg hover:bg-error-container">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">logout</span>
+        <span>Log out</span>
+      </a>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-gutter-md py-gutter-lg flex flex-col gap-gutter-md">
+      <nav aria-label="Breadcrumb" class="flex items-center gap-gutter-xs">
+        <span class="font-label text-label-md text-on-surface-variant">Workspace</span>
+        <span class="text-outline-variant" aria-hidden="true">/</span>
+        <span class="font-label text-label-md text-on-surface">Courses</span>
+      </nav>
+
+      <section class="flex flex-col gap-gutter-sm">
+        <div class="flex flex-col gap-gutter-xs">
+          <h1 class="font-headline text-display-lg-mobile text-on-surface text-balance" data-design-text-token="display-lg-mobile">Courses</h1>
+          <p class="font-body text-body-md text-on-surface-variant text-pretty" data-design-text-token="body-md">
+            Create, organise and manage your organisation&#39;s learning courses.
+          </p>
+        </div>
+        <button id="m-new-course-btn" type="button" class="w-full inline-flex items-center justify-center gap-gutter-xs rounded bg-primary text-on-primary px-gutter-md py-gutter-sm font-label text-label-lg">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+          <span>New Course</span>
+        </button>
+      </section>
+
+      <!-- Search & Sort Toolbar -->
+      <section class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-sm shadow-sm flex flex-col gap-gutter-sm">
+        <div class="relative">
+          <span class="material-symbols-outlined text-title-md text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+          <input id="m-course-search" type="search" placeholder="Search courses..." aria-label="Search courses" class="w-full rounded border border-outline-variant bg-surface text-on-surface pl-10 pr-gutter-md py-gutter-xs font-body text-body-md">
+        </div>
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <span id="m-course-count" class="font-label text-label-sm text-on-surface-variant tabular-nums">6 courses</span>
+          <select id="m-course-sort" aria-label="Sort courses" class="rounded border border-outline-variant bg-surface text-on-surface pl-gutter-sm pr-gutter-lg py-1 font-label text-label-sm">
+            <option value="az" selected>Name A–Z</option>
+            <option value="za">Name Z–A</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- Single-Column Course Cards -->
+      <section id="m-courses-grid" aria-label="Courses list" class="flex flex-col gap-gutter-sm"></section>
+    </main>
+  </div>
+
+  <!-- Create Course Modal (Mobile) -->
+  <div id="m-course-modal" hidden class="fixed inset-0 z-40 bg-on-surface/40 flex items-center justify-center p-gutter-md">
+    <div role="dialog" aria-modal="true" aria-labelledby="m-modal-title" class="w-full max-w-sm bg-surface-container-lowest border border-outline-variant rounded-md shadow-xl p-gutter-lg flex flex-col gap-gutter-md">
+      <div class="flex items-start justify-between gap-gutter-sm">
+        <div>
+          <h2 id="m-modal-title" class="font-headline text-headline-sm text-on-surface">Create a new course</h2>
+          <p class="font-body text-body-sm text-on-surface-variant">Set up a new course for your organisation.</p>
+        </div>
+        <button id="m-modal-close" type="button" aria-label="Close" class="text-on-surface-variant">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <form id="m-modal-form" class="flex flex-col gap-gutter-sm">
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="m-course-title" class="font-label text-label-md text-on-surface">Course title</label>
+          <input id="m-course-title" type="text" required placeholder="e.g. Generative AI Training" class="w-full rounded border border-outline-variant bg-surface px-gutter-sm py-gutter-xs font-body text-body-md">
+        </div>
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="m-course-desc" class="font-label text-label-md text-on-surface">Course description</label>
+          <textarea id="m-course-desc" rows="3" placeholder="Brief description..." class="w-full rounded border border-outline-variant bg-surface px-gutter-sm py-gutter-xs font-body text-body-md"></textarea>
+        </div>
+        <div class="flex items-center justify-end gap-gutter-sm pt-gutter-xs">
+          <button id="m-modal-cancel" type="button" class="px-gutter-md py-gutter-xs rounded border border-outline-variant font-label text-label-md">Cancel</button>
+          <button type="submit" class="px-gutter-md py-gutter-xs rounded bg-primary text-on-primary font-label text-label-md">Create Course</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const menuBtn = document.getElementById('mobile-menu-toggle');
+      const drawer = document.getElementById('mobile-nav-drawer');
+      if (menuBtn && drawer) {
+        menuBtn.addEventListener('click', function () {
+          const isOpen = !drawer.hasAttribute('hidden');
+          if (isOpen) { drawer.setAttribute('hidden', ''); menuBtn.setAttribute('aria-expanded', 'false'); }
+          else { drawer.removeAttribute('hidden'); menuBtn.setAttribute('aria-expanded', 'true'); }
+        });
+      }
+
+      const courses = [
+        { title: 'Generative AI Training', desc: 'Learn large language models, prompt engineering and generative AI fundamentals.', creator: 'Sana Tiwari', topics: 8, quizzes: 5, learners: 24, icon: 'auto_awesome', accent: 'bg-primary-container text-primary' },
+        { title: 'Python Fundamentals', desc: 'Master Python programming and essential development concepts.', creator: 'Rohan Mehta', topics: 12, quizzes: 8, learners: 36, icon: 'code', accent: 'bg-secondary-container text-secondary' },
+        { title: 'RAG & LLM Applications', desc: 'Build intelligent applications using retrieval-augmented generation.', creator: 'Maya Lin', topics: 6, quizzes: 4, learners: 18, icon: 'hub', accent: 'bg-primary-container text-primary' },
+        { title: 'Prompt Engineering', desc: 'Learn to design effective prompts for generative AI models.', creator: 'Sana Tiwari', topics: 5, quizzes: 3, learners: 21, icon: 'edit_note', accent: 'bg-secondary-container text-secondary' },
+        { title: 'FastAPI Development', desc: 'Build modern and scalable APIs using Python and FastAPI.', creator: 'Rohan Mehta', topics: 9, quizzes: 6, learners: 16, icon: 'api', accent: 'bg-primary-container text-primary' },
+        { title: 'AI Evaluation & Testing', desc: 'Understand AI quality, evaluation techniques and application reliability.', creator: 'Maya Lin', topics: 7, quizzes: 4, learners: 12, icon: 'verified', accent: 'bg-secondary-container text-secondary' }
+      ];
+
+      let q = '';
+      let sort = 'az';
+      const grid = document.getElementById('m-courses-grid');
+      const count = document.getElementById('m-course-count');
+
+      function render() {
+        const list = courses
+          .filter(function (c) { return c.title.toLowerCase().includes(q.toLowerCase()); })
+          .sort(function (a, b) { return sort === 'az' ? a.title.localeCompare(b.title) : b.title.localeCompare(a.title); });
+        count.textContent = list.length + ' courses';
+        grid.innerHTML = list.map(function (c) {
+          return `
+            <article class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md shadow-sm flex flex-col gap-gutter-sm">
+              <div class="flex items-start justify-between gap-gutter-sm">
+                <span class="inline-flex items-center justify-center w-9 h-9 rounded ${c.accent}">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">${c.icon}</span>
+                </span>
+                <span class="font-label text-label-sm text-on-surface-variant">By ${c.creator}</span>
+              </div>
+              <div class="flex flex-col gap-gutter-xs">
+                <h2 class="font-title text-title-md text-on-surface">${c.title}</h2>
+                <p class="font-body text-body-sm text-on-surface-variant line-clamp-2">${c.desc}</p>
+              </div>
+              <div class="flex items-center justify-between text-label-sm text-on-surface-variant pt-gutter-xs border-t border-outline-variant tabular-nums">
+                <span>${c.topics} topics · ${c.quizzes} quizzes · ${c.learners} learners</span>
+              </div>
+              <a href="../course-detail-mobile/CourseDetailMobile.html" class="w-full inline-flex items-center justify-center rounded bg-primary text-on-primary px-gutter-md py-gutter-xs font-label text-label-md">Manage Course</a>
+            </article>`;
+        }).join('');
+      }
+
+      document.getElementById('m-course-search').addEventListener('input', function (e) { q = e.target.value; render(); });
+      document.getElementById('m-course-sort').addEventListener('change', function (e) { sort = e.target.value; render(); });
+
+      const modal = document.getElementById('m-course-modal');
+      document.getElementById('m-new-course-btn').addEventListener('click', function () { modal.removeAttribute('hidden'); });
+      document.getElementById('m-modal-close').addEventListener('click', function () { modal.setAttribute('hidden', ''); });
+      document.getElementById('m-modal-cancel').addEventListener('click', function () { modal.setAttribute('hidden', ''); });
+      document.getElementById('m-modal-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        const t = document.getElementById('m-course-title').value.trim();
+        if (!t) return;
+        courses.unshift({ title: t, desc: document.getElementById('m-course-desc').value.trim() || 'Organisation learning course.', creator: 'Sana Tiwari', topics: 0, quizzes: 0, learners: 0, icon: 'menu_book', accent: 'bg-primary-container text-primary' });
+        modal.setAttribute('hidden', '');
+        render();
+      });
+
+      render();
+    })();
+  </script>
+
+
+</body></html>

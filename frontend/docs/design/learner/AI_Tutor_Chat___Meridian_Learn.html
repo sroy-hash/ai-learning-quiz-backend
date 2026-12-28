@@ -1,0 +1,1050 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Tutor Chat — Meridian Learn</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'prussian-slate': '#284B63',
+        'ming-teal': '#3C6E71',
+        'graphite': '#353535',
+        'platinum-gray': '#D9D9D9',
+        'pure-white': '#FFFFFF',
+        'primary': '#284B63',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#E6F2FF',
+        'on-primary-container': '#0C344A',
+        'secondary': '#3C6E71',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#C6FAFD',
+        'on-secondary-container': '#003739',
+        'surface': '#FCFCFF',
+        'surface-container-low': '#F3F0F0',
+        'surface-container': '#ECEFEF',
+        'surface-container-high': '#E4E2E1',
+        'surface-container-lowest': '#FFFFFF',
+        'on-surface': '#353535',
+        'on-surface-variant': '#5A5F64',
+        'outline': '#72787D',
+        'outline-variant': '#D9D9D9',
+        'success': '#1B6D24',
+        'on-success': '#FFFFFF',
+        'success-container': '#C8FFBF',
+        'on-success-container': '#003909',
+        'warning': '#9B4500',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFEDE5',
+        'on-warning-container': '#532200',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690005',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Text:wght@500;600;700&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    @keyframes meridianEnter {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes mlSpin {
+      to { transform: rotate(360deg); }
+    }
+    @keyframes mlTypingDot {
+      0%, 80%, 100% { opacity: 0.32; transform: translateY(0); }
+      40% { opacity: 1; transform: translateY(-2.5px); }
+    }
+    @keyframes mlPop {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.14); }
+      100% { transform: scale(1); }
+    }
+    @keyframes mlBackdropIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    main > * {
+      animation: meridianEnter 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    main > *:nth-child(2) { animation-delay: 40ms; }
+    main > *:nth-child(3) { animation-delay: 80ms; }
+    main > *:nth-child(4) { animation-delay: 120ms; }
+    main > *:nth-child(5) { animation-delay: 160ms; }
+    button, a, input, select, textarea, [role="tab"] {
+      transition: background-color 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms cubic-bezier(0.22, 1, 0.36, 1), color 180ms cubic-bezier(0.22, 1, 0.36, 1), transform 140ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease-out;
+    }
+    button:active:not(:disabled), [role="tab"]:active {
+      transform: scale(0.98);
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .nav-item {
+      transition: background-color 180ms cubic-bezier(0.22, 1, 0.36, 1), color 180ms cubic-bezier(0.22, 1, 0.36, 1), padding 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .nav-item svg {
+      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), color 180ms ease-out;
+    }
+    .nav-item:hover svg, .nav-item[aria-current="page"] svg {
+      transform: scale(1.06);
+    }
+    section, article, .conv-item, .suggested-q {
+      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), border-color 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease-out;
+    }
+    .suggested-q:hover, .conv-item:hover {
+      transform: translateY(-2px);
+      border-color: #3C6E71;
+      box-shadow: 0 4px 12px -4px rgba(40, 75, 99, 0.1);
+    }
+    .suggested-q:active:not(:disabled) {
+      transform: scale(0.985);
+    }
+    .citation-btn:hover {
+      border-color: #3C6E71;
+      background-color: #C6FAFD;
+      color: #003739;
+      transform: translateY(-1px);
+      box-shadow: 0 2px 8px -2px rgba(60, 110, 113, 0.2);
+    }
+    .ml-typing-dot {
+      animation: mlTypingDot 1.15s ease-in-out infinite;
+    }
+    .ml-typing-dot:nth-child(2) { animation-delay: 160ms; }
+    .ml-typing-dot:nth-child(3) { animation-delay: 320ms; }
+    .ml-feedback-pop {
+      animation: mlPop 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .ml-msg-enter {
+      animation: meridianEnter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .ml-spinner {
+      width: 1em;
+      height: 1em;
+      border: 2px solid currentColor;
+      border-right-color: transparent;
+      border-radius: 9999px;
+      display: inline-block;
+      animation: mlSpin 0.7s linear infinite;
+    }
+    #source-preview-backdrop:not(.hidden) {
+      animation: mlBackdropIn 200ms ease-out both;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      main > *, .ml-msg-enter, .ml-feedback-pop, #source-preview-backdrop:not(.hidden) { animation: none !important; }
+      button, a, input, select, textarea, [role="tab"], section, article, .conv-item, .suggested-q, .citation-btn, .nav-item, .nav-item svg, #source-preview-drawer { transition: none !important; }
+      button:active:not(:disabled), [role="tab"]:active, .suggested-q:hover, .suggested-q:active:not(:disabled), .conv-item:hover, .citation-btn:hover, .nav-item:hover svg, .nav-item[aria-current="page"] svg { transform: none !important; box-shadow: none !important; }
+      .ml-spinner, .ml-typing-dot { animation: none !important; }
+      #desktop-sidebar { transition: none !important; }
+    }
+    #desktop-sidebar {
+      transition: width 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #desktop-sidebar[data-collapsed="true"] {
+      width: 72px;
+      padding-left: 10px;
+      padding-right: 10px;
+    }
+    #desktop-sidebar[data-collapsed="true"] .sidebar-brand-text,
+    #desktop-sidebar[data-collapsed="true"] .nav-label,
+    #desktop-sidebar[data-collapsed="true"] .nav-badge {
+      display: none;
+    }
+    #desktop-sidebar[data-collapsed="true"] .sidebar-header-row {
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      padding-left: 0;
+      padding-right: 0;
+    }
+    #desktop-sidebar[data-collapsed="true"] .nav-item {
+      justify-content: center;
+      padding-left: 0;
+      padding-right: 0;
+    }
+    #desktop-sidebar[data-collapsed="true"] .sidebar-toggle-icon {
+      transform: rotate(180deg);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased">
+  <div class="min-h-screen flex flex-col bg-surface">
+    <div class="flex-1 flex min-h-0">
+    <!-- Collapsible Left Sidebar (240px expanded / 72px collapsed) -->
+    <aside id="desktop-sidebar" data-collapsed="false" aria-label="Primary navigation" class="w-[240px] shrink-0 bg-surface-container-lowest border-r border-outline-variant flex flex-col justify-between p-gutter-md">
+      <div class="flex flex-col gap-gutter-lg">
+        <!-- Brand & Collapse Toggle -->
+        <div class="sidebar-header-row flex items-center justify-between gap-1.5 pt-gutter-xs">
+          <div class="flex items-center gap-2 min-w-0">
+            <div class="w-8 h-8 rounded bg-primary text-on-primary flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10 12 5 2 10l10 5 10-5zM6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/></svg>
+            </div>
+            <div class="sidebar-brand-text min-w-0">
+              <span data-design-text-token="title-md" class="block font-headline text-title-md text-on-surface leading-tight whitespace-nowrap">Meridian Learn</span>
+              <span data-design-text-token="body-sm" class="block font-body text-body-sm text-on-surface-variant whitespace-nowrap">Learner Portal</span>
+            </div>
+          </div>
+          <button id="sidebar-toggle-btn" type="button" aria-label="Collapse navigation bar" aria-expanded="true" aria-controls="desktop-sidebar" class="w-7 h-7 rounded border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:text-on-surface hover:border-outline flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change">
+            <svg class="sidebar-toggle-icon w-4 h-4 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+        </div>
+
+        <!-- Primary Nav -->
+        <nav aria-label="Learner navigation" class="flex flex-col gap-gutter-xs">
+          <a href="#dashboard" title="Dashboard" class="nav-item flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-state-change ease-state-change">
+            <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+            <span data-design-text-token="label-lg" class="nav-label font-label text-label-lg whitespace-nowrap">Dashboard</span>
+          </a>
+          <a href="#courses" title="My Courses" class="nav-item flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-state-change ease-state-change">
+            <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4a2 2 0 0 1-2-2zM22 5a2 2 0 0 0-2-2h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6a2 2 0 0 0 2-2z"/></svg>
+            <span data-design-text-token="label-lg" class="nav-label font-label text-label-lg whitespace-nowrap">My Courses</span>
+          </a>
+          <a href="#assignments" title="Assignments (2 pending)" class="nav-item relative flex items-center justify-between gap-gutter-sm px-gutter-md py-2.5 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-state-change ease-state-change">
+            <span class="flex items-center gap-gutter-sm">
+              <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 10h6M9 14h6M9 18h4"/></svg>
+              <span data-design-text-token="label-lg" class="nav-label font-label text-label-lg whitespace-nowrap">Assignments</span>
+            </span>
+            <span data-design-text-token="label-sm" class="nav-badge font-label text-label-sm px-1.5 py-0.5 rounded-full bg-warning-container text-on-warning-container tabular-nums">2</span>
+          </a>
+          <a href="#quizzes" title="Quizzes" class="nav-item flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-state-change ease-state-change">
+            <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9.5 9a2.5 2.5 0 0 1 4.5 1.5c0 1.5-2 2-2 3.5M12 17h.01"/></svg>
+            <span data-design-text-token="label-lg" class="nav-label font-label text-label-lg whitespace-nowrap">Quizzes</span>
+          </a>
+          <a href="#progress" title="My Progress" class="nav-item flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-state-change ease-state-change">
+            <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M17 7h4v4"/></svg>
+            <span data-design-text-token="label-lg" class="nav-label font-label text-label-lg whitespace-nowrap">My Progress</span>
+          </a>
+          <a href="#ai-tutor" title="AI Tutor" aria-current="page" class="nav-item flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded bg-primary text-on-primary transition-colors duration-state-change ease-state-change">
+            <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3zM5 16l.9 2.1L8 19l-2.1.9L5 22l-.9-2.1L2 19l2.1-.9L5 16z"/></svg>
+            <span data-design-text-token="label-lg" class="nav-label font-label text-label-lg whitespace-nowrap">AI Tutor</span>
+          </a>
+          <button id="btn-expand-history" type="button" aria-expanded="true" aria-controls="conversations-pane" aria-label="Open recent conversations" title="Recent conversations" class="hidden nav-item items-center gap-gutter-sm px-gutter-md py-2 rounded bg-primary-container text-on-primary-container border border-primary/20 font-label text-label-md hover:bg-primary-container/80 text-left">
+            <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg>
+            <span class="nav-label truncate" data-design-text-token="label-md">Recent conversations</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Bottom Utility Nav -->
+      <div class="flex flex-col gap-gutter-xs pt-gutter-md border-t border-outline-variant">
+        <a href="#settings" title="Settings" class="nav-item flex items-center gap-gutter-sm px-gutter-md py-2 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-state-change ease-state-change">
+          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3h.1a1.6 1.6 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8v.1a1.6 1.6 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1Z"/></svg>
+          <span data-design-text-token="label-lg" class="nav-label font-label text-label-lg whitespace-nowrap">Settings</span>
+        </a>
+        <a href="#help" title="Help and Support" class="nav-item flex items-center gap-gutter-sm px-gutter-md py-2 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-state-change ease-state-change">
+          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 4.5 1.5c0 1.5-2 2-2 3.5M12 17h.01"/></svg>
+          <span data-design-text-token="label-lg" class="nav-label font-label text-label-lg whitespace-nowrap">Help and Support</span>
+        </a>
+        <a href="#logout" title="Logout" class="nav-item flex items-center gap-gutter-sm px-gutter-md py-2 rounded text-error hover:bg-error-container/60 transition-colors duration-state-change ease-state-change">
+          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+          <span data-design-text-token="label-lg" class="nav-label font-label text-label-lg whitespace-nowrap">Logout</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <header class="sticky top-0 z-20 bg-surface-container-lowest border-b border-outline-variant px-gutter-xl py-gutter-md flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <a href="#courses" class="font-label text-label-md text-on-surface-variant hover:text-on-surface" data-design-text-token="label-md">GenAI Engineering Foundations</a>
+          <span class="text-outline-variant" aria-hidden="true">/</span>
+          <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">AI Tutor</span>
+          <span class="inline-flex items-center gap-gutter-xs rounded-full bg-secondary-container text-on-secondary-container px-gutter-sm py-0.5 font-label text-label-sm ml-gutter-xs" data-design-text-token="label-sm">
+            <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-body-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4a2 2 0 0 1-2-2zM22 5a2 2 0 0 0-2-2h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6a2 2 0 0 0 2-2z"/></svg>
+            <span>Grounded in 4 course documents</span>
+          </span>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <button id="btn-toggle-quiz-context" type="button" class="inline-flex items-center gap-gutter-xs rounded bg-surface-container-low text-on-surface border border-outline-variant px-gutter-sm py-gutter-xs font-label text-label-sm hover:bg-surface-container">
+            <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-body-md text-secondary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9.5 9a2.5 2.5 0 0 1 4.5 1.5c0 1.5-2 2-2 3.5M12 17h.01"/></svg>
+            <span data-design-text-token="label-sm">Quiz Q1 context</span>
+          </button>
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Open notifications" class="inline-flex items-center justify-center w-10 h-10 rounded bg-surface-container-lowest text-on-surface border border-outline-variant hover:bg-surface-container-low">
+            <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Tutor Workspace: Conversations | Streaming Chat -->
+      <main class="flex-1 flex min-h-0 overflow-hidden">
+        <!-- Secondary Conversation-History Sidebar (~280px) -->
+        <section id="conversations-pane" aria-label="Recent conversations" class="w-[280px] shrink-0 bg-surface-container-low/70 border-r border-outline-variant/70 overflow-hidden transition-all duration-300 ease-in-out">
+          <div class="w-[280px] p-gutter-md flex flex-col gap-gutter-sm">
+            <!-- History Panel Header -->
+            <div class="flex items-center justify-between gap-gutter-xs pb-gutter-xs">
+              <div class="flex items-center gap-gutter-xs min-w-0">
+                <span class="font-title text-title-md text-on-surface truncate" data-design-text-token="title-md">Recent Conversations</span>
+                <span id="conv-count-label" class="font-mono text-mono-sm text-on-surface-variant bg-surface-container px-1.5 py-0.5 rounded-full tabular-nums" data-design-text-token="mono-sm">4</span>
+              </div>
+              <button id="btn-collapse-history" type="button" aria-expanded="true" aria-controls="conversations-pane" aria-label="Collapse recent conversations" title="Collapse recent conversations" class="inline-flex items-center justify-center w-8 h-8 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface shrink-0">
+                <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M16 10l-2 2 2 2"/></svg>
+              </button>
+            </div>
+
+            <button id="btn-new-chat" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full inline-flex items-center justify-center gap-gutter-xs rounded bg-primary text-on-primary px-gutter-md py-gutter-sm font-label text-label-lg hover:bg-on-primary-container">
+              <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+              <span data-design-text-token="label-lg">New chat</span>
+            </button>
+
+            <!-- Search Conversations -->
+            <div class="relative">
+              <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-body-md text-on-surface-variant absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+              <label for="conv-search-input" class="sr-only">Search conversations</label>
+              <input id="conv-search-input" type="search" placeholder="Search conversations…" class="w-full rounded border-outline-variant bg-surface-container-lowest text-on-surface font-body text-body-sm pl-8 pr-gutter-sm py-1.5 focus:border-primary focus:ring-primary">
+            </div>
+
+            <div id="conversation-list-wrap" class="flex flex-col gap-gutter-xs pt-gutter-xs">
+              <div id="conversation-list" class="flex flex-col gap-gutter-xs">
+              <!-- Active Conversation -->
+              <div class="conv-item relative group rounded p-gutter-sm bg-primary-container text-on-primary-container border border-primary flex items-start justify-between gap-gutter-xs" data-conv-id="conv-1">
+                <button type="button" class="conv-select text-left flex-1 min-w-0 flex flex-col gap-gutter-xs focus-visible:outline-none">
+                  <span class="conv-title font-title text-title-md text-on-primary-container truncate" data-design-text-token="title-md">gather() vs TaskGroup</span>
+                  <span class="font-body text-body-sm tabular-nums text-on-primary-container" data-design-text-token="body-sm">Just now · 2 citations</span>
+                </button>
+                <button type="button" aria-label="Conversation options" class="conv-menu-btn inline-flex items-center justify-center w-7 h-7 rounded hover:bg-surface-container-lowest/70 text-on-primary-container shrink-0">
+                  <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="18" cy="12" r="1.2" fill="currentColor"/></svg>
+                </button>
+                <div class="conv-menu hidden absolute right-2 top-9 z-30 w-36 rounded-md bg-surface-container-lowest border border-outline-variant shadow-md py-1" role="menu">
+                  <button type="button" class="conv-rename w-full text-left px-gutter-sm py-1.5 font-body text-body-sm text-on-surface hover:bg-surface-container-low flex items-center gap-gutter-xs" role="menuitem">
+                    <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-body-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                    <span>Rename</span>
+                  </button>
+                  <button type="button" class="conv-delete w-full text-left px-gutter-sm py-1.5 font-body text-body-sm text-error hover:bg-error-container flex items-center gap-gutter-xs" role="menuitem">
+                    <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-body-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-14M10 11v6M14 11v6"/></svg>
+                    <span>Delete</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Conversation 2 -->
+              <div class="conv-item relative group rounded p-gutter-sm bg-surface-container-lowest text-on-surface border border-transparent hover:bg-surface-container-low flex items-start justify-between gap-gutter-xs" data-conv-id="conv-2">
+                <button type="button" class="conv-select text-left flex-1 min-w-0 flex flex-col gap-gutter-xs focus-visible:outline-none">
+                  <span class="conv-title font-title text-title-md text-on-surface truncate" data-design-text-token="title-md">Offloading blocking I/O</span>
+                  <span class="font-body text-body-sm text-on-surface-variant tabular-nums" data-design-text-token="body-sm">Dec 12 · 3 citations</span>
+                </button>
+                <button type="button" aria-label="Conversation options" class="conv-menu-btn inline-flex items-center justify-center w-7 h-7 rounded hover:bg-surface-container text-on-surface-variant shrink-0">
+                  <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="18" cy="12" r="1.2" fill="currentColor"/></svg>
+                </button>
+                <div class="conv-menu hidden absolute right-2 top-9 z-30 w-36 rounded-md bg-surface-container-lowest border border-outline-variant shadow-md py-1" role="menu">
+                  <button type="button" class="conv-rename w-full text-left px-gutter-sm py-1.5 font-body text-body-sm text-on-surface hover:bg-surface-container-low flex items-center gap-gutter-xs" role="menuitem">
+                    <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-body-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                    <span>Rename</span>
+                  </button>
+                  <button type="button" class="conv-delete w-full text-left px-gutter-sm py-1.5 font-body text-body-sm text-error hover:bg-error-container flex items-center gap-gutter-xs" role="menuitem">
+                    <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-body-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-14M10 11v6M14 11v6"/></svg>
+                    <span>Delete</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Conversation 3 -->
+              <div class="conv-item relative group rounded p-gutter-sm bg-surface-container-lowest text-on-surface border border-transparent hover:bg-surface-container-low flex items-start justify-between gap-gutter-xs" data-conv-id="conv-3">
+                <button type="button" class="conv-select text-left flex-1 min-w-0 flex flex-col gap-gutter-xs focus-visible:outline-none">
+                  <span class="conv-title font-title text-title-md text-on-surface truncate" data-design-text-token="title-md">Semaphore rate limits</span>
+                  <span class="font-body text-body-sm text-on-surface-variant tabular-nums" data-design-text-token="body-sm">Dec 10 · 1 citation</span>
+                </button>
+                <button type="button" aria-label="Conversation options" class="conv-menu-btn inline-flex items-center justify-center w-7 h-7 rounded hover:bg-surface-container text-on-surface-variant shrink-0">
+                  <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="18" cy="12" r="1.2" fill="currentColor"/></svg>
+                </button>
+                <div class="conv-menu hidden absolute right-2 top-9 z-30 w-36 rounded-md bg-surface-container-lowest border border-outline-variant shadow-md py-1" role="menu">
+                  <button type="button" class="conv-rename w-full text-left px-gutter-sm py-1.5 font-body text-body-sm text-on-surface hover:bg-surface-container-low flex items-center gap-gutter-xs" role="menuitem">
+                    <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-body-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                    <span>Rename</span>
+                  </button>
+                  <button type="button" class="conv-delete w-full text-left px-gutter-sm py-1.5 font-body text-body-sm text-error hover:bg-error-container flex items-center gap-gutter-xs" role="menuitem">
+                    <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-body-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-14M10 11v6M14 11v6"/></svg>
+                    <span>Delete</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Conversation 4 -->
+              <div class="conv-item relative group rounded p-gutter-sm bg-surface-container-lowest text-on-surface border border-transparent hover:bg-surface-container-low flex items-start justify-between gap-gutter-xs" data-conv-id="conv-4">
+                <button type="button" class="conv-select text-left flex-1 min-w-0 flex flex-col gap-gutter-xs focus-visible:outline-none">
+                  <span class="conv-title font-title text-title-md text-on-surface truncate" data-design-text-token="title-md">Event loop basics</span>
+                  <span class="font-body text-body-sm text-on-surface-variant tabular-nums" data-design-text-token="body-sm">Dec 6 · 4 citations</span>
+                </button>
+                <button type="button" aria-label="Conversation options" class="conv-menu-btn inline-flex items-center justify-center w-7 h-7 rounded hover:bg-surface-container text-on-surface-variant shrink-0">
+                  <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="18" cy="12" r="1.2" fill="currentColor"/></svg>
+                </button>
+                <div class="conv-menu hidden absolute right-2 top-9 z-30 w-36 rounded-md bg-surface-container-lowest border border-outline-variant shadow-md py-1" role="menu">
+                  <button type="button" class="conv-rename w-full text-left px-gutter-sm py-1.5 font-body text-body-sm text-on-surface hover:bg-surface-container-low flex items-center gap-gutter-xs" role="menuitem">
+                    <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-body-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                    <span>Rename</span>
+                  </button>
+                  <button type="button" class="conv-delete w-full text-left px-gutter-sm py-1.5 font-body text-body-sm text-error hover:bg-error-container flex items-center gap-gutter-xs" role="menuitem">
+                    <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-body-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-14M10 11v6M14 11v6"/></svg>
+                    <span>Delete</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Empty State when no conversations exist -->
+          <div id="empty-conversations-state" class="hidden rounded-md border border-dashed border-outline-variant bg-surface p-gutter-md flex flex-col items-center text-center gap-gutter-sm">
+            <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-headline-md text-secondary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg>
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">No conversations yet</span>
+              <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Start a new chat to ask questions grounded in your course materials.</span>
+            </div>
+            <button id="btn-empty-new-chat" type="button" class="inline-flex items-center gap-gutter-xs rounded bg-primary text-on-primary px-gutter-md py-gutter-xs font-label text-label-md hover:bg-on-primary-container">
+              <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-body-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+              <span data-design-text-token="label-md">Start a new chat</span>
+            </button>
+          </div>
+          </div>
+        </section>
+
+        <!-- Center Pane: Streaming Chat -->
+        <section id="chat-pane" aria-label="Tutor conversation" class="flex-1 flex flex-col justify-between bg-surface min-w-0 transition-all duration-300 ease-in-out">
+          <!-- Thread Header -->
+          <div class="px-gutter-lg py-gutter-md border-b border-outline-variant bg-surface-container-lowest flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm min-w-0">
+              <div class="flex flex-col min-w-0">
+                <h1 id="active-conv-title" class="font-title text-title-md text-on-surface truncate" data-design-text-token="title-md">gather() vs TaskGroup</h1>
+                <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">GenAI Engineering Foundations · Course Tutor</span>
+              </div>
+            </div>
+            <span id="stream-status-pill" class="inline-flex items-center gap-gutter-xs rounded-full bg-secondary-container text-on-secondary-container px-gutter-sm py-gutter-xs font-label text-label-sm shrink-0" data-design-text-token="label-sm">
+              <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-body-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3zM5 16l.9 2.1L8 19l-2.1.9L5 22l-.9-2.1L2 19l2.1-.9L5 16zM19 15l.7 1.6L21.3 17l-1.6.7L19 19.3l-.7-1.6L16.7 17l1.6-.4L19 15z"/></svg>
+              <span>Streaming</span>
+            </span>
+          </div>
+
+          <!-- Quiz Context Banner (when opened from an incorrect quiz answer) -->
+          <div id="quiz-context-banner" class="mx-gutter-lg mt-gutter-md rounded-md border border-secondary bg-secondary-container/40 p-gutter-sm flex items-start justify-between gap-gutter-sm">
+            <div class="flex items-start gap-gutter-sm min-w-0">
+              <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md text-secondary shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9.5 9a2.5 2.5 0 0 1 4.5 1.5c0 1.5-2 2-2 3.5M12 17h.01"/></svg>
+              <div class="flex flex-col gap-gutter-xs min-w-0">
+                <span class="font-label text-label-sm text-secondary" data-design-text-token="label-sm">From Week 2 Quiz · Question 1 (Incorrect)</span>
+                <p class="font-body text-body-sm text-on-surface text-pretty" data-design-text-token="body-sm">
+                  <span class="font-semibold">Your answer:</span> Cancelled sibling tasks · <span class="font-semibold">Correct:</span> Raised first exception immediately
+                </p>
+              </div>
+            </div>
+            <button id="btn-dismiss-quiz-context" type="button" aria-label="Dismiss quiz context" class="inline-flex items-center justify-center w-6 h-6 rounded text-on-surface-variant hover:bg-surface-container-low shrink-0">
+              <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-body-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+
+          <!-- Message Thread -->
+          <div id="chat-thread" class="flex-1 p-gutter-lg flex flex-col gap-gutter-md overflow-y-auto">
+            <!-- User Message 1 -->
+            <div class="self-end max-w-md rounded-md bg-primary text-on-primary p-gutter-md flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-on-primary" data-design-text-token="label-sm">You</span>
+              <p class="font-body text-body-md text-pretty" data-design-text-token="body-md">
+                Why didn't asyncio.gather() cancel the other tasks when my first coroutine raised ValueError?
+              </p>
+            </div>
+
+            <!-- Assistant Message 1 (Formatted with heading, list, inline code, citations, actions) -->
+            <article class="self-start max-w-lg rounded-md bg-surface-container-lowest border border-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <div class="flex items-center gap-gutter-xs">
+                  <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md text-secondary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3zM5 16l.9 2.1L8 19l-2.1.9L5 22l-.9-2.1L2 19l2.1-.9L5 16zM19 15l.7 1.6L21.3 17l-1.6.7L19 19.3l-.7-1.6L16.7 17l1.6-.4L19 15z"/></svg>
+                  <span class="font-label text-label-sm text-secondary" data-design-text-token="label-sm">Meridian Tutor</span>
+                </div>
+                <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">2:14 PM</span>
+              </div>
+
+              <div class="flex flex-col gap-gutter-sm font-body text-body-md text-on-surface leading-relaxed">
+                <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">How gather() handles exceptions</h2>
+                <p class="text-pretty" data-design-text-token="body-md">
+                  By default, <code class="font-mono text-mono-sm bg-surface-container-low px-1.5 py-0.5 rounded-sm text-on-surface">asyncio.gather()</code> runs with <code class="font-mono text-mono-sm bg-surface-container-low px-1.5 py-0.5 rounded-sm text-on-surface">return_exceptions=False</code>:
+                </p>
+                <ul class="list-disc pl-5 flex flex-col gap-gutter-xs text-pretty">
+                  <li>It propagates the first <code class="font-mono text-mono-sm bg-surface-container-low px-1.5 py-0.5 rounded-sm text-on-surface">ValueError</code> to the caller immediately.</li>
+                  <li>Sibling tasks are <span class="font-semibold">not cancelled</span> and continue running in the background.</li>
+                  <li>Use <code class="font-mono text-mono-sm bg-surface-container-low px-1.5 py-0.5 rounded-sm text-on-surface">asyncio.TaskGroup</code> when you need structured cancellation on failure.</li>
+                </ul>
+              </div>
+
+              <!-- Clickable Citations -->
+              <div class="flex flex-wrap items-center gap-gutter-xs pt-gutter-xs">
+                <button type="button" data-citation="1" class="citation-btn inline-flex items-center gap-gutter-xs rounded-full bg-secondary-container text-on-secondary-container border border-secondary px-gutter-sm py-gutter-xs font-mono text-mono-sm">
+                  <span data-design-text-token="mono-sm">[1] AsyncIO Lecture Notes · p. 14</span>
+                </button>
+                <button type="button" data-citation="2" class="citation-btn inline-flex items-center gap-gutter-xs rounded-full bg-surface-container-low text-on-surface border border-outline-variant px-gutter-sm py-gutter-xs font-mono text-mono-sm hover:border-secondary">
+                  <span data-design-text-token="mono-sm">[2] Concurrency Lab · p. 3</span>
+                </button>
+              </div>
+
+              <!-- Message Action Bar: Copy, Regenerate, Feedback -->
+              <div class="pt-gutter-xs border-t border-outline-variant flex items-center justify-between gap-gutter-sm flex-wrap">
+                <div class="flex items-center gap-gutter-xs">
+                  <button type="button" class="msg-copy inline-flex items-center gap-1 rounded px-2 py-1 font-label text-label-sm text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface">
+                    <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-body-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                    <span>Copy</span>
+                  </button>
+                  <button type="button" class="msg-regenerate inline-flex items-center gap-1 rounded px-2 py-1 font-label text-label-sm text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface">
+                    <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-body-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5"/></svg>
+                    <span>Regenerate</span>
+                  </button>
+                </div>
+                <div class="flex items-center gap-1" role="group" aria-label="Response feedback">
+                  <button type="button" aria-label="Helpful" class="feedback-btn inline-flex items-center gap-1 rounded px-2 py-1 font-label text-label-sm text-on-surface-variant hover:bg-surface-container-low hover:text-success">
+                    <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-body-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10v12H3V10zM7 10l4-7a2 2 0 0 1 2 2v5h5.7a2 2 0 0 1 2 2.3l-1.4 9A2 2 0 0 1 17.3 22H7"/></svg>
+                    <span>Helpful</span>
+                  </button>
+                  <button type="button" aria-label="Not helpful" class="feedback-btn inline-flex items-center gap-1 rounded px-2 py-1 font-label text-label-sm text-on-surface-variant hover:bg-surface-container-low hover:text-error">
+                    <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-body-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17 14V2H6.7a2 2 0 0 0-2 1.7l-1.4 9A2 2 0 0 0 5.3 15H11v4a2 2 0 0 0 2 2l3-7h1zM21 2h-4v12h4z"/></svg>
+                  </button>
+                </div>
+              </div>
+            </article>
+
+            <!-- User Message 2 -->
+            <div class="self-end max-w-md rounded-md bg-primary text-on-primary p-gutter-md flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-on-primary" data-design-text-token="label-sm">You</span>
+              <p class="font-body text-body-md text-pretty" data-design-text-token="body-md">
+                How does TaskGroup handle multiple exceptions if two tasks fail together?
+              </p>
+            </div>
+
+            <!-- Assistant Message 2 (Active Streaming with Typing Indicator + Stop Generating) -->
+            <article id="streaming-msg" class="self-start max-w-lg rounded-md bg-surface-container-lowest border border-secondary p-gutter-md flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <div class="flex items-center gap-gutter-xs">
+                  <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md text-secondary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3zM5 16l.9 2.1L8 19l-2.1.9L5 22l-.9-2.1L2 19l2.1-.9L5 16zM19 15l.7 1.6L21.3 17l-1.6.7L19 19.3l-.7-1.6L16.7 17l1.6-.4L19 15z"/></svg>
+                  <span class="font-label text-label-sm text-secondary" data-design-text-token="label-sm">Meridian Tutor</span>
+                </div>
+                <div class="flex items-center gap-gutter-xs">
+                  <span id="typing-dots" class="inline-flex items-center gap-1" aria-label="Tutor is typing">
+                    <span class="ml-typing-dot w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                    <span class="ml-typing-dot w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                    <span class="ml-typing-dot w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                  </span>
+                  <span id="streaming-label" class="font-mono text-mono-sm text-secondary" data-design-text-token="mono-sm">Streaming…</span>
+                </div>
+              </div>
+              <p id="streaming-text" class="font-body text-body-md text-on-surface text-pretty leading-relaxed" data-design-text-token="body-md">
+                When multiple tasks inside an <code class="font-mono text-mono-sm bg-surface-container-low px-1.5 py-0.5 rounded-sm text-on-surface">async with asyncio.TaskGroup()</code> block raise errors before cancellation completes, Python bundles them into an <code class="font-mono text-mono-sm bg-surface-container-low px-1.5 py-0.5 rounded-sm text-on-surface">ExceptionGroup</code> so you can handle each failure type with <code class="font-mono text-mono-sm bg-surface-container-low px-1.5 py-0.5 rounded-sm text-on-surface">except*</code>…
+              </p>
+              <div class="pt-gutter-xs flex items-center justify-between gap-gutter-sm">
+                <button id="btn-stop-generating" type="button" class="inline-flex items-center gap-gutter-xs rounded border border-outline-variant bg-surface-container-low text-on-surface px-gutter-sm py-1 font-label text-label-sm hover:bg-surface-container">
+                  <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-body-md text-error" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><rect x="9" y="9" width="6" height="6" rx="1" fill="currentColor"/></svg>
+                  <span data-design-text-token="label-sm">Stop generating</span>
+                </button>
+              </div>
+            </article>
+          </div>
+
+          <!-- New Chat Suggested Questions View (hidden by default; shown on New chat) -->
+          <div id="new-chat-prompts" class="hidden flex-1 p-gutter-lg flex flex-col justify-center items-center text-center gap-gutter-md">
+            <div class="w-12 h-12 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center">
+              <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-headline-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3zM5 16l.9 2.1L8 19l-2.1.9L5 22l-.9-2.1L2 19l2.1-.9L5 16zM19 15l.7 1.6L21.3 17l-1.6.7L19 19.3l-.7-1.6L16.7 17l1.6-.4L19 15z"/></svg>
+            </div>
+            <div class="flex flex-col gap-gutter-xs max-w-md">
+              <h2 class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Ask the GenAI Engineering Tutor</h2>
+              <p class="font-body text-body-md text-on-surface-variant text-pretty" data-design-text-token="body-md">
+                Every answer is grounded in your Week 1–4 lectures, labs, and reference docs with inline citations.
+              </p>
+            </div>
+            <div class="grid grid-cols-1 gap-gutter-xs w-full max-w-md text-left">
+              <button type="button" class="suggested-q rounded-md border border-outline-variant bg-surface-container-lowest p-gutter-sm font-body text-body-md text-on-surface hover:border-secondary hover:bg-secondary-container/30 flex items-center justify-between gap-gutter-sm">
+                <span>When should I use asyncio.to_thread() vs a ProcessPoolExecutor?</span>
+                <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-body-md text-secondary shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+              </button>
+              <button type="button" class="suggested-q rounded-md border border-outline-variant bg-surface-container-lowest p-gutter-sm font-body text-body-md text-on-surface hover:border-secondary hover:bg-secondary-container/30 flex items-center justify-between gap-gutter-sm">
+                <span>How do I bound concurrent LLM API calls with asyncio.Semaphore?</span>
+                <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-body-md text-secondary shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+              </button>
+              <button type="button" class="suggested-q rounded-md border border-outline-variant bg-surface-container-lowest p-gutter-sm font-body text-body-md text-on-surface hover:border-secondary hover:bg-secondary-container/30 flex items-center justify-between gap-gutter-sm">
+                <span>Explain why asyncio.gather() leaves sibling tasks running on failure.</span>
+                <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-body-md text-secondary shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Pinned Multiline Prompt Composer -->
+          <form id="chat-form" class="sticky bottom-0 z-10 p-gutter-md bg-surface-container-lowest border-t border-outline-variant flex flex-col gap-gutter-xs">
+            <div class="flex items-end gap-gutter-sm">
+              <label for="chat-input" class="sr-only">Ask the AI tutor</label>
+              <textarea id="chat-input" rows="2" placeholder="Ask a follow-up question about GenAI Engineering Foundations…" class="flex-1 resize-none rounded border-outline-variant bg-surface text-on-surface font-body text-body-md px-gutter-md py-gutter-sm focus:border-primary focus:ring-primary"></textarea>
+              <button id="btn-send" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="inline-flex items-center gap-gutter-xs rounded bg-primary text-on-primary px-gutter-md py-gutter-sm font-label text-label-lg hover:bg-on-primary-container disabled:opacity-50 disabled:cursor-not-allowed">
+                <span data-design-text-token="label-lg">Send</span>
+                <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4Z"/></svg>
+              </button>
+            </div>
+            <div class="flex items-center justify-between gap-gutter-sm px-1">
+              <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Enter to send · Shift+Enter for new line</span>
+              <span id="composer-status" class="font-mono text-mono-sm text-secondary" data-design-text-token="mono-sm">Response streaming…</span>
+            </div>
+          </form>
+        </section>
+      </main>
+    </div>
+    </div>
+
+    <!-- Full-width Page Footer -->
+    <footer class="w-full bg-surface-container-lowest border-t border-outline-variant px-gutter-xl py-gutter-md">
+      <div class="w-full flex flex-wrap items-center justify-between gap-gutter-md text-body-sm font-body text-on-surface-variant">
+        <div class="flex items-center gap-gutter-sm">
+          <span class="font-label text-label-md text-on-surface">Meridian Learn</span>
+          <span class="text-outline-variant" aria-hidden="true">·</span>
+          <span>Applied AI Cohort · © 2026 Meridian Learn</span>
+        </div>
+        <nav aria-label="Footer links" class="flex flex-wrap items-center gap-gutter-md font-label text-label-sm">
+          <a href="#courses" class="hover:text-on-surface transition-colors">Courses</a>
+          <a href="#assignments" class="hover:text-on-surface transition-colors">Assignments</a>
+          <a href="#quizzes" class="hover:text-on-surface transition-colors">Quizzes</a>
+          <a href="#help" class="hover:text-on-surface transition-colors">Help &amp; Support</a>
+          <a href="#privacy" class="hover:text-on-surface transition-colors">Privacy</a>
+          <a href="#terms" class="hover:text-on-surface transition-colors">Terms</a>
+        </nav>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Slide-over Source Preview Drawer -->
+  <div id="source-preview-backdrop" class="hidden fixed inset-0 z-40 bg-on-surface/40" aria-hidden="true"></div>
+  <aside id="source-preview-drawer" aria-label="Source citation preview" class="hidden fixed inset-y-0 right-0 z-50 w-96 max-w-[90vw] bg-surface-container-lowest border-l border-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-md shadow-xl translate-x-full transition-transform duration-300 ease-out">
+    <div class="flex flex-col gap-gutter-md">
+      <div class="flex items-start justify-between gap-gutter-sm pb-gutter-sm border-b border-outline-variant">
+        <div class="flex flex-col gap-gutter-xs min-w-0">
+          <span id="source-drawer-badge" class="inline-flex w-fit items-center rounded-full bg-secondary-container text-on-secondary-container px-gutter-sm py-0.5 font-mono text-mono-sm" data-design-text-token="mono-sm">[1] AsyncIO Lecture Notes · p. 14</span>
+          <h2 id="source-drawer-title" class="font-headline text-headline-sm text-on-surface text-balance" data-design-text-token="headline-sm">AsyncIO Lecture Notes — Exception Propagation</h2>
+          <span id="source-drawer-meta" class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Week 2 · Section 3.2 · Page 14</span>
+        </div>
+        <button id="btn-close-source-drawer" type="button" aria-label="Close source preview" class="inline-flex items-center justify-center w-8 h-8 rounded text-on-surface-variant hover:bg-surface-container-low shrink-0">
+          <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="rounded-md bg-surface-container-low border border-outline-variant p-gutter-md flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-sm text-secondary" data-design-text-token="label-sm">Grounded Excerpt</span>
+        <p id="source-drawer-excerpt" class="font-body text-body-md text-on-surface leading-relaxed text-pretty" data-design-text-token="body-md">
+          By default, asyncio.gather(*aws, return_exceptions=False) immediately propagates the first raised exception to the awaiting caller.
+        </p>
+      </div>
+    </div>
+    <a href="#material" class="w-full text-center rounded bg-primary text-on-primary px-gutter-md py-gutter-sm font-label text-label-lg hover:bg-on-primary-container">Open full course document</a>
+  </aside>
+
+  <script>
+    (function () {
+
+      // Conversation contextual menu (Rename / Delete) & Empty state
+      const convList = document.getElementById('conversation-list');
+      const convListWrap = document.getElementById('conversation-list-wrap');
+      const emptyState = document.getElementById('empty-conversations-state');
+      const convCountLabel = document.getElementById('conv-count-label');
+      const activeConvTitle = document.getElementById('active-conv-title');
+      const chatThread = document.getElementById('chat-thread');
+      const newChatPrompts = document.getElementById('new-chat-prompts');
+
+      function updateConvCount() {
+        const items = convList.querySelectorAll('.conv-item');
+        convCountLabel.textContent = String(items.length);
+        const isEmpty = items.length === 0;
+        convListWrap.classList.toggle('hidden', isEmpty);
+        emptyState.classList.toggle('hidden', !isEmpty);
+      }
+
+      document.addEventListener('click', function (e) {
+        if (!e.target.closest('.conv-menu-btn') && !e.target.closest('.conv-menu')) {
+          document.querySelectorAll('.conv-menu').forEach(function (m) { m.classList.add('hidden'); });
+        }
+      });
+
+      convList.addEventListener('click', function (e) {
+        const menuBtn = e.target.closest('.conv-menu-btn');
+        if (menuBtn) {
+          e.stopPropagation();
+          const menu = menuBtn.parentElement.querySelector('.conv-menu');
+          const wasHidden = menu.classList.contains('hidden');
+          document.querySelectorAll('.conv-menu').forEach(function (m) { m.classList.add('hidden'); });
+          if (wasHidden) menu.classList.remove('hidden');
+          return;
+        }
+
+        const renameBtn = e.target.closest('.conv-rename');
+        if (renameBtn) {
+          const item = renameBtn.closest('.conv-item');
+          const titleEl = item.querySelector('.conv-title');
+          const next = window.prompt('Rename conversation:', titleEl.textContent.trim());
+          if (next && next.trim()) {
+            titleEl.textContent = next.trim();
+            if (item.classList.contains('border-primary')) {
+              activeConvTitle.textContent = next.trim();
+            }
+          }
+          renameBtn.closest('.conv-menu').classList.add('hidden');
+          return;
+        }
+
+        const deleteBtn = e.target.closest('.conv-delete');
+        if (deleteBtn) {
+          const item = deleteBtn.closest('.conv-item');
+          item.remove();
+          updateConvCount();
+          return;
+        }
+
+        const selectBtn = e.target.closest('.conv-select');
+        if (selectBtn) {
+          const item = selectBtn.closest('.conv-item');
+          convList.querySelectorAll('.conv-item').forEach(function (el) {
+            const isSel = el === item;
+            el.classList.toggle('bg-primary-container', isSel);
+            el.classList.toggle('text-on-primary-container', isSel);
+            el.classList.toggle('border-primary', isSel);
+            el.classList.toggle('bg-surface-container-lowest', !isSel);
+            el.classList.toggle('text-on-surface', !isSel);
+            el.classList.toggle('border-transparent', !isSel);
+          });
+          activeConvTitle.textContent = item.querySelector('.conv-title').textContent.trim();
+          chatThread.classList.remove('hidden');
+          newChatPrompts.classList.add('hidden');
+        }
+      });
+
+      function openNewChatView() {
+        activeConvTitle.textContent = 'New conversation';
+        chatThread.classList.add('hidden');
+        newChatPrompts.classList.remove('hidden');
+        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          newChatPrompts.classList.remove('ml-msg-enter');
+          newChatPrompts.offsetHeight;
+          newChatPrompts.classList.add('ml-msg-enter');
+        }
+      }
+
+      document.getElementById('btn-new-chat').addEventListener('click', openNewChatView);
+      document.getElementById('btn-empty-new-chat').addEventListener('click', openNewChatView);
+
+      document.querySelectorAll('.suggested-q').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const input = document.getElementById('chat-input');
+          input.value = btn.querySelector('span').textContent.trim();
+          input.focus();
+        });
+      });
+
+      // Quiz context banner toggle & dismiss
+      const quizBanner = document.getElementById('quiz-context-banner');
+      document.getElementById('btn-dismiss-quiz-context').addEventListener('click', function () {
+        quizBanner.classList.add('hidden');
+      });
+      document.getElementById('btn-toggle-quiz-context').addEventListener('click', function () {
+        quizBanner.classList.toggle('hidden');
+      });
+
+      // Stop generating & progressive streaming controller
+      const stopBtn = document.getElementById('btn-stop-generating');
+      const streamLabel = document.getElementById('streaming-label');
+      const typingDots = document.getElementById('typing-dots');
+      const statusPill = document.getElementById('stream-status-pill');
+      const composerStatus = document.getElementById('composer-status');
+      const sendBtn = document.getElementById('btn-send');
+      let activeStreamTimer = null;
+
+      function stopStreamingState(labelText) {
+        if (activeStreamTimer) {
+          clearInterval(activeStreamTimer);
+          activeStreamTimer = null;
+        }
+        if (streamLabel) streamLabel.textContent = labelText || 'Stopped';
+        if (typingDots) typingDots.classList.add('hidden');
+        if (stopBtn) stopBtn.classList.add('hidden');
+        if (statusPill) statusPill.querySelector('span:last-child').textContent = 'Ready';
+        if (composerStatus) composerStatus.textContent = 'Ready';
+        if (sendBtn) sendBtn.disabled = false;
+      }
+
+      if (stopBtn) {
+        stopBtn.addEventListener('click', function () {
+          stopStreamingState('Stopped');
+        });
+      }
+
+      // Copy, Regenerate & Feedback buttons
+      document.querySelectorAll('.msg-copy').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const label = btn.querySelector('span:last-child');
+          label.textContent = 'Copied';
+          btn.classList.add('bg-success-container/60', 'text-on-success-container');
+          setTimeout(function () {
+            label.textContent = 'Copy';
+            btn.classList.remove('bg-success-container/60', 'text-on-success-container');
+          }, 1500);
+        });
+      });
+
+      document.querySelectorAll('.msg-regenerate').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          if (btn.disabled) return;
+          const origHtml = btn.innerHTML;
+          const article = btn.closest('article');
+          btn.disabled = true;
+          btn.innerHTML = '<span class="ml-spinner" aria-hidden="true"></span><span>Regenerating…</span>';
+          setTimeout(function () {
+            btn.disabled = false;
+            btn.innerHTML = origHtml;
+            if (article && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+              article.classList.remove('ml-msg-enter');
+              article.offsetHeight;
+              article.classList.add('ml-msg-enter');
+            }
+          }, 650);
+        });
+      });
+
+      document.querySelectorAll('.feedback-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const group = btn.closest('[role="group"]');
+          group.querySelectorAll('.feedback-btn').forEach(function (b) {
+            b.classList.remove('bg-secondary-container', 'text-on-secondary-container', 'ml-feedback-pop');
+          });
+          btn.classList.add('bg-secondary-container', 'text-on-secondary-container');
+          if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            btn.offsetHeight;
+            btn.classList.add('ml-feedback-pop');
+          }
+        });
+      });
+
+      // Source preview drawer
+      const sourceCitations = {
+        '1': {
+          badge: '[1] AsyncIO Lecture Notes · p. 14',
+          title: 'AsyncIO Lecture Notes — Exception Propagation',
+          meta: 'Week 2 · Section 3.2 · Page 14',
+          excerpt: 'By default, asyncio.gather(*aws, return_exceptions=False) immediately propagates the first raised exception to the awaiting caller. Remaining awaitables continue executing in the background unless explicitly cancelled or wrapped in asyncio.TaskGroup().'
+        },
+        '2': {
+          badge: '[2] Concurrency Lab · p. 3',
+          title: 'Concurrency Lab — Structured Task Cancellation',
+          meta: 'Lab 02 · Exercise 4 · Page 3',
+          excerpt: 'When two or more coroutines inside an async with asyncio.TaskGroup() block raise before cancellation finishes, Python collects them into an ExceptionGroup so callers can match individual failure types with except*.'
+        }
+      };
+      const sourceDrawer = document.getElementById('source-preview-drawer');
+      const sourceBackdrop = document.getElementById('source-preview-backdrop');
+      function openSourceDrawer(citId) {
+        if (!sourceDrawer) return;
+        const data = sourceCitations[citId] || sourceCitations['1'];
+        document.getElementById('source-drawer-badge').textContent = data.badge;
+        document.getElementById('source-drawer-title').textContent = data.title;
+        document.getElementById('source-drawer-meta').textContent = data.meta;
+        document.getElementById('source-drawer-excerpt').textContent = data.excerpt;
+        sourceDrawer.classList.remove('hidden');
+        sourceBackdrop.classList.remove('hidden');
+        requestAnimationFrame(function () {
+          sourceDrawer.classList.remove('translate-x-full');
+        });
+      }
+      function closeSourceDrawer() {
+        if (!sourceDrawer) return;
+        sourceDrawer.classList.add('translate-x-full');
+        sourceBackdrop.classList.add('hidden');
+        setTimeout(function () {
+          if (sourceDrawer.classList.contains('translate-x-full')) {
+            sourceDrawer.classList.add('hidden');
+          }
+        }, 260);
+      }
+      document.querySelectorAll('.citation-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          openSourceDrawer(btn.getAttribute('data-citation') || '1');
+        });
+      });
+      const closeSourceBtn = document.getElementById('btn-close-source-drawer');
+      if (closeSourceBtn) closeSourceBtn.addEventListener('click', closeSourceDrawer);
+      if (sourceBackdrop) sourceBackdrop.addEventListener('click', closeSourceDrawer);
+
+      // Multiline composer Enter to send + progressive streaming
+      const chatInput = document.getElementById('chat-input');
+      const chatForm = document.getElementById('chat-form');
+      chatInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          chatForm.dispatchEvent(new Event('submit', { cancelable: true }));
+        }
+      });
+      chatForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        const prompt = chatInput.value.trim();
+        if (!prompt) return;
+        chatThread.classList.remove('hidden');
+        newChatPrompts.classList.add('hidden');
+        const userBubble = document.createElement('div');
+        userBubble.className = 'ml-msg-enter self-end max-w-md rounded-md bg-primary text-on-primary p-gutter-md flex flex-col gap-gutter-xs';
+        userBubble.innerHTML = '<span class="font-label text-label-sm text-on-primary">You</span><p class="font-body text-body-md text-pretty"></p>';
+        userBubble.querySelector('p').textContent = prompt;
+        chatThread.appendChild(userBubble);
+        chatInput.value = '';
+        composerStatus.textContent = 'Streaming response…';
+        statusPill.querySelector('span:last-child').textContent = 'Streaming';
+        sendBtn.disabled = true;
+
+        const aiBubble = document.createElement('article');
+        aiBubble.className = 'ml-msg-enter self-start max-w-lg rounded-md bg-surface-container-lowest border border-secondary p-gutter-md flex flex-col gap-gutter-sm';
+        aiBubble.innerHTML = '<div class="flex items-center justify-between gap-gutter-sm"><span class="font-label text-label-sm text-secondary">Meridian Tutor</span><span class="inline-flex items-center gap-1" aria-label="Tutor is typing"><span class="ml-typing-dot w-1.5 h-1.5 rounded-full bg-secondary"></span><span class="ml-typing-dot w-1.5 h-1.5 rounded-full bg-secondary"></span><span class="ml-typing-dot w-1.5 h-1.5 rounded-full bg-secondary"></span></span></div><p class="font-body text-body-md text-on-surface text-pretty leading-relaxed"></p>';
+        chatThread.appendChild(aiBubble);
+        chatThread.scrollTop = chatThread.scrollHeight;
+
+        const replyWords = 'Structured concurrency with asyncio.TaskGroup ensures sibling tasks are cancelled cleanly when any task fails, preventing orphaned background work.'.split(' ');
+        const targetP = aiBubble.querySelector('p');
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          targetP.textContent = replyWords.join(' ');
+          stopStreamingState('Ready');
+          return;
+        }
+        let idx = 0;
+        activeStreamTimer = setInterval(function () {
+          if (idx < replyWords.length) {
+            targetP.textContent += (idx === 0 ? '' : ' ') + replyWords[idx++];
+            chatThread.scrollTop = chatThread.scrollHeight;
+          } else {
+            const dots = aiBubble.querySelector('[aria-label="Tutor is typing"]');
+            if (dots) dots.remove();
+            aiBubble.classList.remove('border-secondary');
+            aiBubble.classList.add('border-outline-variant');
+            stopStreamingState('Ready');
+          }
+        }, 45);
+      });
+    })();
+  </script>
+  <script>
+    (function () {
+      const convPane = document.getElementById('conversations-pane');
+      const collapseHistoryBtn = document.getElementById('btn-collapse-history');
+      const expandHistoryBtn = document.getElementById('btn-expand-history');
+
+      function setHistoryCollapsed(collapsed) {
+        if (!convPane) return;
+        convPane.classList.toggle('w-0', collapsed);
+        convPane.classList.toggle('w-[280px]', !collapsed);
+        convPane.classList.toggle('border-r-0', collapsed);
+        convPane.classList.toggle('border-r', !collapsed);
+        convPane.classList.toggle('opacity-0', collapsed);
+        convPane.classList.toggle('pointer-events-none', collapsed);
+        convPane.setAttribute('aria-hidden', String(collapsed));
+        if (collapseHistoryBtn) collapseHistoryBtn.setAttribute('aria-expanded', String(!collapsed));
+        if (expandHistoryBtn) {
+          expandHistoryBtn.setAttribute('aria-expanded', String(!collapsed));
+          expandHistoryBtn.classList.toggle('hidden', !collapsed);
+          expandHistoryBtn.classList.toggle('flex', collapsed);
+        }
+      }
+
+      if (collapseHistoryBtn) {
+        collapseHistoryBtn.addEventListener('click', function () {
+          setHistoryCollapsed(true);
+        });
+      }
+      if (expandHistoryBtn) {
+        expandHistoryBtn.addEventListener('click', function () {
+          setHistoryCollapsed(false);
+        });
+      }
+
+      const convSearchInput = document.getElementById('conv-search-input');
+      if (convSearchInput) {
+        convSearchInput.addEventListener('input', function () {
+          const q = convSearchInput.value.trim().toLowerCase();
+          document.querySelectorAll('#conversation-list .conv-item').forEach(function (item) {
+            const title = (item.querySelector('.conv-title')?.textContent || '').toLowerCase();
+            item.classList.toggle('hidden', q !== '' && !title.includes(q));
+          });
+        });
+      }
+    })();
+  </script>
+  <script>
+    (function () {
+      const desktopSidebar = document.getElementById('desktop-sidebar');
+      const sidebarToggleBtn = document.getElementById('sidebar-toggle-btn');
+      if (desktopSidebar && sidebarToggleBtn) {
+        sidebarToggleBtn.addEventListener('click', function () {
+          const isCollapsed = desktopSidebar.getAttribute('data-collapsed') === 'true';
+          const next = !isCollapsed;
+          desktopSidebar.setAttribute('data-collapsed', String(next));
+          sidebarToggleBtn.setAttribute('aria-expanded', String(!next));
+          sidebarToggleBtn.setAttribute('aria-label', next ? 'Expand sidebar' : 'Collapse sidebar');
+        });
+      }
+    })();
+  </script>
+</body></html>

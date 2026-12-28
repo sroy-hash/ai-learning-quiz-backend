@@ -1,0 +1,316 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign Up (Mobile) — Meridian Learn</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="f3da3738d4c863b6===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'prussian-slate': '#284B63',
+        'ming-teal': '#3C6E71',
+        'graphite': '#353535',
+        'platinum-gray': '#D9D9D9',
+        'pure-white': '#FFFFFF',
+        'primary': '#284B63',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#E6F2FF',
+        'on-primary-container': '#0C344A',
+        'secondary': '#3C6E71',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#C6FAFD',
+        'on-secondary-container': '#003739',
+        'surface': '#FCFCFF',
+        'surface-container-low': '#F3F0F0',
+        'surface-container': '#ECEFEF',
+        'surface-container-high': '#E4E2E1',
+        'surface-container-lowest': '#FFFFFF',
+        'on-surface': '#353535',
+        'on-surface-variant': '#5A5F64',
+        'outline': '#72787D',
+        'outline-variant': '#D9D9D9',
+        'success': '#1B6D24',
+        'on-success': '#FFFFFF',
+        'success-container': '#C8FFBF',
+        'on-success-container': '#003909',
+        'warning': '#9B4500',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFEDE5',
+        'on-warning-container': '#532200',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690005',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Text:wght@500;600;700&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    @keyframes meridianEnter {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    main > * {
+      animation: meridianEnter 220ms cubic-bezier(0.2, 0, 0, 1) both;
+    }
+    main > *:nth-child(2) { animation-delay: 40ms; }
+    main > *:nth-child(3) { animation-delay: 80ms; }
+    main > *:nth-child(4) { animation-delay: 120ms; }
+    main > *:nth-child(5) { animation-delay: 160ms; }
+    button, a, input, select, textarea, [role="tab"] {
+      transition: background-color 120ms ease-out, border-color 120ms ease-out, color 120ms ease-out, transform 120ms ease-out, box-shadow 120ms ease-out;
+    }
+    button:active:not(:disabled), [role="tab"]:active {
+      transform: scale(0.985);
+    }
+    section, article {
+      transition: border-color 120ms ease-out, box-shadow 120ms ease-out;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      main > * { animation: none !important; }
+      button, a, input, select, textarea, [role="tab"], section, article { transition: none !important; }
+      button:active:not(:disabled), [role="tab"]:active { transform: none !important; }
+    }
+    .signup-bg-design {
+      background-color: #FFFFFF;
+      background-image:
+        radial-gradient(circle at 15% 12%, rgba(40, 75, 99, 0.18) 0%, transparent 44%),
+        radial-gradient(circle at 85% 88%, rgba(40, 75, 99, 0.22) 0%, transparent 48%),
+        radial-gradient(rgba(40, 75, 99, 0.15) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 20px 20px;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased">
+  <div class="relative overflow-hidden min-h-screen flex flex-col justify-between signup-bg-design px-gutter-md py-gutter-lg">
+    <!-- Subtle Deep Blue Corner Geometric Accents -->
+    <svg class="pointer-events-none select-none absolute -top-20 -right-20 w-[240px] h-[240px] text-primary opacity-[0.12]" viewBox="0 0 240 240" fill="none" aria-hidden="true">
+      <circle cx="120" cy="120" r="108" stroke="currentColor" stroke-width="2"></circle>
+      <circle cx="120" cy="120" r="78" stroke="currentColor" stroke-width="1.5" stroke-dasharray="6 6"></circle>
+    </svg>
+    <svg class="pointer-events-none select-none absolute -bottom-24 -left-24 w-[260px] h-[260px] text-primary opacity-[0.12]" viewBox="0 0 260 260" fill="none" aria-hidden="true">
+      <circle cx="130" cy="130" r="118" stroke="currentColor" stroke-width="2"></circle>
+      <circle cx="130" cy="130" r="84" stroke="currentColor" stroke-width="1.5" stroke-dasharray="6 8"></circle>
+    </svg>
+
+    <!-- Top Brand Header -->
+    <header class="relative z-10 flex items-center justify-between">
+      <a href="../landing-mobile/LandingMobile.html" class="flex items-center gap-gutter-xs">
+        <span class="inline-flex items-center justify-center w-8 h-8 rounded bg-primary text-on-primary">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">school</span>
+        </span>
+        <span class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Meridian Learn</span>
+      </a>
+    </header>
+
+    <!-- Main Form Card -->
+    <main class="relative overflow-hidden flex-1 flex items-center py-gutter-lg">
+      <!-- Transparent Meridian Learn Watermark Logo Behind Card -->
+      <div class="pointer-events-none select-none absolute inset-0 flex items-center justify-center" aria-hidden="true">
+        <svg class="w-[340px] h-[340px] -translate-y-4 opacity-[0.28]" viewBox="0 0 280 280" fill="none">
+          <!-- Sweeping Orbital Trajectories -->
+          <ellipse cx="140" cy="140" rx="116" ry="52" transform="rotate(-28 140 140)" stroke="#284B63" stroke-width="2" stroke-opacity="0.6"></ellipse>
+          <ellipse cx="140" cy="140" rx="116" ry="52" transform="rotate(28 140 140)" stroke="#3C6E71" stroke-width="2" stroke-opacity="0.7"></ellipse>
+          <circle cx="140" cy="140" r="106" stroke="#284B63" stroke-width="1.25" stroke-dasharray="3 7" stroke-opacity="0.55"></circle>
+
+          <!-- Constellation Nodes on Orbits -->
+          <circle cx="46" cy="186" r="5" fill="#3C6E71"></circle>
+          <circle cx="234" cy="94" r="5" fill="#284B63"></circle>
+          <circle cx="230" cy="192" r="4" fill="#3C6E71"></circle>
+          <circle cx="50" cy="88" r="4" fill="#284B63"></circle>
+
+          <!-- Isometric Folded Ribbon / Ascending "M" Prism -->
+          <!-- Left Wing (Deep Blue) -->
+          <path d="M68 184L104 92L140 132L104 184H68Z" fill="#284B63" fill-opacity="0.95"></path>
+          <!-- Left Inner Fold (Darker Shade) -->
+          <path d="M104 92L140 132L140 166L104 130V92Z" fill="#1F3A4D" fill-opacity="0.82"></path>
+          <!-- Right Wing (Teal) -->
+          <path d="M212 184L176 92L140 132L176 184H212Z" fill="#3C6E71" fill-opacity="0.95"></path>
+          <!-- Right Inner Fold (Teal Shade) -->
+          <path d="M176 92L140 132L140 166L176 130V92Z" fill="#2C5355" fill-opacity="0.85"></path>
+          <!-- Center Floating Diamond / AI Beacon -->
+          <path d="M140 48L156 76L140 104L124 76L140 48Z" fill="#3C6E71"></path>
+          <path d="M140 48L156 76L140 104V48Z" fill="#284B63" fill-opacity="0.65"></path>
+        </svg>
+      </div>
+
+      <div class="relative z-10 w-full flex flex-col gap-gutter-sm">
+        <a href="../landing-mobile/LandingMobile.html" class="self-start inline-flex items-center gap-1 font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
+          <span>Back to Main page</span>
+        </a>
+
+        <section class="w-full bg-transparent backdrop-blur-[1px] border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+        <header class="flex flex-col gap-gutter-xs">
+          <h1 class="font-headline text-display-lg-mobile text-on-surface text-balance" data-design-text-token="display-lg-mobile">Create your organisation</h1>
+          <p class="font-body text-body-md text-on-surface-variant text-pretty" data-design-text-token="body-md">
+            Set up your workspace for AI quizzes and course tutoring.
+          </p>
+        </header>
+
+        <div id="m-signup-error" role="alert" hidden class="rounded bg-error-container text-on-error-container p-gutter-sm flex items-start gap-gutter-xs">
+          <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">error</span>
+          <p id="m-signup-error-text" class="font-body text-body-sm" data-design-text-token="body-sm">Please complete all required fields.</p>
+        </div>
+
+        <form id="m-signup-form" class="flex flex-col gap-gutter-md" novalidate>
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="m-org-name" class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Organisation name</label>
+            <input id="m-org-name" name="organisationName" type="text" required autocomplete="organization" placeholder="e.g. Acme Engineering" class="w-full rounded border border-outline-variant bg-surface/75 text-on-surface px-gutter-md py-gutter-sm font-body text-body-md placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary">
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="m-full-name" class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Full name</label>
+            <input id="m-full-name" name="name" type="text" required autocomplete="name" placeholder="e.g. Hitansu Tiwari" class="w-full rounded border border-outline-variant bg-surface/75 text-on-surface px-gutter-md py-gutter-sm font-body text-body-md placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary">
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="m-work-email" class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Work email</label>
+            <input id="m-work-email" name="email" type="email" required autocomplete="email" placeholder="you@company.com" class="w-full rounded border border-outline-variant bg-surface/75 text-on-surface px-gutter-md py-gutter-sm font-body text-body-md placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary">
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="m-password" class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Password</label>
+            <div class="relative flex items-center">
+              <input id="m-password" name="password" type="password" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters" class="w-full rounded border border-outline-variant bg-surface/75 text-on-surface pl-gutter-md pr-10 py-gutter-sm font-body text-body-md placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary">
+              <button id="m-toggle-password" type="button" aria-label="Show password" class="absolute right-2 inline-flex items-center justify-center w-8 h-8 rounded text-on-surface-variant hover:text-on-surface">
+                <span id="m-toggle-password-icon" class="material-symbols-outlined text-title-md" aria-hidden="true">visibility</span>
+              </button>
+            </div>
+          </div>
+
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="mt-gutter-xs w-full inline-flex items-center justify-center rounded bg-primary text-on-primary px-gutter-md py-gutter-sm font-label text-label-lg">
+            <span data-design-text-token="label-lg">Create account</span>
+          </button>
+        </form>
+
+        <footer class="pt-gutter-sm border-t border-outline-variant text-center">
+          <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+            Already have an account?
+            <a href="#login" class="font-label text-label-md text-primary" data-design-text-token="label-md">Log in</a>
+          </p>
+        </footer>
+      </section>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const pwInput = document.getElementById('m-password');
+      const toggleBtn = document.getElementById('m-toggle-password');
+      const toggleIcon = document.getElementById('m-toggle-password-icon');
+      const form = document.getElementById('m-signup-form');
+      const errBox = document.getElementById('m-signup-error');
+      const errText = document.getElementById('m-signup-error-text');
+
+      if (toggleBtn && pwInput && toggleIcon) {
+        toggleBtn.addEventListener('click', function () {
+          const isHidden = pwInput.type === 'password';
+          pwInput.type = isHidden ? 'text' : 'password';
+          toggleIcon.textContent = isHidden ? 'visibility_off' : 'visibility';
+          toggleBtn.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+        });
+      }
+
+      if (form && errBox && errText) {
+        form.addEventListener('submit', function (e) {
+          e.preventDefault();
+          const org = document.getElementById('m-org-name').value.trim();
+          const name = document.getElementById('m-full-name').value.trim();
+          const email = document.getElementById('m-work-email').value.trim();
+          const pw = pwInput.value;
+
+          if (!org || !name || !email || !email.includes('@')) {
+            errText.textContent = 'Enter your organisation name, full name, and a valid work email.';
+            errBox.removeAttribute('hidden');
+            return;
+          }
+          if (pw.length < 8) {
+            errText.textContent = 'Password must be at least 8 characters long.';
+            errBox.removeAttribute('hidden');
+            return;
+          }
+          errBox.setAttribute('hidden', '');
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>

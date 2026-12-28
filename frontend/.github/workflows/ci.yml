@@ -1,0 +1,65 @@
+name: Frontend CI (Foundation Template)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  repo-hygiene:
+    name: Repository & DevOps Hygiene
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify no secret .env files are committed
+        run: |
+          if git ls-files | grep -E '(^|/)\.env(\..+)?$' | grep -v '\.example$'; then
+            echo "Error: Non-example .env file tracked in Git."
+            exit 1
+          fi
+
+      - name: Verify required DevOps templates exist
+        run: |
+          test -f Dockerfile
+          test -f docker-compose.yml
+          test -f .env.example
+          test -f README.md
+
+  # ============================================================================
+  # PENDING DEVELOPER INTEGRATION
+  # Uncomment and customize these jobs once package.json, TypeScript config,
+  # ESLint config, and Next.js App Router source files are implemented.
+  # ============================================================================
+  # nextjs-quality-checks:
+  #   name: Lint, Type Check, and Next.js Build
+  #   runs-on: ubuntu-latest
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #     - uses: actions/setup-node@v4
+  #       with:
+  #         node-version: "20"
+  #         cache: "npm"
+  #     - name: Install dependencies
+  #       run: npm ci
+  #     - name: Run ESLint
+  #       run: npm run lint
+  #     - name: Run TypeScript checks
+  #       run: npm run typecheck
+  #     - name: Build Next.js application
+  #       run: npm run build
+  #
+  # docker-build:
+  #   name: Build Application Docker Image
+  #   runs-on: ubuntu-latest
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #     - uses: docker/setup-buildx-action@v3
+  #     - uses: docker/build-push-action@v6
+  #       with:
+  #         context: .
+  #         push: false
+  #         tags: ai-learning-quiz-frontend:ci

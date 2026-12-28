@@ -1,0 +1,19 @@
+# ==============================================================================
+# TEMPLATE DOCKER COMPOSE - PENDING DEVELOPER INTEGRATION
+# ==============================================================================
+# Enable the `web` service once developers initialize package.json, Next.js
+# App Router source files, and update the Dockerfile build steps.
+# ==============================================================================
+
+services:
+  # TODO (Developers): Uncomment after adding Next.js application code.
+  # web:
+  #   build:
+  #     context: .
+  #     dockerfile: Dockerfile
+  #   container_name: ai-learning-quiz-web
+  #   restart: unless-stopped
+  #   env_file:
+  #     - .env.local
+  #   ports:
+  #     - "3000:3000"

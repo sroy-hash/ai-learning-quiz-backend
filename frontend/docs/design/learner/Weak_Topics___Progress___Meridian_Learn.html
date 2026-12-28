@@ -1,0 +1,933 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Weak Topics &amp; Progress — Meridian Learn</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'prussian-slate': '#284B63',
+        'ming-teal': '#3C6E71',
+        'graphite': '#353535',
+        'platinum-gray': '#D9D9D9',
+        'pure-white': '#FFFFFF',
+        'primary': '#284B63',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#E6F2FF',
+        'on-primary-container': '#0C344A',
+        'secondary': '#3C6E71',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#C6FAFD',
+        'on-secondary-container': '#003739',
+        'surface': '#FCFCFF',
+        'surface-container-low': '#F3F0F0',
+        'surface-container': '#ECEFEF',
+        'surface-container-high': '#E4E2E1',
+        'surface-container-lowest': '#FFFFFF',
+        'on-surface': '#353535',
+        'on-surface-variant': '#5A5F64',
+        'outline': '#72787D',
+        'outline-variant': '#D9D9D9',
+        'success': '#1B6D24',
+        'on-success': '#FFFFFF',
+        'success-container': '#C8FFBF',
+        'on-success-container': '#003909',
+        'warning': '#9B4500',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFEDE5',
+        'on-warning-container': '#532200',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690005',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Text:wght@500;600;700&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    @keyframes meridianEnter {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes mlShimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    @keyframes mlToastIn {
+      from { opacity: 0; transform: translateX(16px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes mlLineDraw {
+      from { stroke-dashoffset: 240; }
+      to { stroke-dashoffset: 0; }
+    }
+    @keyframes mlSuccessReveal {
+      0% { opacity: 0; transform: translateY(5px); border-color: rgba(27, 109, 36, 0.45); background-color: rgba(200, 255, 191, 0.28); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    main > *, #dashboard-live > section {
+      animation: meridianEnter 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    #dashboard-live > section:nth-child(2) { animation-delay: 45ms; }
+    #dashboard-live > section:nth-child(3) { animation-delay: 90ms; }
+    #dashboard-live > section:nth-child(4) { animation-delay: 135ms; }
+    #dashboard-live > section:nth-child(5) { animation-delay: 180ms; }
+    #weak-topics-section > div.flex-col > div {
+      animation: meridianEnter 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    #weak-topics-section > div.flex-col > div:nth-child(1) { animation-delay: 90ms; }
+    #weak-topics-section > div.flex-col > div:nth-child(2) { animation-delay: 165ms; }
+    #weak-topics-section > div.flex-col > div:nth-child(3) { animation-delay: 240ms; }
+    section[aria-label="Strong topics"] .grid > div {
+      animation: mlSuccessReveal 420ms cubic-bezier(0.22, 1, 0.36, 1) 220ms both;
+    }
+    section[aria-label="Strong topics"] .grid > div:nth-child(2) {
+      animation-delay: 290ms;
+    }
+    button, a, input, select, textarea, [role="tab"] {
+      transition: background-color 260ms cubic-bezier(0.22, 1, 0.36, 1), border-color 260ms cubic-bezier(0.22, 1, 0.36, 1), color 260ms cubic-bezier(0.22, 1, 0.36, 1), transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms ease-out;
+    }
+    button:active:not(:disabled), [role="tab"]:active {
+      transform: scale(0.97);
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .topic-action-btn[data-action="practice"]:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 10px -3px rgba(40, 75, 99, 0.25);
+    }
+    .topic-action-btn[data-action="tutor"]:hover {
+      border-color: #3C6E71;
+      background-color: rgba(198, 250, 253, 0.32);
+      box-shadow: 0 0 0 2px rgba(60, 110, 113, 0.12);
+    }
+    .topic-action-btn[data-action="tutor"] svg {
+      transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .topic-action-btn[data-action="tutor"]:hover svg {
+      transform: scale(1.12) rotate(8deg);
+    }
+    .nav-item {
+      transition: background-color 180ms cubic-bezier(0.22, 1, 0.36, 1), color 180ms cubic-bezier(0.22, 1, 0.36, 1), padding 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .nav-item svg {
+      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), color 180ms ease-out;
+    }
+    .nav-item:hover svg, .nav-item[aria-current="page"] svg {
+      transform: scale(1.06);
+    }
+    section, article, [aria-label="Progress overview"] > div, #weak-topics-section > div.flex-col > div {
+      transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), border-color 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    [aria-label="Progress overview"] > div:hover, #weak-topics-section > div.flex-col > div:hover {
+      transform: translateY(-2.5px);
+      border-color: #3C6E71;
+      box-shadow: 0 6px 18px -6px rgba(40, 75, 99, 0.12), 0 2px 6px -2px rgba(40, 75, 99, 0.06);
+    }
+    .ml-progress-fill {
+      transition: width 850ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .ml-chart-bar {
+      transform-origin: bottom;
+      transition: transform 800ms cubic-bezier(0.22, 1, 0.36, 1), background-color 220ms ease-out, opacity 220ms ease-out;
+    }
+    .ml-chart-bar.is-range-updating {
+      transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), background-color 220ms ease-out, opacity 220ms ease-out;
+    }
+    .ml-trend-line {
+      stroke-dasharray: 240;
+      stroke-dashoffset: 240;
+    }
+    .ml-trend-line.is-drawn {
+      animation: mlLineDraw 950ms cubic-bezier(0.22, 1, 0.36, 1) 120ms forwards;
+    }
+    #state-empty:not(.hidden),
+    #state-no-weak:not(.hidden),
+    #state-loading:not(.hidden) {
+      animation: meridianEnter 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    #chart-tooltip:not(.hidden) {
+      animation: meridianEnter 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    #action-toast:not(.hidden) {
+      animation: mlToastIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    #state-loading .animate-pulse {
+      animation: none;
+      background-image: linear-gradient(90deg, rgba(236, 239, 239, 0.85) 25%, rgba(252, 252, 255, 0.95) 50%, rgba(236, 239, 239, 0.85) 75%);
+      background-size: 200% 100%;
+      animation: mlShimmer 1.6s ease-in-out infinite;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      main > *, #dashboard-live > section, #weak-topics-section > div.flex-col > div, section[aria-label="Strong topics"] .grid > div, #state-empty:not(.hidden), #state-no-weak:not(.hidden), #state-loading:not(.hidden), #chart-tooltip:not(.hidden), #action-toast:not(.hidden), .ml-trend-line.is-drawn { animation: none !important; stroke-dashoffset: 0 !important; }
+      button, a, input, select, textarea, [role="tab"], section, article, [aria-label="Progress overview"] > div, #weak-topics-section > div.flex-col > div, .nav-item, .nav-item svg, .topic-action-btn[data-action="tutor"] svg, .ml-progress-fill, .ml-chart-bar { transition: none !important; }
+      button:active:not(:disabled), [role="tab"]:active, .topic-action-btn[data-action="practice"]:hover, .topic-action-btn[data-action="tutor"]:hover svg, [aria-label="Progress overview"] > div:hover, #weak-topics-section > div.flex-col > div:hover, .nav-item:hover svg, .nav-item[aria-current="page"] svg { transform: none !important; }
+      #state-loading .animate-pulse { animation: none !important; }
+      #desktop-sidebar { transition: none !important; }
+    }
+    #desktop-sidebar {
+      transition: width 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #desktop-sidebar[data-collapsed="true"] {
+      width: 72px;
+      padding-left: 10px;
+      padding-right: 10px;
+    }
+    #desktop-sidebar[data-collapsed="true"] .sidebar-brand-text,
+    #desktop-sidebar[data-collapsed="true"] .nav-label,
+    #desktop-sidebar[data-collapsed="true"] .nav-badge {
+      display: none;
+    }
+    #desktop-sidebar[data-collapsed="true"] .sidebar-header-row {
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      padding-left: 0;
+      padding-right: 0;
+    }
+    #desktop-sidebar[data-collapsed="true"] .nav-item {
+      justify-content: center;
+      padding-left: 0;
+      padding-right: 0;
+    }
+    #desktop-sidebar[data-collapsed="true"] .sidebar-toggle-icon {
+      transform: rotate(180deg);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased">
+  <div class="min-h-screen flex flex-col bg-surface">
+    <div class="flex-1 flex min-h-0">
+    <!-- Collapsible Left Sidebar (240px expanded / 72px collapsed) -->
+    <aside id="desktop-sidebar" data-collapsed="false" aria-label="Primary navigation" class="w-[240px] shrink-0 bg-surface-container-lowest border-r border-outline-variant flex flex-col justify-between p-gutter-md">
+      <div class="flex flex-col gap-gutter-lg">
+        <!-- Brand & Collapse Toggle -->
+        <div class="sidebar-header-row flex items-center justify-between gap-1.5 pt-gutter-xs">
+          <div class="flex items-center gap-2 min-w-0">
+            <div class="w-8 h-8 rounded bg-primary text-on-primary flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10 12 5 2 10l10 5 10-5zM6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/></svg>
+            </div>
+            <div class="sidebar-brand-text min-w-0">
+              <span data-design-text-token="title-md" class="block font-headline text-title-md text-on-surface leading-tight whitespace-nowrap">Meridian Learn</span>
+              <span data-design-text-token="body-sm" class="block font-body text-body-sm text-on-surface-variant whitespace-nowrap">Learner Portal</span>
+            </div>
+          </div>
+          <button id="sidebar-toggle-btn" type="button" aria-label="Collapse navigation bar" aria-expanded="true" aria-controls="desktop-sidebar" class="w-7 h-7 rounded border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:text-on-surface hover:border-outline flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change">
+            <svg class="sidebar-toggle-icon w-4 h-4 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+        </div>
+
+        <!-- Primary Nav -->
+        <nav aria-label="Learner navigation" class="flex flex-col gap-gutter-xs">
+          <a href="#dashboard" title="Dashboard" class="nav-item flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-state-change ease-state-change">
+            <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+            <span data-design-text-token="label-lg" class="nav-label font-label text-label-lg whitespace-nowrap">Dashboard</span>
+          </a>
+          <a href="#courses" title="My Courses" class="nav-item flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-state-change ease-state-change">
+            <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4a2 2 0 0 1-2-2zM22 5a2 2 0 0 0-2-2h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6a2 2 0 0 0 2-2z"/></svg>
+            <span data-design-text-token="label-lg" class="nav-label font-label text-label-lg whitespace-nowrap">My Courses</span>
+          </a>
+          <a href="#assignments" title="Assignments (2 pending)" class="nav-item relative flex items-center justify-between gap-gutter-sm px-gutter-md py-2.5 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-state-change ease-state-change">
+            <span class="flex items-center gap-gutter-sm">
+              <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 10h6M9 14h6M9 18h4"/></svg>
+              <span data-design-text-token="label-lg" class="nav-label font-label text-label-lg whitespace-nowrap">Assignments</span>
+            </span>
+            <span data-design-text-token="label-sm" class="nav-badge font-label text-label-sm px-1.5 py-0.5 rounded-full bg-warning-container text-on-warning-container tabular-nums">2</span>
+          </a>
+          <a href="#quizzes" title="Quizzes" class="nav-item flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-state-change ease-state-change">
+            <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9.5 9a2.5 2.5 0 0 1 4.5 1.5c0 1.5-2 2-2 3.5M12 17h.01"/></svg>
+            <span data-design-text-token="label-lg" class="nav-label font-label text-label-lg whitespace-nowrap">Quizzes</span>
+          </a>
+          <a href="#progress" title="My Progress" aria-current="page" class="nav-item flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded bg-primary text-on-primary transition-colors duration-state-change ease-state-change">
+            <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M17 7h4v4"/></svg>
+            <span data-design-text-token="label-lg" class="nav-label font-label text-label-lg whitespace-nowrap">My Progress</span>
+          </a>
+          <a href="#ai-tutor" title="AI Tutor" class="nav-item flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-state-change ease-state-change">
+            <svg class="w-5 h-5 shrink-0 text-secondary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3zM5 16l.9 2.1L8 19l-2.1.9L5 22l-.9-2.1L2 19l2.1-.9L5 16z"/></svg>
+            <span data-design-text-token="label-lg" class="nav-label font-label text-label-lg whitespace-nowrap">AI Tutor</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Bottom Utility Nav -->
+      <div class="flex flex-col gap-gutter-xs pt-gutter-md border-t border-outline-variant">
+        <a href="#settings" title="Settings" class="nav-item flex items-center gap-gutter-sm px-gutter-md py-2 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-state-change ease-state-change">
+          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3h.1a1.6 1.6 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8v.1a1.6 1.6 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1Z"/></svg>
+          <span data-design-text-token="label-lg" class="nav-label font-label text-label-lg whitespace-nowrap">Settings</span>
+        </a>
+        <a href="#help" title="Help and Support" class="nav-item flex items-center gap-gutter-sm px-gutter-md py-2 rounded text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors duration-state-change ease-state-change">
+          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 4.5 1.5c0 1.5-2 2-2 3.5M12 17h.01"/></svg>
+          <span data-design-text-token="label-lg" class="nav-label font-label text-label-lg whitespace-nowrap">Help and Support</span>
+        </a>
+        <a href="#logout" title="Logout" class="nav-item flex items-center gap-gutter-sm px-gutter-md py-2 rounded text-error hover:bg-error-container/60 transition-colors duration-state-change ease-state-change">
+          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+          <span data-design-text-token="label-lg" class="nav-label font-label text-label-lg whitespace-nowrap">Logout</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <header class="bg-surface-container-lowest border-b border-outline-variant px-gutter-xl py-gutter-md flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <a href="#courses" class="font-label text-label-md text-on-surface-variant hover:text-on-surface" data-design-text-token="label-md">GenAI Engineering Foundations</a>
+          <span class="text-outline-variant" aria-hidden="true">/</span>
+          <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Weak Topics &amp; Progress</span>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm">
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Open notifications" class="inline-flex items-center justify-center w-10 h-10 rounded bg-surface-container-lowest text-on-surface border border-outline-variant hover:bg-surface-container-low">
+            <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <main class="flex-1 max-w-[1280px] w-full mx-auto px-gutter-xl py-gutter-lg flex flex-col gap-gutter-lg">
+        <!-- Title & Date Range Filter -->
+        <section class="flex flex-wrap items-end justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 class="font-headline text-headline-lg text-on-surface text-balance" data-design-text-token="headline-lg">Weak topics &amp; progress</h1>
+            <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Track your quiz scores over time and focus revision on low-mastery topics.</p>
+          </div>
+
+          <!-- Date Range Filter -->
+          <div role="tablist" aria-label="Date range" class="inline-flex items-center gap-1 rounded-md bg-surface-container-low border border-outline-variant p-1">
+            <button type="button" role="tab" aria-selected="false" data-range="7d" class="range-tab px-gutter-md py-1.5 rounded-sm font-label text-label-md text-on-surface-variant hover:text-on-surface">Last 7 days</button>
+            <button type="button" role="tab" aria-selected="true" data-range="30d" class="range-tab px-gutter-md py-1.5 rounded-sm font-label text-label-md bg-primary text-on-primary shadow-sm">Last 30 days</button>
+            <button type="button" role="tab" aria-selected="false" data-range="90d" class="range-tab px-gutter-md py-1.5 rounded-sm font-label text-label-md text-on-surface-variant hover:text-on-surface">Last 90 days</button>
+          </div>
+        </section>
+
+        <!-- Error State Banner (Hidden by default) -->
+        <div id="state-error" role="alert" class="hidden rounded-md border border-error/40 bg-error-container px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-sm text-on-error-container">
+            <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md text-error shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+            <div class="flex flex-col">
+              <span class="font-label text-label-lg">Unable to load your progress data</span>
+              <span class="font-body text-body-sm">Check your connection and try again. Your completed quiz attempts are safe.</span>
+            </div>
+          </div>
+          <button id="btn-retry-load" type="button" class="inline-flex items-center gap-gutter-xs rounded bg-error text-on-error px-gutter-md py-gutter-xs font-label text-label-md shrink-0 hover:opacity-90">
+            <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-body-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5"/></svg>
+            <span>Retry</span>
+          </button>
+        </div>
+
+        <!-- Loading Skeleton State (Hidden by default) -->
+        <div id="state-loading" class="hidden flex flex-col gap-gutter-lg" aria-busy="true" aria-label="Loading progress data">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
+            <div class="h-28 rounded-md bg-surface-container-low border border-outline-variant animate-pulse p-gutter-md flex flex-col justify-between">
+              <div class="h-3 w-24 rounded bg-surface-container-high"></div>
+              <div class="h-8 w-16 rounded bg-surface-container-high"></div>
+              <div class="h-3 w-32 rounded bg-surface-container-high"></div>
+            </div>
+            <div class="h-28 rounded-md bg-surface-container-low border border-outline-variant animate-pulse p-gutter-md flex flex-col justify-between">
+              <div class="h-3 w-24 rounded bg-surface-container-high"></div>
+              <div class="h-8 w-12 rounded bg-surface-container-high"></div>
+              <div class="h-3 w-28 rounded bg-surface-container-high"></div>
+            </div>
+            <div class="h-28 rounded-md bg-surface-container-low border border-outline-variant animate-pulse p-gutter-md flex flex-col justify-between">
+              <div class="h-3 w-24 rounded bg-surface-container-high"></div>
+              <div class="h-8 w-12 rounded bg-surface-container-high"></div>
+              <div class="h-3 w-28 rounded bg-surface-container-high"></div>
+            </div>
+            <div class="h-28 rounded-md bg-surface-container-low border border-outline-variant animate-pulse p-gutter-md flex flex-col justify-between">
+              <div class="h-3 w-24 rounded bg-surface-container-high"></div>
+              <div class="h-8 w-16 rounded bg-surface-container-high"></div>
+              <div class="h-3 w-28 rounded bg-surface-container-high"></div>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg">
+            <div class="lg:col-span-6 h-72 rounded-md bg-surface-container-low border border-outline-variant animate-pulse"></div>
+            <div class="lg:col-span-6 h-72 rounded-md bg-surface-container-low border border-outline-variant animate-pulse"></div>
+          </div>
+        </div>
+
+        <!-- Empty Progress State (Hidden by default) -->
+        <section id="state-empty" class="hidden rounded-md border border-dashed border-outline bg-surface-container-lowest p-gutter-xl text-center flex flex-col items-center gap-gutter-sm">
+          <span class="w-12 h-12 rounded-full bg-primary-container text-primary inline-flex items-center justify-center">
+            <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-headline-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9.5 9a2.5 2.5 0 0 1 4.5 1.5c0 1.5-2 2-2 3.5M12 17h.01"/></svg>
+          </span>
+          <h2 class="font-headline text-headline-sm text-on-surface">No quizzes completed yet</h2>
+          <p class="font-body text-body-md text-on-surface-variant max-w-md">Complete your first course quiz to see your score trend, topic mastery breakdown, and personalized revision recommendations.</p>
+          <a href="#quizzes" class="mt-gutter-xs inline-flex items-center gap-gutter-xs rounded bg-primary text-on-primary px-gutter-md py-gutter-sm font-label text-label-md">
+            <span>Browse available quizzes</span>
+          </a>
+        </section>
+
+        <!-- Live Dashboard Content -->
+        <div id="dashboard-live" class="flex flex-col gap-gutter-lg">
+          <!-- Summary KPI Row (4 Compact Cards) -->
+          <section aria-label="Progress overview" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
+            <div class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Average quiz score</span>
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span id="kpi-avg" class="font-mono text-headline-lg text-primary tabular-nums">84%</span>
+                <span id="kpi-trend" class="inline-flex items-center rounded-full bg-success-container text-on-success-container px-gutter-sm py-0.5 font-mono text-mono-sm tabular-nums">+6% last 14d</span>
+              </div>
+              <span id="kpi-avg-sub" class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Overall quiz percentage</span>
+            </div>
+
+            <div class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Completed quizzes</span>
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span id="kpi-total" class="font-mono text-headline-lg text-on-surface tabular-nums">5</span>
+                <span id="kpi-range-tag" class="inline-flex items-center rounded-full bg-surface-container text-on-surface-variant px-gutter-sm py-0.5 font-label text-label-sm">Last 30 days</span>
+              </div>
+              <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Graded attempts included</span>
+            </div>
+
+            <div class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Topics to revise</span>
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span id="kpi-weak" class="font-mono text-headline-lg text-warning tabular-nums">3</span>
+                <span class="inline-flex items-center rounded-full bg-warning-container text-on-warning-container px-gutter-sm py-0.5 font-label text-label-sm" data-design-text-token="label-sm">Below 70%</span>
+              </div>
+              <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Ranked by lowest mastery</span>
+            </div>
+
+            <div class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Latest attempt</span>
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span id="kpi-latest" class="font-mono text-headline-lg text-success tabular-nums">88%</span>
+                <span id="kpi-latest-name" class="inline-flex items-center rounded-full bg-secondary-container/60 text-on-secondary-container px-gutter-sm py-0.5 font-label text-label-sm">Midterm Check</span>
+              </div>
+              <span id="kpi-latest-date" class="font-body text-body-sm text-on-surface-variant tabular-nums" data-design-text-token="body-sm">Completed Dec 14</span>
+            </div>
+          </section>
+
+          <!-- Section 2: Scores Over Time -->
+          <section aria-label="Scores over time" class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex items-start justify-between gap-gutter-sm">
+              <div class="flex flex-col gap-gutter-xs">
+                <h2 class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Scores over time</h2>
+                <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Chronological quiz scores (hover a bar for details)</p>
+              </div>
+              <span id="chart-count-label" class="font-mono text-mono-sm text-on-surface-variant tabular-nums shrink-0" data-design-text-token="mono-sm">Last 5 quizzes</span>
+            </div>
+
+            <!-- Recharts-style Clean Bar Chart with Y-Axis & Interactive Tooltip -->
+            <div class="relative flex flex-col justify-end pt-gutter-md">
+              <!-- Floating Tooltip -->
+              <div id="chart-tooltip" class="hidden pointer-events-none absolute top-0 right-0 z-10 rounded border border-outline-variant bg-surface-container-lowest px-gutter-sm py-1.5 shadow-md flex items-center gap-gutter-sm">
+                <div class="flex flex-col">
+                  <span id="tt-quiz" class="font-label text-label-sm text-on-surface">Midterm Check</span>
+                  <span id="tt-date" class="font-body text-body-sm text-on-surface-variant">Dec 14</span>
+                </div>
+                <span id="tt-score" class="font-mono text-mono-md text-primary tabular-nums">88%</span>
+              </div>
+
+              <!-- Plot Row -->
+              <div class="flex gap-gutter-sm items-stretch h-56">
+                <!-- Y-axis labels -->
+                <div class="w-9 shrink-0 flex flex-col justify-between font-mono text-mono-sm text-on-surface-variant tabular-nums select-none text-right pr-1">
+                  <span>100%</span>
+                  <span>50%</span>
+                  <span>0%</span>
+                </div>
+
+                <!-- Plot Area -->
+                <div class="relative flex-1 h-full flex flex-col justify-end">
+                  <!-- Subtle Horizontal Gridlines -->
+                  <div class="absolute inset-0 flex flex-col justify-between pointer-events-none" aria-hidden="true">
+                    <div class="border-t border-dashed border-outline-variant"></div>
+                    <div class="border-t border-dashed border-outline-variant"></div>
+                    <div class="border-t border-outline-variant"></div>
+                  </div>
+
+                  <!-- Subtle Trendline Overlay -->
+                  <svg class="pointer-events-none absolute inset-x-0 bottom-0 h-full w-full z-[1] px-gutter-md" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                    <path id="chart-trend-path" class="ml-trend-line" d="M 10 26 L 30 33 L 50 43 L 70 37 L 90 30" fill="none" stroke="#3C6E71" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" opacity="0.72"/>
+                  </svg>
+
+                  <!-- Bars -->
+                  <div id="chart-bars" class="relative z-[1] grid grid-cols-5 gap-gutter-lg items-end h-full pt-4 px-gutter-md">
+                    <button type="button" data-quiz="Week 1 Quiz" data-date="Nov 18" data-score="92%" class="chart-bar group flex flex-col items-center justify-end gap-1 h-full focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded">
+                      <span class="font-mono text-mono-sm text-on-surface tabular-nums">92%</span>
+                      <span class="w-full max-w-[56px] bg-secondary group-hover:bg-primary rounded-t transition-colors" style="height: 82%;"></span>
+                    </button>
+                    <button type="button" data-quiz="Week 2 Quiz" data-date="Nov 25" data-score="85%" class="chart-bar group flex flex-col items-center justify-end gap-1 h-full focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded">
+                      <span class="font-mono text-mono-sm text-on-surface tabular-nums">85%</span>
+                      <span class="w-full max-w-[56px] bg-primary group-hover:bg-secondary rounded-t transition-colors" style="height: 75%;"></span>
+                    </button>
+                    <button type="button" data-quiz="RAG Lab" data-date="Dec 2" data-score="74%" class="chart-bar group flex flex-col items-center justify-end gap-1 h-full focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded">
+                      <span class="font-mono text-mono-sm text-on-surface tabular-nums">74%</span>
+                      <span class="w-full max-w-[56px] bg-secondary group-hover:bg-primary rounded-t transition-colors" style="height: 65%;"></span>
+                    </button>
+                    <button type="button" data-quiz="Week 3 Quiz" data-date="Dec 9" data-score="81%" class="chart-bar group flex flex-col items-center justify-end gap-1 h-full focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded">
+                      <span class="font-mono text-mono-sm text-on-surface tabular-nums">81%</span>
+                      <span class="w-full max-w-[56px] bg-primary group-hover:bg-secondary rounded-t transition-colors" style="height: 71%;"></span>
+                    </button>
+                    <button type="button" data-quiz="Midterm Check" data-date="Dec 14" data-score="88%" class="chart-bar group flex flex-col items-center justify-end gap-1 h-full focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded">
+                      <span class="font-mono text-mono-sm text-on-surface tabular-nums">88%</span>
+                      <span class="w-full max-w-[56px] bg-primary group-hover:bg-secondary rounded-t transition-colors" style="height: 78%;"></span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- X-axis labels cleanly below baseline -->
+              <div class="flex gap-gutter-sm pt-gutter-sm">
+                <div class="w-9 shrink-0" aria-hidden="true"></div>
+                <div class="flex-1 grid grid-cols-5 gap-gutter-lg text-center px-gutter-md">
+                  <div class="flex flex-col">
+                    <span class="font-label text-label-sm text-on-surface">Week 1 Quiz</span>
+                    <span class="font-body text-body-sm text-on-surface-variant">Nov 18</span>
+                  </div>
+                  <div class="flex flex-col">
+                    <span class="font-label text-label-sm text-on-surface">Week 2 Quiz</span>
+                    <span class="font-body text-body-sm text-on-surface-variant">Nov 25</span>
+                  </div>
+                  <div class="flex flex-col">
+                    <span class="font-label text-label-sm text-on-surface">RAG Lab</span>
+                    <span class="font-body text-body-sm text-on-surface-variant">Dec 2</span>
+                  </div>
+                  <div class="flex flex-col">
+                    <span class="font-label text-label-sm text-on-surface">Week 3 Quiz</span>
+                    <span class="font-body text-body-sm text-on-surface-variant">Dec 9</span>
+                  </div>
+                  <div class="flex flex-col">
+                    <span class="font-label text-label-sm text-on-surface">Midterm Check</span>
+                    <span class="font-body text-body-sm text-on-surface-variant">Dec 14</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- No Weak Topics State (Hidden by default) -->
+          <section id="state-no-weak" class="hidden bg-surface-container-lowest border border-success/40 rounded-md p-gutter-lg flex flex-col items-center justify-center text-center gap-gutter-sm">
+            <span class="w-10 h-10 rounded-full bg-success-container text-success inline-flex items-center justify-center">
+              <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 2.4 3.4-.5.5 3.4L20.7 10l-1.9 2.9 1.9 2.9-2.4 2.7-.5 3.4-3.4-.5L12 22l-2.4-2.4-3.4.5-.5-3.4L3.3 14l1.9-2.9L3.3 8.2l2.4-2.7.5-3.4 3.4.5L12 2z"/><path d="m9 12 2 2 4-4"/></svg>
+            </span>
+            <h2 class="font-headline text-headline-sm text-on-surface">All topics meet the mastery threshold</h2>
+            <p class="font-body text-body-md text-on-surface-variant">Every assessed topic is currently at or above 70% mastery. Keep practicing to stay sharp.</p>
+          </section>
+
+          <!-- Section 3: Topic Mastery (Ranked lowest to highest mastery) -->
+          <section id="weak-topics-section" aria-label="Topic mastery" class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex items-start justify-between gap-gutter-sm">
+              <div class="flex flex-col gap-gutter-xs">
+                <h2 class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Topic mastery</h2>
+                <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Ranked lowest to highest · Distinct from overall quiz scores</p>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-gutter-sm">
+              <!-- Topic 1: 38% -->
+              <div class="rounded border border-outline-variant bg-surface-container-low p-gutter-md flex flex-col gap-gutter-sm">
+                <div class="flex items-center justify-between gap-gutter-sm flex-wrap">
+                  <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">asyncio.gather &amp; ExceptionGroup</span>
+                  <div class="flex items-center gap-gutter-xs">
+                    <span class="inline-flex items-center rounded-full bg-error-container text-on-error-container px-gutter-sm py-0.5 font-label text-label-sm">Revision recommended</span>
+                    <span class="inline-flex items-center rounded-full bg-surface-container-lowest border border-outline-variant text-error px-gutter-sm py-0.5 font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">38% mastery</span>
+                  </div>
+                </div>
+                <div class="w-full h-2 bg-surface-container-high rounded-full overflow-hidden" role="progressbar" aria-valuenow="38" aria-valuemin="0" aria-valuemax="100" aria-label="asyncio.gather & ExceptionGroup mastery 38%">
+                  <div class="h-full bg-error rounded-full" style="width: 38%"></div>
+                </div>
+                <div class="flex items-center justify-between gap-gutter-sm flex-wrap">
+                  <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">5 missed questions</span>
+                  <div class="flex items-center gap-gutter-xs">
+                    <button type="button" data-action="tutor" data-topic="asyncio.gather & ExceptionGroup" class="topic-action-btn inline-flex items-center gap-gutter-xs rounded border border-outline-variant bg-surface-container-lowest text-secondary px-gutter-sm py-gutter-xs font-label text-label-sm hover:border-secondary">
+                      <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-body-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3zM5 16l.9 2.1L8 19l-2.1.9L5 22l-.9-2.1L2 19l2.1-.9L5 16zM19 15l.7 1.6L21.3 17l-1.6.7L19 19.3l-.7-1.6L16.7 17l1.6-.4L19 15z"/></svg>
+                      <span data-design-text-token="label-sm">Ask the Tutor</span>
+                    </button>
+                    <button type="button" data-action="practice" data-topic="asyncio.gather & ExceptionGroup" class="topic-action-btn inline-flex items-center rounded bg-primary text-on-primary px-gutter-sm py-gutter-xs font-label text-label-sm hover:bg-on-primary-container">
+                      <span data-design-text-token="label-sm">Practice this topic</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Topic 2: 46% -->
+              <div class="rounded border border-outline-variant bg-surface-container-low p-gutter-md flex flex-col gap-gutter-sm">
+                <div class="flex items-center justify-between gap-gutter-sm flex-wrap">
+                  <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Blocking I/O &amp; asyncio.to_thread()</span>
+                  <div class="flex items-center gap-gutter-xs">
+                    <span class="inline-flex items-center rounded-full bg-warning-container text-on-warning-container px-gutter-sm py-0.5 font-label text-label-sm">Revision recommended</span>
+                    <span class="inline-flex items-center rounded-full bg-surface-container-lowest border border-outline-variant text-warning px-gutter-sm py-0.5 font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">46% mastery</span>
+                  </div>
+                </div>
+                <div class="w-full h-2 bg-surface-container-high rounded-full overflow-hidden" role="progressbar" aria-valuenow="46" aria-valuemin="0" aria-valuemax="100" aria-label="Blocking I/O & asyncio.to_thread() mastery 46%">
+                  <div class="h-full bg-warning rounded-full" style="width: 46%"></div>
+                </div>
+                <div class="flex items-center justify-between gap-gutter-sm flex-wrap">
+                  <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">4 missed questions</span>
+                  <div class="flex items-center gap-gutter-xs">
+                    <button type="button" data-action="tutor" data-topic="Blocking I/O & asyncio.to_thread()" class="topic-action-btn inline-flex items-center gap-gutter-xs rounded border border-outline-variant bg-surface-container-lowest text-secondary px-gutter-sm py-gutter-xs font-label text-label-sm hover:border-secondary">
+                      <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-body-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3zM5 16l.9 2.1L8 19l-2.1.9L5 22l-.9-2.1L2 19l2.1-.9L5 16zM19 15l.7 1.6L21.3 17l-1.6.7L19 19.3l-.7-1.6L16.7 17l1.6-.4L19 15z"/></svg>
+                      <span data-design-text-token="label-sm">Ask the Tutor</span>
+                    </button>
+                    <button type="button" data-action="practice" data-topic="Blocking I/O & asyncio.to_thread()" class="topic-action-btn inline-flex items-center rounded bg-primary text-on-primary px-gutter-sm py-gutter-xs font-label text-label-sm hover:bg-on-primary-container">
+                      <span data-design-text-token="label-sm">Practice this topic</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Topic 3: 54% -->
+              <div class="rounded border border-outline-variant bg-surface-container-low p-gutter-md flex flex-col gap-gutter-sm">
+                <div class="flex items-center justify-between gap-gutter-sm flex-wrap">
+                  <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Task Cancellation &amp; Timeouts</span>
+                  <div class="flex items-center gap-gutter-xs">
+                    <span class="inline-flex items-center rounded-full bg-warning-container text-on-warning-container px-gutter-sm py-0.5 font-label text-label-sm">Revision recommended</span>
+                    <span class="inline-flex items-center rounded-full bg-surface-container-lowest border border-outline-variant text-warning px-gutter-sm py-0.5 font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">54% mastery</span>
+                  </div>
+                </div>
+                <div class="w-full h-2 bg-surface-container-high rounded-full overflow-hidden" role="progressbar" aria-valuenow="54" aria-valuemin="0" aria-valuemax="100" aria-label="Task Cancellation & Timeouts mastery 54%">
+                  <div class="h-full bg-warning rounded-full" style="width: 54%"></div>
+                </div>
+                <div class="flex items-center justify-between gap-gutter-sm flex-wrap">
+                  <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">3 missed questions</span>
+                  <div class="flex items-center gap-gutter-xs">
+                    <button type="button" data-action="tutor" data-topic="Task Cancellation & Timeouts" class="topic-action-btn inline-flex items-center gap-gutter-xs rounded border border-outline-variant bg-surface-container-lowest text-secondary px-gutter-sm py-gutter-xs font-label text-label-sm hover:border-secondary">
+                      <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-body-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3zM5 16l.9 2.1L8 19l-2.1.9L5 22l-.9-2.1L2 19l2.1-.9L5 16zM19 15l.7 1.6L21.3 17l-1.6.7L19 19.3l-.7-1.6L16.7 17l1.6-.4L19 15z"/></svg>
+                      <span data-design-text-token="label-sm">Ask the Tutor</span>
+                    </button>
+                    <button type="button" data-action="practice" data-topic="Task Cancellation & Timeouts" class="topic-action-btn inline-flex items-center rounded bg-primary text-on-primary px-gutter-sm py-gutter-xs font-label text-label-sm hover:bg-on-primary-container">
+                      <span data-design-text-token="label-sm">Practice this topic</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Section 4: Recommended Revision -->
+          <section aria-label="Recommended revision" class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-sm">
+            <div class="flex items-center gap-gutter-xs">
+              <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md text-secondary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z"/></svg>
+              <h2 class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Recommended revision</h2>
+            </div>
+            <ul class="flex flex-col gap-gutter-xs font-body text-body-md text-on-surface-variant">
+              <li class="flex items-start gap-gutter-xs">
+                <span class="font-mono text-mono-sm text-primary mt-0.5">01</span>
+                <span>Review <strong class="text-on-surface font-medium">ExceptionGroup</strong> error handling in AsyncIO Module 3, then run a 5-question drill on <code class="font-mono text-mono-sm bg-surface-container-low px-1 rounded-sm">asyncio.gather</code>.</span>
+              </li>
+              <li class="flex items-start gap-gutter-xs">
+                <span class="font-mono text-mono-sm text-primary mt-0.5">02</span>
+                <span>Revisit <strong class="text-on-surface font-medium">asyncio.to_thread()</strong> patterns for offloading blocking file/network calls before your next timed quiz.</span>
+              </li>
+            </ul>
+          </section>
+
+          <!-- Section 5: Compact Strong Topics -->
+          <section aria-label="Strong topics" class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <h2 class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Strong topics</h2>
+              <span class="font-label text-label-sm text-success">On track</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
+              <div class="rounded border border-outline-variant bg-surface p-gutter-sm flex items-center justify-between gap-gutter-sm">
+                <div class="flex flex-col min-w-0">
+                  <span class="font-label text-label-md text-on-surface truncate">TaskGroup Basics</span>
+                  <span class="font-mono text-mono-sm text-on-surface-variant">1 missed</span>
+                </div>
+                <span class="font-mono text-mono-md text-success tabular-nums shrink-0">91%</span>
+              </div>
+              <div class="rounded border border-outline-variant bg-surface p-gutter-sm flex items-center justify-between gap-gutter-sm">
+                <div class="flex flex-col min-w-0">
+                  <span class="font-label text-label-md text-on-surface truncate">Async Generators</span>
+                  <span class="font-mono text-mono-sm text-on-surface-variant">1 missed</span>
+                </div>
+                <span class="font-mono text-mono-md text-success tabular-nums shrink-0">88%</span>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- Action Feedback Toast -->
+        <div id="action-toast" role="status" aria-live="polite" class="hidden fixed top-6 right-6 z-40 rounded-md border border-primary/30 bg-surface-container-lowest px-gutter-md py-gutter-sm shadow-lg flex items-center gap-gutter-sm">
+          <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3zM5 16l.9 2.1L8 19l-2.1.9L5 22l-.9-2.1L2 19l2.1-.9L5 16zM19 15l.7 1.6L21.3 17l-1.6.7L19 19.3l-.7-1.6L16.7 17l1.6-.4L19 15z"/></svg>
+          <span id="action-toast-text" class="font-body text-body-md text-on-surface">Opening AI Tutor…</span>
+        </div>
+      </main>
+    </div>
+    </div>
+
+    <!-- Full-width Page Footer -->
+    <footer class="w-full bg-surface-container-lowest border-t border-outline-variant px-gutter-xl py-gutter-md">
+      <div class="w-full flex flex-wrap items-center justify-between gap-gutter-md text-body-sm font-body text-on-surface-variant">
+        <div class="flex items-center gap-gutter-sm">
+          <span class="font-label text-label-md text-on-surface">Meridian Learn</span>
+          <span class="text-outline-variant" aria-hidden="true">·</span>
+          <span>Applied AI Cohort · © 2026 Meridian Learn</span>
+        </div>
+        <nav aria-label="Footer links" class="flex flex-wrap items-center gap-gutter-md font-label text-label-sm">
+          <a href="#courses" class="hover:text-on-surface transition-colors">Courses</a>
+          <a href="#assignments" class="hover:text-on-surface transition-colors">Assignments</a>
+          <a href="#quizzes" class="hover:text-on-surface transition-colors">Quizzes</a>
+          <a href="#help" class="hover:text-on-surface transition-colors">Help &amp; Support</a>
+          <a href="#privacy" class="hover:text-on-surface transition-colors">Privacy</a>
+          <a href="#terms" class="hover:text-on-surface transition-colors">Terms</a>
+        </nav>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      function animateCounter(el, rawValue, duration, startFrom) {
+        if (reducedMotion || !el) { if (el) el.textContent = rawValue; return; }
+        const match = String(rawValue).trim().match(/^(\d+)(%?)$/);
+        if (!match) { el.textContent = rawValue; return; }
+        const target = parseInt(match[1], 10);
+        const suffix = match[2];
+        const from = typeof startFrom === 'number' && !isNaN(startFrom) ? startFrom : 0;
+        if (from === target) { el.textContent = rawValue; return; }
+        const dur = duration || 800;
+        const start = performance.now();
+        (function tick(now) {
+          const p = Math.min(1, (now - start) / dur);
+          const eased = 1 - Math.pow(1 - p, 3);
+          el.textContent = Math.round(from + (target - from) * eased) + suffix;
+          if (p < 1) requestAnimationFrame(tick);
+        })(start);
+      }
+
+      const RANGE_DATA = {
+        '7d': { avg: '86%', trend: '+4% last 7d', total: '2', tag: 'Last 7 days', weak: '3', latest: '88%', latestName: 'Midterm Check', latestDate: 'Completed Dec 14', countLabel: 'Last 2 quizzes' },
+        '30d': { avg: '84%', trend: '+6% last 14d', total: '5', tag: 'Last 30 days', weak: '3', latest: '88%', latestName: 'Midterm Check', latestDate: 'Completed Dec 14', countLabel: 'Last 5 quizzes' },
+        '90d': { avg: '82%', trend: '+9% last 90d', total: '8', tag: 'Last 90 days', weak: '3', latest: '88%', latestName: 'Midterm Check', latestDate: 'Completed Dec 14', countLabel: 'Last 8 quizzes' }
+      };
+
+      const trendPath = document.getElementById('chart-trend-path');
+      const rangeTabs = document.querySelectorAll('.range-tab');
+      rangeTabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          const r = tab.getAttribute('data-range');
+          rangeTabs.forEach(function (t) {
+            const on = t === tab;
+            t.setAttribute('aria-selected', String(on));
+            t.classList.toggle('bg-primary', on);
+            t.classList.toggle('text-on-primary', on);
+            t.classList.toggle('shadow-sm', on);
+            t.classList.toggle('text-on-surface-variant', !on);
+          });
+          const d = RANGE_DATA[r];
+          if (!d) return;
+          const avgEl = document.getElementById('kpi-avg');
+          const totalEl = document.getElementById('kpi-total');
+          const weakEl = document.getElementById('kpi-weak');
+          const latestEl = document.getElementById('kpi-latest');
+          animateCounter(avgEl, d.avg, 320, parseInt(avgEl.textContent, 10));
+          document.getElementById('kpi-trend').textContent = d.trend;
+          animateCounter(totalEl, d.total, 320, parseInt(totalEl.textContent, 10));
+          document.getElementById('kpi-range-tag').textContent = d.tag;
+          animateCounter(weakEl, d.weak, 320, parseInt(weakEl.textContent, 10));
+          animateCounter(latestEl, d.latest, 320, parseInt(latestEl.textContent, 10));
+          document.getElementById('kpi-latest-name').textContent = d.latestName;
+          document.getElementById('kpi-latest-date').textContent = d.latestDate;
+          document.getElementById('chart-count-label').textContent = d.countLabel;
+          if (!reducedMotion) {
+            document.querySelectorAll('#chart-bars .chart-bar span:last-child').forEach(function (b, i) {
+              b.classList.add('is-range-updating');
+              b.style.transform = 'scaleY(0.72)';
+              b.style.transitionDelay = i * 35 + 'ms';
+              requestAnimationFrame(function () {
+                requestAnimationFrame(function () { b.style.transform = 'scaleY(1)'; });
+              });
+            });
+            if (trendPath) {
+              trendPath.classList.remove('is-drawn');
+              void trendPath.offsetWidth;
+              trendPath.classList.add('is-drawn');
+            }
+          }
+        });
+      });
+
+      if (!reducedMotion) {
+        ['kpi-avg', 'kpi-total', 'kpi-weak', 'kpi-latest'].forEach(function (id) {
+          const el = document.getElementById(id);
+          if (el) animateCounter(el, el.textContent, 800, 0);
+        });
+        document.querySelectorAll('#weak-topics-section [role="progressbar"] > div').forEach(function (bar, idx) {
+          const targetW = bar.style.width;
+          bar.classList.add('ml-progress-fill');
+          bar.style.transitionDelay = (idx * 75) + 'ms';
+          bar.style.width = '0%';
+          requestAnimationFrame(function () {
+            requestAnimationFrame(function () { bar.style.width = targetW; });
+          });
+        });
+        const chartBars = document.querySelectorAll('#chart-bars .chart-bar span:last-child');
+        chartBars.forEach(function (b, idx) {
+          b.classList.add('ml-chart-bar');
+          b.style.transform = 'scaleY(0)';
+          b.style.transitionDelay = idx * 65 + 'ms';
+        });
+        const chartSection = document.querySelector('section[aria-label="Scores over time"]');
+        if ('IntersectionObserver' in window && chartSection && chartBars.length) {
+          const io = new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) {
+              if (entry.isIntersecting) {
+                chartBars.forEach(function (b) { b.style.transform = 'scaleY(1)'; });
+                if (trendPath) trendPath.classList.add('is-drawn');
+                io.disconnect();
+              }
+            });
+          }, { threshold: 0.15 });
+          io.observe(chartSection);
+        } else {
+          chartBars.forEach(function (b) { b.style.transform = 'scaleY(1)'; });
+          if (trendPath) trendPath.classList.add('is-drawn');
+        }
+      } else if (trendPath) {
+        trendPath.classList.add('is-drawn');
+      }
+
+      // Chart Tooltip
+      const tooltip = document.getElementById('chart-tooltip');
+      const ttQuiz = document.getElementById('tt-quiz');
+      const ttDate = document.getElementById('tt-date');
+      const ttScore = document.getElementById('tt-score');
+      document.querySelectorAll('.chart-bar').forEach(function (bar) {
+        function showTip() {
+          ttQuiz.textContent = bar.getAttribute('data-quiz');
+          ttDate.textContent = bar.getAttribute('data-date');
+          ttScore.textContent = bar.getAttribute('data-score');
+          tooltip.classList.remove('hidden');
+        }
+        function hideTip() { tooltip.classList.add('hidden'); }
+        bar.addEventListener('mouseenter', showTip);
+        bar.addEventListener('focus', showTip);
+        bar.addEventListener('mouseleave', hideTip);
+        bar.addEventListener('blur', hideTip);
+      });
+
+      // Learning Action Buttons
+      const toast = document.getElementById('action-toast');
+      const toastText = document.getElementById('action-toast-text');
+      let toastTimer = null;
+      document.querySelectorAll('.topic-action-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const action = btn.getAttribute('data-action');
+          const topic = btn.getAttribute('data-topic');
+          toastText.textContent = action === 'tutor'
+            ? 'Opening AI Tutor with context: ' + topic
+            : 'Launching practice quiz for: ' + topic;
+          toast.classList.remove('hidden');
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(function () { toast.classList.add('hidden'); }, 2600);
+        });
+      });
+
+      // Internal Data State Handler
+      const liveEl = document.getElementById('dashboard-live');
+      const loadEl = document.getElementById('state-loading');
+      const emptyEl = document.getElementById('state-empty');
+      const errEl = document.getElementById('state-error');
+      const noWeakEl = document.getElementById('state-no-weak');
+      const weakSec = document.getElementById('weak-topics-section');
+
+      function setState(mode) {
+        if (loadEl) loadEl.classList.toggle('hidden', mode !== 'loading');
+        if (emptyEl) emptyEl.classList.toggle('hidden', mode !== 'empty');
+        if (errEl) errEl.classList.toggle('hidden', mode !== 'error');
+        if (liveEl) liveEl.classList.toggle('hidden', mode === 'loading' || mode === 'empty');
+        if (noWeakEl && weakSec) {
+          noWeakEl.classList.toggle('hidden', mode !== 'no-weak');
+          weakSec.classList.toggle('hidden', mode === 'no-weak');
+        }
+      }
+      const retryBtn = document.getElementById('btn-retry-load');
+      if (retryBtn) retryBtn.addEventListener('click', function () { setState('default'); });
+    })();
+  </script>
+  <script>
+    (function () {
+      const desktopSidebar = document.getElementById('desktop-sidebar');
+      const sidebarToggleBtn = document.getElementById('sidebar-toggle-btn');
+      if (desktopSidebar && sidebarToggleBtn) {
+        sidebarToggleBtn.addEventListener('click', function () {
+          const isCollapsed = desktopSidebar.getAttribute('data-collapsed') === 'true';
+          const next = !isCollapsed;
+          desktopSidebar.setAttribute('data-collapsed', String(next));
+          sidebarToggleBtn.setAttribute('aria-expanded', String(!next));
+          sidebarToggleBtn.setAttribute('aria-label', next ? 'Expand sidebar' : 'Collapse sidebar');
+        });
+      }
+    })();
+  </script>
+</body></html>

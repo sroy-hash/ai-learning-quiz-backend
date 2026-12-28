@@ -1,0 +1,376 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quiz Result (Mobile) — Meridian Learn</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'prussian-slate': '#284B63',
+        'ming-teal': '#3C6E71',
+        'graphite': '#353535',
+        'platinum-gray': '#D9D9D9',
+        'pure-white': '#FFFFFF',
+        'primary': '#284B63',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#E6F2FF',
+        'on-primary-container': '#0C344A',
+        'secondary': '#3C6E71',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#C6FAFD',
+        'on-secondary-container': '#003739',
+        'surface': '#FCFCFF',
+        'surface-container-low': '#F3F0F0',
+        'surface-container': '#ECEFEF',
+        'surface-container-high': '#E4E2E1',
+        'surface-container-lowest': '#FFFFFF',
+        'on-surface': '#353535',
+        'on-surface-variant': '#5A5F64',
+        'outline': '#72787D',
+        'outline-variant': '#D9D9D9',
+        'success': '#1B6D24',
+        'on-success': '#FFFFFF',
+        'success-container': '#C8FFBF',
+        'on-success-container': '#003909',
+        'warning': '#9B4500',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFEDE5',
+        'on-warning-container': '#532200',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690005',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Text:wght@500;600;700&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  
+    /* Meridian Subtle Motion System */
+    @keyframes meridianEnter {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes meridianSurfaceIn {
+      from { opacity: 0; transform: translateY(4px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes meridianBarIn {
+      from { opacity: 0.7; transform: scaleY(0.88); }
+      to { opacity: 1; transform: scaleY(1); }
+    }
+    main > * {
+      animation: meridianEnter 220ms cubic-bezier(0.2, 0, 0, 1) both;
+    }
+    main > *:nth-child(2) { animation-delay: 40ms; }
+    main > *:nth-child(3) { animation-delay: 80ms; }
+    main > *:nth-child(4) { animation-delay: 120ms; }
+    main > *:nth-child(5) { animation-delay: 160ms; }
+    main > *:nth-child(6) { animation-delay: 180ms; }
+    button, a, input, select, textarea, [role="tab"], summary {
+      transition: background-color 160ms cubic-bezier(0.2, 0, 0, 1), border-color 160ms cubic-bezier(0.2, 0, 0, 1), color 160ms cubic-bezier(0.2, 0, 0, 1), box-shadow 160ms cubic-bezier(0.2, 0, 0, 1), transform 160ms cubic-bezier(0.2, 0, 0, 1), opacity 160ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    button:active:not(:disabled), [role="tab"]:active {
+      transform: scale(0.985);
+    }
+    aside[data-sidebar] nav a .material-symbols-outlined {
+      transition: color 160ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    main article,
+    main section > .grid > div[class*="border-outline-variant"],
+    main section > .grid > article {
+      transition: border-color 180ms cubic-bezier(0.2, 0, 0, 1), box-shadow 180ms cubic-bezier(0.2, 0, 0, 1), transform 180ms cubic-bezier(0.2, 0, 0, 1), background-color 180ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    main article:hover,
+    main section > .grid > article:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(40, 75, 99, 0.06);
+    }
+    tbody tr {
+      transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    tbody tr:hover {
+      background-color: rgba(40, 75, 99, 0.03);
+    }
+    div[style*="width:"] {
+      transition: width 240ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    .items-end > div > div[class*="rounded-t"] {
+      transform-origin: bottom;
+      animation: meridianBarIn 240ms cubic-bezier(0.2, 0, 0, 1) both;
+    }
+    [role="dialog"]:not([hidden]) > div,
+    [role="menu"]:not([hidden]),
+    #notif-dropdown:not([hidden]),
+    #profile-dropdown:not([hidden]),
+    aside#mob-sidebar:not([hidden]) {
+      animation: meridianSurfaceIn 180ms cubic-bezier(0.2, 0, 0, 1) both;
+    }
+    [role="alert"]:not([hidden]),
+    #upload-feedback:not([hidden]),
+    [id*="toast"]:not([hidden]) {
+      animation: meridianEnter 180ms cubic-bezier(0.2, 0, 0, 1) both;
+    }
+    details[open] > *:not(summary) {
+      animation: meridianEnter 180ms cubic-bezier(0.2, 0, 0, 1) both;
+    }
+    #drop-zone, [data-dropzone] {
+      transition: border-color 180ms cubic-bezier(0.2, 0, 0, 1), background-color 180ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      main > *,
+      .items-end > div > div[class*="rounded-t"],
+      [role="dialog"]:not([hidden]) > div,
+      [role="menu"]:not([hidden]),
+      #notif-dropdown:not([hidden]),
+      #profile-dropdown:not([hidden]),
+      aside#mob-sidebar:not([hidden]),
+      [role="alert"]:not([hidden]),
+      #upload-feedback:not([hidden]),
+      [id*="toast"]:not([hidden]),
+      details[open] > *:not(summary) { animation: none !important; }
+      button, a, input, select, textarea, [role="tab"], summary,
+      aside[data-sidebar], aside[data-sidebar] [data-sidebar-arrow], aside[data-sidebar] nav a .material-symbols-outlined,
+      main article, main section > .grid > div[class*="border-outline-variant"], main section > .grid > article,
+      tbody tr, div[style*="width:"], #drop-zone, [data-dropzone] { transition: none !important; }
+      button:active:not(:disabled), [role="tab"]:active, main article:hover, main section > .grid > article:hover { transform: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased">
+  <div class="min-h-screen flex flex-col bg-surface">
+    <!-- Contextual Detail Header -->
+    <header class="sticky top-0 z-20 bg-surface-container-lowest border-b border-outline-variant px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm">
+      <div class="flex items-center gap-gutter-sm min-w-0">
+        <a href="#quizzes" aria-label="Back to quizzes" class="inline-flex items-center justify-center w-9 h-9 rounded bg-surface-container-lowest text-on-surface border border-outline-variant shrink-0">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
+        </a>
+        <div class="flex flex-col min-w-0">
+          <h1 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Quiz result</h1>
+          <span class="font-body text-body-sm text-on-surface-variant truncate" data-design-text-token="body-sm">Week 2 Quiz — AsyncIO</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 px-gutter-md py-gutter-lg flex flex-col gap-gutter-md">
+      <!-- Score Summary Card -->
+      <section class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <span class="inline-flex items-center rounded-full bg-success-container text-on-success-container px-gutter-sm py-gutter-xs font-label text-label-sm" data-design-text-token="label-sm">Completed</span>
+          <span class="font-body text-body-sm text-on-surface-variant tabular-nums" data-design-text-token="body-sm">Dec 12 · 11m 18s</span>
+        </div>
+
+        <div class="flex items-baseline justify-between gap-gutter-sm">
+          <div class="flex flex-col">
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Final score</span>
+            <span class="font-headline text-display-lg-mobile text-success tabular-nums" data-design-text-token="display-lg-mobile">85%</span>
+          </div>
+          <span class="font-mono text-mono-md text-on-surface-variant tabular-nums" data-design-text-token="mono-md">17 / 20 correct</span>
+        </div>
+
+        <button type="button" class="w-full inline-flex items-center justify-center gap-gutter-xs rounded bg-secondary text-on-secondary px-gutter-md py-gutter-sm font-label text-label-lg">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">auto_awesome</span>
+          <span data-design-text-token="label-lg">Ask the tutor</span>
+        </button>
+      </section>
+
+      <!-- Question 1: Incorrect -->
+      <article class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-md">
+        <header class="flex items-start justify-between gap-gutter-sm">
+          <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">Question 1 · asyncio.gather</span>
+          <span class="inline-flex items-center gap-gutter-xs shrink-0 rounded-full bg-error-container text-on-error-container px-gutter-sm py-gutter-xs font-label text-label-sm" data-design-text-token="label-sm">Incorrect</span>
+        </header>
+
+        <h2 class="font-title text-title-md text-on-surface text-balance" data-design-text-token="title-md">
+          What happens by default when one coroutine passed to asyncio.gather() raises an exception?
+        </h2>
+
+        <div class="flex flex-col gap-gutter-sm">
+          <div class="rounded border border-error bg-error-container p-gutter-sm flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-on-error-container" data-design-text-token="label-sm">Your answer</span>
+            <span class="font-body text-body-md text-on-error-container" data-design-text-token="body-md">All other running tasks are immediately cancelled</span>
+          </div>
+          <div class="rounded border border-success bg-success-container p-gutter-sm flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-on-success-container" data-design-text-token="label-sm">Correct answer</span>
+            <span class="font-body text-body-md text-on-success-container" data-design-text-token="body-md">The exception propagates immediately while sibling tasks keep running</span>
+          </div>
+        </div>
+
+        <div class="bg-surface-container-low rounded p-gutter-sm flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Explanation</span>
+          <p class="font-body text-body-md text-on-surface text-pretty" data-design-text-token="body-md">
+            With return_exceptions=False, gather() raises the first exception right away without cancelling remaining awaitables. Use asyncio.TaskGroup for structured cancellation.
+          </p>
+        </div>
+
+        <footer class="pt-gutter-sm border-t border-outline-variant">
+          <button type="button" class="w-full inline-flex items-center justify-center gap-gutter-xs rounded border border-outline-variant bg-surface-container-lowest text-secondary px-gutter-md py-gutter-xs font-label text-label-md">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">auto_awesome</span>
+            <span data-design-text-token="label-md">Ask the tutor</span>
+          </button>
+        </footer>
+      </article>
+
+      <!-- Question 2: Correct -->
+      <article class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-md">
+        <header class="flex items-start justify-between gap-gutter-sm">
+          <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">Question 2 · Event Loop</span>
+          <span class="inline-flex items-center gap-gutter-xs shrink-0 rounded-full bg-success-container text-on-success-container px-gutter-sm py-gutter-xs font-label text-label-sm" data-design-text-token="label-sm">Correct</span>
+        </header>
+
+        <h2 class="font-title text-title-md text-on-surface text-balance" data-design-text-token="title-md">
+          Where is the await keyword syntactically valid in Python?
+        </h2>
+
+        <div class="rounded border border-success bg-success-container p-gutter-sm flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-sm text-on-success-container" data-design-text-token="label-sm">Your answer (Correct)</span>
+          <span class="font-body text-body-md text-on-success-container" data-design-text-token="body-md">Only inside an async def coroutine body</span>
+        </div>
+
+        <div class="bg-surface-container-low rounded p-gutter-sm flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Explanation</span>
+          <p class="font-body text-body-md text-on-surface text-pretty" data-design-text-token="body-md">
+            await suspends the enclosing coroutine until the awaited object resolves. Calling await outside async def raises a SyntaxError.
+          </p>
+        </div>
+
+        <footer class="pt-gutter-sm border-t border-outline-variant">
+          <button type="button" class="w-full inline-flex items-center justify-center gap-gutter-xs rounded border border-outline-variant bg-surface-container-lowest text-secondary px-gutter-md py-gutter-xs font-label text-label-md">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">auto_awesome</span>
+            <span data-design-text-token="label-md">Ask the tutor</span>
+          </button>
+        </footer>
+      </article>
+
+      <!-- Question 3: Incorrect -->
+      <article class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-md">
+        <header class="flex items-start justify-between gap-gutter-sm">
+          <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">Question 3 · Blocking I/O</span>
+          <span class="inline-flex items-center gap-gutter-xs shrink-0 rounded-full bg-error-container text-on-error-container px-gutter-sm py-gutter-xs font-label text-label-sm" data-design-text-token="label-sm">Incorrect</span>
+        </header>
+
+        <h2 class="font-title text-title-md text-on-surface text-balance" data-design-text-token="title-md">
+          Which helper offloads a synchronous blocking function without stalling the event loop?
+        </h2>
+
+        <div class="flex flex-col gap-gutter-sm">
+          <div class="rounded border border-error bg-error-container p-gutter-sm flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-on-error-container" data-design-text-token="label-sm">Your answer</span>
+            <span class="font-body text-body-md text-on-error-container" data-design-text-token="body-md">asyncio.create_task(fn())</span>
+          </div>
+          <div class="rounded border border-success bg-success-container p-gutter-sm flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-on-success-container" data-design-text-token="label-sm">Correct answer</span>
+            <span class="font-body text-body-md text-on-success-container" data-design-text-token="body-md">await asyncio.to_thread(fn)</span>
+          </div>
+        </div>
+
+        <div class="bg-surface-container-low rounded p-gutter-sm flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Explanation</span>
+          <p class="font-body text-body-md text-on-surface text-pretty" data-design-text-token="body-md">
+            create_task() only schedules coroutines on the same thread. asyncio.to_thread() runs blocking callables in a ThreadPoolExecutor.
+          </p>
+        </div>
+
+        <footer class="pt-gutter-sm border-t border-outline-variant">
+          <button type="button" class="w-full inline-flex items-center justify-center gap-gutter-xs rounded border border-outline-variant bg-surface-container-lowest text-secondary px-gutter-md py-gutter-xs font-label text-label-md">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">auto_awesome</span>
+            <span data-design-text-token="label-md">Ask the tutor</span>
+          </button>
+        </footer>
+      </article>
+    </main>
+    <footer class="bg-surface-container-lowest border-t border-outline-variant px-gutter-md py-gutter-md">
+      <div class="flex flex-col items-center text-center gap-gutter-xs">
+        <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Meridian Learn</span>
+        <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">AI Quiz &amp; Assessment Platform · © 2026</span>
+        <nav aria-label="Footer links" class="flex flex-wrap items-center justify-center gap-gutter-sm font-label text-label-sm text-on-surface-variant">
+          <a href="#privacy" class="hover:text-primary">Privacy</a>
+          <span class="text-outline-variant" aria-hidden="true">·</span>
+          <a href="#terms" class="hover:text-primary">Terms</a>
+          <span class="text-outline-variant" aria-hidden="true">·</span>
+          <a href="#support" class="hover:text-primary">Support</a>
+          <span class="text-outline-variant" aria-hidden="true">·</span>
+          <a href="#help" class="hover:text-primary">Help</a>
+        </nav>
+      </div>
+    </footer>
+  </div>
+
+
+</body></html>

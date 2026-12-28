@@ -1,0 +1,698 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quiz Result (Mobile) — Meridian Learn</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'prussian-slate': '#284B63',
+        'ming-teal': '#3C6E71',
+        'graphite': '#353535',
+        'platinum-gray': '#D9D9D9',
+        'pure-white': '#FFFFFF',
+        'primary': '#284B63',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#E6F2FF',
+        'on-primary-container': '#0C344A',
+        'secondary': '#3C6E71',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#C6FAFD',
+        'on-secondary-container': '#003739',
+        'surface': '#FCFCFF',
+        'surface-container-low': '#F3F0F0',
+        'surface-container': '#ECEFEF',
+        'surface-container-high': '#E4E2E1',
+        'surface-container-lowest': '#FFFFFF',
+        'on-surface': '#353535',
+        'on-surface-variant': '#5A5F64',
+        'outline': '#72787D',
+        'outline-variant': '#D9D9D9',
+        'success': '#1B6D24',
+        'on-success': '#FFFFFF',
+        'success-container': '#C8FFBF',
+        'on-success-container': '#003909',
+        'warning': '#9B4500',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFEDE5',
+        'on-warning-container': '#532200',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#690005',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Text:wght@500;600;700&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    @keyframes meridianEnter {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes mlBackdropIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes mlDrawerIn {
+      from { transform: translateX(-100%); }
+      to { transform: translateX(0); }
+    }
+    main > * {
+      animation: meridianEnter 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    main > *:nth-child(2) { animation-delay: 40ms; }
+    main > *:nth-child(3) { animation-delay: 80ms; }
+    main > *:nth-child(4) { animation-delay: 120ms; }
+    main > *:nth-child(5) { animation-delay: 160ms; }
+    button, a, input, select, textarea, [role="tab"] {
+      transition: background-color 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms cubic-bezier(0.22, 1, 0.36, 1), color 180ms cubic-bezier(0.22, 1, 0.36, 1), transform 140ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease-out;
+    }
+    button:active:not(:disabled), [role="tab"]:active {
+      transform: scale(0.98);
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    section, article {
+      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), border-color 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes mlCheckDraw {
+      from { stroke-dashoffset: 24; }
+      to { stroke-dashoffset: 0; }
+    }
+    @keyframes mlDetailsFade {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .ml-metric-tile {
+      animation: meridianEnter 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+      transition: background-color 200ms ease-out, border-color 200ms ease-out, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .ml-metric-tile:nth-child(1) { animation-delay: 80ms; }
+    .ml-metric-tile:nth-child(2) { animation-delay: 140ms; }
+    .ml-metric-tile:nth-child(3) { animation-delay: 200ms; }
+    .ml-metric-tile:nth-child(4) { animation-delay: 260ms; }
+    #question-list article {
+      animation: meridianEnter 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    #question-list article:nth-child(1) { animation-delay: 120ms; }
+    #question-list article:nth-child(2) { animation-delay: 190ms; }
+    #question-list article:nth-child(3) { animation-delay: 260ms; }
+    article:hover {
+      transform: translateY(-2.5px);
+      border-color: #3C6E71;
+      box-shadow: 0 6px 18px -6px rgba(40, 75, 99, 0.12), 0 2px 6px -2px rgba(40, 75, 99, 0.06);
+    }
+    #question-list article .rounded.border {
+      transition: background-color 200ms ease-out, border-color 200ms ease-out, color 200ms ease-out;
+    }
+    #question-list details {
+      overflow: hidden;
+      transition: background-color 200ms ease-out, border-color 200ms ease-out;
+    }
+    #question-list details summary svg {
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #question-list details[open] > p {
+      animation: mlDetailsFade 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    #btn-tutor-summary:hover,
+    .btn-ask-question:hover {
+      transform: translateY(-1.5px);
+      box-shadow: 0 4px 12px -2px rgba(60, 110, 113, 0.24);
+    }
+    #btn-tutor-summary:active:not(:disabled),
+    .btn-ask-question:active:not(:disabled) {
+      transform: scale(0.98);
+      box-shadow: none;
+    }
+    .ml-check-path {
+      stroke-dasharray: 24;
+      stroke-dashoffset: 0;
+      animation: mlCheckDraw 480ms cubic-bezier(0.22, 1, 0.36, 1) 220ms both;
+    }
+    .ml-ring-progress {
+      transition: stroke-dashoffset 850ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #app-nav-backdrop:not(.hidden) {
+      animation: mlBackdropIn 220ms ease-out both;
+    }
+    #app-nav-drawer:not(.hidden) {
+      animation: mlDrawerIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      main > *, .ml-metric-tile, #question-list article, #question-list details[open] > p, .ml-check-path, #app-nav-backdrop:not(.hidden), #app-nav-drawer:not(.hidden) { animation: none !important; }
+      button, a, input, select, textarea, [role="tab"], section, article, .ml-ring-progress, .ml-metric-tile, #question-list details, #question-list details summary svg, #question-list article .rounded.border { transition: none !important; }
+      button:active:not(:disabled), [role="tab"]:active, article:hover, #btn-tutor-summary:hover, .btn-ask-question:hover { transform: none !important; box-shadow: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased">
+  <div class="min-h-screen flex flex-col bg-surface">
+    <!-- Contextual Detail Header -->
+    <header class="sticky top-0 z-20 bg-surface-container-lowest border-b border-outline-variant px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm">
+      <div class="flex items-center gap-gutter-sm min-w-0">
+        <button id="btn-open-nav" type="button" aria-expanded="false" aria-controls="app-nav-drawer" aria-label="Open navigation" class="inline-flex items-center justify-center w-9 h-9 rounded bg-surface-container-lowest text-on-surface border border-outline-variant hover:bg-surface-container-low shrink-0">
+          <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <a href="#quizzes" aria-label="Back to quizzes" class="inline-flex items-center justify-center w-9 h-9 rounded bg-surface-container-lowest text-on-surface border border-outline-variant shrink-0">
+          <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        </a>
+        <div class="flex flex-col min-w-0">
+          <h1 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Quiz result</h1>
+          <span class="font-body text-body-sm text-on-surface-variant truncate" data-design-text-token="body-sm">Week 2 Quiz — AsyncIO</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 px-gutter-md py-gutter-md flex flex-col gap-gutter-md">
+      <!-- Score Summary Card -->
+      <section class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <span class="inline-flex items-center rounded-full bg-success-container text-on-success-container px-gutter-sm py-gutter-xs font-label text-label-sm" data-design-text-token="label-sm">Completed</span>
+          <span class="font-body text-body-sm text-on-surface-variant tabular-nums" data-design-text-token="body-sm">Dec 12 · 11m 18s</span>
+        </div>
+
+        <div class="flex items-center gap-gutter-md">
+          <div class="relative w-20 h-20 shrink-0" role="img" aria-label="Final score 85 percent, 17 out of 20 correct">
+            <svg viewBox="0 0 100 100" class="w-full h-full -rotate-90">
+              <circle cx="50" cy="50" r="42" fill="none" stroke="#E4E2E1" stroke-width="8"></circle>
+              <circle cx="50" cy="50" r="42" fill="none" stroke="#1B6D24" stroke-width="8" stroke-linecap="round" stroke-dasharray="263.89" stroke-dashoffset="39.58"></circle>
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center">
+              <span class="font-mono text-headline-sm font-bold text-success tabular-nums" data-design-text-token="headline-sm">85%</span>
+            </div>
+          </div>
+
+          <div class="flex flex-col min-w-0">
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Final score</span>
+            <span class="font-mono text-mono-md text-on-surface tabular-nums" data-design-text-token="mono-md">17 / 20 correct</span>
+            <p class="font-body text-body-sm text-on-surface-variant mt-0.5" data-design-text-token="body-sm">
+              Strong event-loop grasp. Review <span class="font-mono">gather()</span> and <span class="font-mono">to_thread()</span>.
+            </p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-4 gap-1.5 pt-gutter-xs border-t border-outline-variant text-center">
+          <div class="ml-metric-tile p-1.5 rounded bg-success-container/50">
+            <div class="font-mono text-mono-sm text-on-success-container tabular-nums">17</div>
+            <div class="font-label text-label-sm text-on-success-container">Correct</div>
+          </div>
+          <div class="ml-metric-tile p-1.5 rounded bg-error-container/50">
+            <div class="font-mono text-mono-sm text-on-error-container tabular-nums">3</div>
+            <div class="font-label text-label-sm text-on-error-container">Incorrect</div>
+          </div>
+          <div class="ml-metric-tile p-1.5 rounded bg-surface-container-low">
+            <div class="font-mono text-mono-sm text-on-surface tabular-nums">0</div>
+            <div class="font-label text-label-sm text-on-surface-variant">Skipped</div>
+          </div>
+          <div class="ml-metric-tile p-1.5 rounded bg-surface-container-low">
+            <div class="font-mono text-mono-sm text-on-surface tabular-nums">20</div>
+            <div class="font-label text-label-sm text-on-surface-variant">Total</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-gutter-xs pt-gutter-xs">
+          <button id="btn-tutor-summary" type="button" class="inline-flex items-center justify-center gap-gutter-xs rounded bg-secondary text-on-secondary px-gutter-sm py-gutter-sm font-label text-label-md hover:bg-on-secondary-container">
+            <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3zM5 16l.9 2.1L8 19l-2.1.9L5 22l-.9-2.1L2 19l2.1-.9L5 16zM19 15l.7 1.6L21.3 17l-1.6.7L19 19.3l-.7-1.6L16.7 17l1.6-.4L19 15z"/></svg>
+            <span data-design-text-token="label-md">Ask the tutor</span>
+          </button>
+          <a href="#take-quiz" class="inline-flex items-center justify-center gap-gutter-xs rounded bg-primary text-on-primary px-gutter-sm py-gutter-sm font-label text-label-md hover:bg-on-primary-container">
+            <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5"/></svg>
+            <span data-design-text-token="label-md">Retry quiz</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- Compact Filter Tabs -->
+      <div role="tablist" aria-label="Filter questions" class="grid grid-cols-3 gap-1 bg-surface-container-low p-1 rounded border border-outline-variant">
+        <button role="tab" aria-selected="true" data-filter="all" class="py-1.5 rounded-sm bg-primary text-on-primary font-label text-label-md">
+          <span data-design-text-token="label-md">All (4)</span>
+        </button>
+        <button role="tab" aria-selected="false" data-filter="incorrect" class="py-1.5 rounded-sm text-on-surface-variant font-label text-label-md">
+          <span data-design-text-token="label-md">Incorrect (2)</span>
+        </button>
+        <button role="tab" aria-selected="false" data-filter="correct" class="py-1.5 rounded-sm text-on-surface-variant font-label text-label-md">
+          <span data-design-text-token="label-md">Correct (2)</span>
+        </button>
+      </div>
+
+      <!-- Question Review List -->
+      <section id="question-list" class="flex flex-col gap-gutter-md">
+        <!-- Question 1: Incorrect -->
+        <article data-status="incorrect" data-question="What happens by default when one coroutine passed to asyncio.gather() raises an exception?" data-learner="All other running tasks are immediately cancelled" data-correct="The exception propagates immediately while sibling tasks keep running" data-topic="asyncio.gather" class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+          <header class="flex items-start justify-between gap-gutter-sm">
+            <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">Question 1 · asyncio.gather</span>
+            <span class="inline-flex items-center gap-1 shrink-0 rounded-full bg-error-container text-on-error-container px-gutter-sm py-0.5 font-label text-label-sm" data-design-text-token="label-sm">
+              <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-[14px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15 9-6 6M9 9l6 6"/></svg>
+              <span>Incorrect</span>
+            </span>
+          </header>
+
+          <h2 class="font-title text-title-md text-on-surface text-balance" data-design-text-token="title-md">
+            What happens by default when one coroutine passed to asyncio.gather() raises an exception?
+          </h2>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="rounded border border-error bg-error-container p-gutter-sm flex flex-col gap-0.5">
+              <span class="font-label text-label-sm text-on-error-container" data-design-text-token="label-sm">Your answer</span>
+              <span class="font-body text-body-md text-on-error-container" data-design-text-token="body-md">All other running tasks are immediately cancelled</span>
+            </div>
+            <div class="rounded border border-success bg-success-container p-gutter-sm flex flex-col gap-0.5">
+              <span class="font-label text-label-sm text-on-success-container" data-design-text-token="label-sm">Correct answer</span>
+              <span class="font-body text-body-md text-on-success-container" data-design-text-token="body-md">The exception propagates immediately while sibling tasks keep running</span>
+            </div>
+          </div>
+
+          <details class="bg-surface-container-low rounded border border-outline-variant/60 p-gutter-sm group">
+            <summary class="cursor-pointer list-none flex items-center justify-between font-label text-label-sm text-on-surface-variant">
+              <span data-design-text-token="label-sm">Explanation</span>
+              <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-[18px] transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <p class="mt-gutter-xs font-body text-body-md text-on-surface text-pretty" data-design-text-token="body-md">
+              With return_exceptions=False, gather() raises the first exception right away without cancelling remaining awaitables. Use asyncio.TaskGroup for structured cancellation.
+            </p>
+          </details>
+
+          <footer class="pt-gutter-xs border-t border-outline-variant grid grid-cols-2 gap-gutter-xs">
+            <a href="#practice-topic" class="inline-flex items-center justify-center gap-1 rounded border border-outline-variant bg-surface-container-lowest text-primary px-gutter-sm py-1.5 font-label text-label-md">
+              <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-[16px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>
+              <span data-design-text-token="label-md">Practice topic</span>
+            </a>
+            <button type="button" class="btn-ask-question inline-flex items-center justify-center gap-1 rounded bg-secondary text-on-secondary px-gutter-sm py-1.5 font-label text-label-md">
+              <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-[16px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3zM5 16l.9 2.1L8 19l-2.1.9L5 22l-.9-2.1L2 19l2.1-.9L5 16zM19 15l.7 1.6L21.3 17l-1.6.7L19 19.3l-.7-1.6L16.7 17l1.6-.4L19 15z"/></svg>
+              <span data-design-text-token="label-md">Ask the tutor</span>
+            </button>
+          </footer>
+        </article>
+
+        <!-- Question 2: Correct -->
+        <article data-status="correct" data-question="Where is the await keyword syntactically valid in Python?" data-learner="Only inside an async def coroutine body" data-correct="Only inside an async def coroutine body" data-topic="Event Loop" class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+          <header class="flex items-start justify-between gap-gutter-sm">
+            <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">Question 2 · Event Loop</span>
+            <span class="inline-flex items-center gap-1 shrink-0 rounded-full bg-success-container text-on-success-container px-gutter-sm py-0.5 font-label text-label-sm" data-design-text-token="label-sm">
+              <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-[14px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></svg>
+              <span>Correct</span>
+            </span>
+          </header>
+
+          <h2 class="font-title text-title-md text-on-surface text-balance" data-design-text-token="title-md">
+            Where is the await keyword syntactically valid in Python?
+          </h2>
+
+          <div class="rounded border border-success bg-success-container p-gutter-sm flex flex-col gap-0.5">
+            <span class="font-label text-label-sm text-on-success-container" data-design-text-token="label-sm">Your answer (Correct)</span>
+            <span class="font-body text-body-md text-on-success-container" data-design-text-token="body-md">Only inside an async def coroutine body</span>
+          </div>
+
+          <details class="bg-surface-container-low rounded border border-outline-variant/60 p-gutter-sm group">
+            <summary class="cursor-pointer list-none flex items-center justify-between font-label text-label-sm text-on-surface-variant">
+              <span data-design-text-token="label-sm">Explanation</span>
+              <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-[18px] transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <p class="mt-gutter-xs font-body text-body-md text-on-surface text-pretty" data-design-text-token="body-md">
+              await suspends the enclosing coroutine until the awaited object resolves. Calling await outside async def raises a SyntaxError.
+            </p>
+          </details>
+
+          <footer class="pt-gutter-xs border-t border-outline-variant">
+            <button type="button" class="btn-ask-question w-full inline-flex items-center justify-center gap-gutter-xs rounded border border-outline-variant bg-surface-container-lowest text-secondary px-gutter-md py-1.5 font-label text-label-md">
+              <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3zM5 16l.9 2.1L8 19l-2.1.9L5 22l-.9-2.1L2 19l2.1-.9L5 16zM19 15l.7 1.6L21.3 17l-1.6.7L19 19.3l-.7-1.6L16.7 17l1.6-.4L19 15z"/></svg>
+              <span data-design-text-token="label-md">Ask the tutor</span>
+            </button>
+          </footer>
+        </article>
+
+        <!-- Question 3: Incorrect -->
+        <article data-status="incorrect" data-question="Which helper offloads a synchronous blocking function without stalling the event loop?" data-learner="asyncio.create_task(fn())" data-correct="await asyncio.to_thread(fn)" data-topic="Blocking I/O" class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+          <header class="flex items-start justify-between gap-gutter-sm">
+            <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums" data-design-text-token="mono-sm">Question 3 · Blocking I/O</span>
+            <span class="inline-flex items-center gap-1 shrink-0 rounded-full bg-error-container text-on-error-container px-gutter-sm py-0.5 font-label text-label-sm" data-design-text-token="label-sm">
+              <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-[14px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15 9-6 6M9 9l6 6"/></svg>
+              <span>Incorrect</span>
+            </span>
+          </header>
+
+          <h2 class="font-title text-title-md text-on-surface text-balance" data-design-text-token="title-md">
+            Which helper offloads a synchronous blocking function without stalling the event loop?
+          </h2>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="rounded border border-error bg-error-container p-gutter-sm flex flex-col gap-0.5">
+              <span class="font-label text-label-sm text-on-error-container" data-design-text-token="label-sm">Your answer</span>
+              <span class="font-body text-body-md text-on-error-container" data-design-text-token="body-md">asyncio.create_task(fn())</span>
+            </div>
+            <div class="rounded border border-success bg-success-container p-gutter-sm flex flex-col gap-0.5">
+              <span class="font-label text-label-sm text-on-success-container" data-design-text-token="label-sm">Correct answer</span>
+              <span class="font-body text-body-md text-on-success-container" data-design-text-token="body-md">await asyncio.to_thread(fn)</span>
+            </div>
+          </div>
+
+          <details class="bg-surface-container-low rounded border border-outline-variant/60 p-gutter-sm group">
+            <summary class="cursor-pointer list-none flex items-center justify-between font-label text-label-sm text-on-surface-variant">
+              <span data-design-text-token="label-sm">Explanation</span>
+              <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-[18px] transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <p class="mt-gutter-xs font-body text-body-md text-on-surface text-pretty" data-design-text-token="body-md">
+              create_task() only schedules coroutines on the same thread. asyncio.to_thread() runs blocking callables in a ThreadPoolExecutor.
+            </p>
+          </details>
+
+          <footer class="pt-gutter-xs border-t border-outline-variant grid grid-cols-2 gap-gutter-xs">
+            <a href="#practice-topic" class="inline-flex items-center justify-center gap-1 rounded border border-outline-variant bg-surface-container-lowest text-primary px-gutter-sm py-1.5 font-label text-label-md">
+              <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-[16px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>
+              <span data-design-text-token="label-md">Practice topic</span>
+            </a>
+            <button type="button" class="btn-ask-question inline-flex items-center justify-center gap-1 rounded bg-secondary text-on-secondary px-gutter-sm py-1.5 font-label text-label-md">
+              <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-[16px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3zM5 16l.9 2.1L8 19l-2.1.9L5 22l-.9-2.1L2 19l2.1-.9L5 16zM19 15l.7 1.6L21.3 17l-1.6.7L19 19.3l-.7-1.6L16.7 17l1.6-.4L19 15z"/></svg>
+              <span data-design-text-token="label-md">Ask the tutor</span>
+            </button>
+          </footer>
+        </article>
+      </section>
+
+      <!-- Bottom Navigation Links -->
+      <div class="flex items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
+        <a href="#course-detail" class="inline-flex items-center gap-1 font-label text-label-md text-primary hover:underline">
+          <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4a2 2 0 0 1-2-2zM22 5a2 2 0 0 0-2-2h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6a2 2 0 0 0 2-2z"/></svg>
+          <span data-design-text-token="label-md">Return to course</span>
+        </a>
+        <a href="#quizzes" class="inline-flex items-center gap-1 font-label text-label-md text-primary hover:underline">
+          <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+          <span data-design-text-token="label-md">Back to quizzes</span>
+        </a>
+      </div>
+    </main>
+
+    <!-- Page Footer -->
+    <footer class="mt-auto bg-surface-container-lowest border-t border-outline-variant px-gutter-md py-gutter-md">
+      <div class="flex flex-col gap-gutter-xs text-body-sm font-body text-on-surface-variant">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <span class="font-label text-label-md text-on-surface">Meridian Learn</span>
+          <span>© 2026</span>
+        </div>
+        <nav aria-label="Footer links" class="flex flex-wrap items-center gap-x-gutter-md gap-y-1 font-label text-label-sm">
+          <a href="#courses" class="hover:text-on-surface">Courses</a>
+          <a href="#quizzes" class="hover:text-on-surface">Quizzes</a>
+          <a href="#help" class="hover:text-on-surface">Help &amp; Support</a>
+          <a href="#privacy" class="hover:text-on-surface">Privacy</a>
+          <a href="#terms" class="hover:text-on-surface">Terms</a>
+        </nav>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Mobile Tutor Context Modal -->
+  <div id="tutor-context-modal" hidden role="dialog" aria-modal="true" aria-labelledby="tutor-modal-title" class="fixed inset-0 z-50 flex items-center justify-center p-gutter-md bg-on-surface/40">
+    <div class="w-full max-w-[358px] bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-md">
+      <div class="flex items-start justify-between gap-gutter-sm">
+        <div>
+          <h2 id="tutor-modal-title" class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">AI Tutor context</h2>
+          <p id="tutor-modal-topic" class="font-body text-body-sm text-on-surface-variant"></p>
+        </div>
+        <button id="btn-tutor-close" type="button" aria-label="Close tutor preview" class="inline-flex items-center justify-center w-8 h-8 rounded text-on-surface-variant hover:bg-surface-container-low">
+          <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="p-gutter-sm rounded bg-surface-container-low border border-outline-variant flex flex-col gap-1">
+        <p id="tutor-modal-question" class="font-body text-body-sm font-semibold text-on-surface"></p>
+        <span class="font-body text-body-sm text-on-error-container"><strong>Your answer:</strong> <span id="tutor-modal-learner"></span></span>
+        <span class="font-body text-body-sm text-on-success-container"><strong>Correct:</strong> <span id="tutor-modal-correct"></span></span>
+      </div>
+      <div class="flex flex-col gap-gutter-xs">
+        <a href="#tutor" class="w-full text-center rounded bg-secondary text-on-secondary px-gutter-md py-gutter-sm font-label text-label-lg">Open in AI Tutor</a>
+        <button id="btn-tutor-cancel" type="button" class="w-full rounded bg-surface-container-lowest text-primary border border-outline-variant px-gutter-md py-gutter-sm font-label text-label-lg">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const tabs = document.querySelectorAll('[data-filter]');
+      const cards = document.querySelectorAll('#question-list article');
+      const tutorModal = document.getElementById('tutor-context-modal');
+
+      tabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          const filter = tab.getAttribute('data-filter');
+          tabs.forEach(function (t) {
+            const active = t === tab;
+            t.setAttribute('aria-selected', String(active));
+            t.classList.toggle('bg-primary', active);
+            t.classList.toggle('text-on-primary', active);
+            t.classList.toggle('text-on-surface-variant', !active);
+          });
+          cards.forEach(function (card) {
+            const status = card.getAttribute('data-status');
+            const shouldHide = filter !== 'all' && status !== filter;
+            card.hidden = shouldHide;
+            if (!shouldHide && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+              card.style.animation = 'none';
+              card.offsetHeight;
+              card.style.animation = 'meridianEnter 240ms cubic-bezier(0.22, 1, 0.36, 1) both';
+            }
+          });
+        });
+      });
+
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!reducedMotion) {
+        document.querySelectorAll('#question-list details').forEach(function (details) {
+          const summary = details.querySelector('summary');
+          const content = details.querySelector('p');
+          if (!summary || !content) return;
+          summary.addEventListener('click', function (e) {
+            e.preventDefault();
+            if (details.dataset.animating === 'true') return;
+            details.dataset.animating = 'true';
+            const isOpen = details.open;
+            if (isOpen) {
+              const startHeight = details.offsetHeight;
+              details.style.height = startHeight + 'px';
+              content.style.transition = 'opacity 160ms ease-out';
+              content.style.opacity = '0';
+              requestAnimationFrame(function () {
+                details.style.transition = 'height 220ms cubic-bezier(0.22, 1, 0.36, 1)';
+                details.style.height = (summary.offsetHeight + 16) + 'px';
+              });
+              setTimeout(function () {
+                details.open = false;
+                details.style.height = '';
+                details.style.transition = '';
+                content.style.opacity = '';
+                content.style.transition = '';
+                details.dataset.animating = 'false';
+              }, 220);
+            } else {
+              const startHeight = details.offsetHeight;
+              details.open = true;
+              const endHeight = details.offsetHeight;
+              details.style.height = startHeight + 'px';
+              content.style.opacity = '0';
+              requestAnimationFrame(function () {
+                details.style.transition = 'height 220ms cubic-bezier(0.22, 1, 0.36, 1)';
+                details.style.height = endHeight + 'px';
+                content.style.transition = 'opacity 200ms ease-out 40ms';
+                content.style.opacity = '1';
+              });
+              setTimeout(function () {
+                details.style.height = '';
+                details.style.transition = '';
+                content.style.opacity = '';
+                content.style.transition = '';
+                details.dataset.animating = 'false';
+              }, 240);
+            }
+          });
+        });
+        document.querySelectorAll('#question-list .bg-success-container svg path:last-child').forEach(function (path) {
+          path.classList.add('ml-check-path');
+        });
+      }
+
+      document.querySelectorAll('.btn-ask-question').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const card = btn.closest('article');
+          document.getElementById('tutor-modal-topic').textContent = 'Topic: ' + card.getAttribute('data-topic');
+          document.getElementById('tutor-modal-question').textContent = card.getAttribute('data-question');
+          document.getElementById('tutor-modal-learner').textContent = card.getAttribute('data-learner');
+          document.getElementById('tutor-modal-correct').textContent = card.getAttribute('data-correct');
+          tutorModal.hidden = false;
+        });
+      });
+
+      document.getElementById('btn-tutor-summary').addEventListener('click', function () {
+        document.getElementById('tutor-modal-topic').textContent = 'Week 2 Quiz — AsyncIO (85% · 17/20)';
+        document.getElementById('tutor-modal-question').textContent = 'Reviewing missed concepts: asyncio.gather and asyncio.to_thread.';
+        document.getElementById('tutor-modal-learner').textContent = '2 missed questions in review';
+        document.getElementById('tutor-modal-correct').textContent = 'Guided walkthrough ready';
+        tutorModal.hidden = false;
+      });
+
+      document.getElementById('btn-tutor-close').addEventListener('click', function () { tutorModal.hidden = true; });
+      document.getElementById('btn-tutor-cancel').addEventListener('click', function () { tutorModal.hidden = true; });
+    })();
+  </script>
+  <div id="app-nav-backdrop" class="hidden fixed inset-0 z-40 bg-on-surface/40" aria-hidden="true"></div>
+  <aside id="app-nav-drawer" aria-label="Primary navigation" class="hidden fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] bg-surface-container-lowest border-r border-outline-variant p-gutter-md flex flex-col justify-between shadow-xl">
+    <div class="flex flex-col gap-gutter-lg">
+      <div class="flex items-center justify-between gap-gutter-sm pb-gutter-sm border-b border-outline-variant">
+        <span class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Meridian Learn</span>
+        <button id="btn-close-nav" type="button" aria-label="Close navigation" class="inline-flex items-center justify-center w-8 h-8 rounded text-on-surface-variant hover:bg-surface-container-low">
+          <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <nav aria-label="Primary navigation" class="flex flex-col gap-gutter-xs">
+        <a href="#dashboard" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-variant font-label text-label-lg hover:bg-surface-container-low">
+          <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+          <span>Dashboard</span>
+        </a>
+        <a href="#courses" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-variant font-label text-label-lg hover:bg-surface-container-low">
+          <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4a2 2 0 0 1-2-2zM22 5a2 2 0 0 0-2-2h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6a2 2 0 0 0 2-2z"/></svg>
+          <span>Courses</span>
+        </a>
+        <a href="#quizzes" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-primary text-on-primary font-label text-label-lg">
+          <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9.5 9a2.5 2.5 0 0 1 4.5 1.5c0 1.5-2 2-2 3.5M12 17h.01"/></svg>
+          <span>Quizzes</span>
+        </a>
+        <a href="#tutor" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-variant font-label text-label-lg hover:bg-surface-container-low">
+          <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3zM5 16l.9 2.1L8 19l-2.1.9L5 22l-.9-2.1L2 19l2.1-.9L5 16zM19 15l.7 1.6L21.3 17l-1.6.7L19 19.3l-.7-1.6L16.7 17l1.6-.4L19 15z"/></svg>
+          <span>AI Tutor</span>
+        </a>
+        <a href="#progress" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-variant font-label text-label-lg hover:bg-surface-container-low">
+          <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8M17 7h4v4"/></svg>
+          <span>Progress</span>
+        </a>
+        <a href="#settings" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-variant font-label text-label-lg hover:bg-surface-container-low">
+          <svg aria-hidden="true" class="inline-block w-[1em] h-[1em] align-middle shrink-0 text-title-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3h.1a1.6 1.6 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8v.1a1.6 1.6 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1Z"/></svg>
+          <span>Settings</span>
+        </a>
+      </nav>
+    </div>
+    <div class="pt-gutter-md border-t border-outline-variant flex items-center gap-gutter-sm">
+      <div class="w-9 h-9 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center font-label text-label-md shrink-0">AK</div>
+      <div class="flex flex-col min-w-0">
+        <span class="font-label text-label-md text-on-surface truncate">Asha Kulkarni</span>
+        <span class="font-body text-body-sm text-on-surface-variant truncate">Applied AI Cohort</span>
+      </div>
+    </div>
+  </aside>
+  <script>
+    (function () {
+      const openBtn = document.getElementById('btn-open-nav');
+      const closeBtn = document.getElementById('btn-close-nav');
+      const drawer = document.getElementById('app-nav-drawer');
+      const backdrop = document.getElementById('app-nav-backdrop');
+      if (!openBtn || !drawer) return;
+      function setOpen(open) {
+        drawer.classList.toggle('hidden', !open);
+        backdrop.classList.toggle('hidden', !open);
+        openBtn.setAttribute('aria-expanded', String(open));
+      }
+      openBtn.addEventListener('click', function () { setOpen(true); });
+      if (closeBtn) closeBtn.addEventListener('click', function () { setOpen(false); });
+      if (backdrop) backdrop.addEventListener('click', function () { setOpen(false); });
+
+      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const ring = document.querySelector('svg circle[stroke-dashoffset]');
+        if (ring) {
+          const targetOffset = ring.getAttribute('stroke-dashoffset');
+          const dashArray = ring.getAttribute('stroke-dasharray') || '263.89';
+          ring.classList.add('ml-ring-progress');
+          ring.setAttribute('stroke-dashoffset', dashArray);
+          requestAnimationFrame(function () {
+            requestAnimationFrame(function () { ring.setAttribute('stroke-dashoffset', targetOffset); });
+          });
+        }
+        const scoreEl = document.querySelector('[role="img"] .text-headline-sm');
+        if (scoreEl && /^\d+%$/.test(scoreEl.textContent.trim())) {
+          const target = parseInt(scoreEl.textContent, 10);
+          const start = performance.now();
+          (function tick(now) {
+            const p = Math.min(1, (now - start) / 800);
+            const eased = 1 - Math.pow(1 - p, 3);
+            scoreEl.textContent = Math.round(target * eased) + '%';
+            if (p < 1) requestAnimationFrame(tick);
+          })(start);
+        }
+      }
+    })();
+  </script>
+</body></html>
