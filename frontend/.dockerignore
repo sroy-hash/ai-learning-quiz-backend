@@ -1,6 +1,6 @@
 node_modules/
-.next/
-out/
+dist/
+test-results/
 .git/
 .github/
 .env
@@ -9,3 +9,4 @@ out/
 .DS_Store
 README.md
 *.tsbuildinfo
+tests/

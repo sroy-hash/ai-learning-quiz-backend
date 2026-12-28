@@ -12,3 +12,8 @@ venv/
 .ruff_cache/
 .DS_Store
 README.md
+frontend
+tests
+uploads
+docs
+*.egg-info

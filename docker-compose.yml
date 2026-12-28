@@ -1,22 +1,27 @@
-# ==============================================================================
-# TEMPLATE DOCKER COMPOSE - PARTIALLY PENDING DEVELOPER INTEGRATION
-# ==============================================================================
-# - The `db` service (PostgreSQL 16 + pgvector) is ready for local database work.
-# - The `api` service is a template awaiting developer application code
-#   (requirements.txt, app/main.py, and uncommented Dockerfile steps).
-# ==============================================================================
+# Whole platform: database, migration, API, AI worker and website.
+#   cp .env.example .env   (set POSTGRES_PASSWORD, JWT_SECRET and the AI provider)
+#   docker compose up --build
+
+x-backend: &backend
+  build: .
+  image: ai-learning-quiz-backend
+  env_file: .env
+  environment:
+    DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-CHANGE_ME_DB_PASSWORD}@db:5432/${POSTGRES_DB:-ai_learning_quiz}
+    UPLOAD_DIR: /data/uploads
+  volumes:
+    - uploads:/data/uploads
 
 services:
   db:
     image: pgvector/pgvector:pg16
-    container_name: ai-learning-quiz-db
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-CHANGE_ME_DB_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB:-ai_learning_quiz}
     ports:
-      - "5432:5432"
+      - "${DB_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -25,20 +30,39 @@ services:
       timeout: 5s
       retries: 10
 
-  # TODO (Developers): Enable after adding FastAPI application code and updating Dockerfile.
-  # api:
-  #   build:
-  #     context: .
-  #     dockerfile: Dockerfile
-  #   container_name: ai-learning-quiz-api
-  #   restart: unless-stopped
-  #   env_file:
-  #     - .env
-  #   ports:
-  #     - "8000:8000"
-  #   depends_on:
-  #     db:
-  #       condition: service_healthy
+  migrate:
+    <<: *backend
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *backend
+    restart: unless-stopped
+    ports:
+      - "${API_PORT:-8000}:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  worker:
+    <<: *backend
+    command: ["python", "-m", "app.worker"]
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8000/api/v1}
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-3000}:8080"
 
 volumes:
   pgdata:
+  uploads:
