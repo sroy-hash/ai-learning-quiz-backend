@@ -5,13 +5,13 @@ from decimal import Decimal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, status
-from pydantic import BaseModel, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_session
 from app.core.dependencies import CurrentUser, get_current_user, require_role
 from app.core.errors import Conflict, Forbidden, NotFound
-from app.models.assignments import Submission, SubmissionScore
+from app.models.assignments import Assignment, Submission, SubmissionScore
 from app.repositories import assignments as repo
 from app.repositories import jobs as job_repo
 from app.services.courses import require_course, require_topics
@@ -24,6 +24,33 @@ class AssignmentGenerateRequest(BaseModel):
     task_count: int = Field(default=1, ge=1, le=10)
     difficulty: str = Field(default="medium", pattern="^(easy|medium|hard)$")
     learning_objectives: list[str] = Field(min_length=1)
+
+
+class CriterionInput(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    name: str = Field(min_length=1, max_length=200)
+    description: str | None = Field(None, max_length=2000)
+    max_marks: Decimal = Field(gt=0, le=1000, decimal_places=2)
+
+
+class AssignmentUpdate(BaseModel):
+    """Only the fields that are sent change. ``due_at: null`` removes the due date."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    title: str = Field("", min_length=1, max_length=200)
+    instructions: str = Field("", min_length=1, max_length=20000)
+    model_answer: str | None = Field(None, max_length=20000)
+    due_at: AwareDatetime | None = None
+    criteria: list[CriterionInput] = Field([], min_length=1, max_length=20)
+
+    @field_validator("criteria")
+    @classmethod
+    def names_differ(cls, value: list[CriterionInput]) -> list[CriterionInput]:
+        if len({c.name.casefold() for c in value}) != len(value):
+            raise ValueError("Criterion names must be different")
+        return value
 
 
 class SubmissionCreate(BaseModel):
@@ -39,6 +66,15 @@ class CriterionGradeInput(BaseModel):
 class GradeSubmissionRequest(BaseModel):
     scores: list[CriterionGradeInput] = Field(min_length=1)
     feedback: str | None = None
+
+
+async def _own_assignment(session: AsyncSession, user: CurrentUser, assignment_id: UUID) -> Assignment:
+    """The assignment, locked for a change, if this user may manage its course."""
+    assignment = await repo.get_assignment(session, assignment_id, lock=True)
+    if assignment is None:
+        raise NotFound("Assignment not found")
+    await require_course(session, user, assignment.course_id)
+    return assignment
 
 
 @router.post("/courses/{course_id}/assignments/generate", status_code=status.HTTP_202_ACCEPTED)
@@ -142,6 +178,57 @@ async def publish_assignment(
     assignment.status = "published"
     await session.commit()
     return {"id": str(assignment.id), "status": assignment.status}
+
+
+@router.patch("/assignments/{assignment_id}")
+async def update_assignment(
+    assignment_id: UUID,
+    body: AssignmentUpdate,
+    user: CurrentUser = Depends(require_role("trainer")),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    """The due date can change at any time; everything else only while the assignment is a draft."""
+    assignment = await _own_assignment(session, user, assignment_id)
+    changes = body.model_dump(exclude_unset=True)
+    if set(changes) - {"due_at"} and assignment.status != "draft":
+        raise Conflict("Only the due date of a published assignment can change; unpublish it first")
+    criteria = changes.pop("criteria", None)
+    if criteria is not None:
+        await repo.replace_criteria(session, assignment_id, criteria)
+    for key, value in changes.items():
+        setattr(assignment, key, value)
+    await session.commit()
+    return await get_assignment(assignment_id, user, session)
+
+
+@router.post("/assignments/{assignment_id}/unpublish")
+async def unpublish_assignment(
+    assignment_id: UUID,
+    user: CurrentUser = Depends(require_role("trainer")),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    assignment = await _own_assignment(session, user, assignment_id)
+    if assignment.status != "published":
+        raise Conflict("Assignment is not published")
+    if await repo.has_submissions(session, assignment_id):
+        raise Conflict("Learners have already submitted this assignment")
+    assignment.status = "draft"
+    await session.commit()
+    return {"id": str(assignment.id), "status": assignment.status}
+
+
+@router.delete("/assignments/{assignment_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_assignment(
+    assignment_id: UUID,
+    user: CurrentUser = Depends(require_role("trainer")),
+    session: AsyncSession = Depends(get_session),
+) -> None:
+    """Refused once learners have submitted, so their work and marks are never lost."""
+    assignment = await _own_assignment(session, user, assignment_id)
+    if await repo.has_submissions(session, assignment_id):
+        raise Conflict("Learners have already submitted this assignment")
+    await session.delete(assignment)
+    await session.commit()
 
 
 @router.post("/assignments/{assignment_id}/submissions", status_code=status.HTTP_202_ACCEPTED)

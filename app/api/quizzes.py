@@ -3,6 +3,7 @@
 Owner: B2
 Responsibility: Quiz and question CRUD, generation request, publish, export
 Endpoints (Backend Team Guide, API specification):
+  POST /courses/{course_id}/quizzes (A,T)
   POST /courses/{course_id}/quizzes/generate (A,T)
   GET /courses/{course_id}/quizzes (A,T,L)
   GET /quizzes/{quiz_id} (A,T)
@@ -32,6 +33,7 @@ from app.schemas.quizzes import (
     QuestionCreate,
     QuestionOut,
     QuestionUpdate,
+    QuizCreate,
     QuizDetail,
     QuizGenerateRequest,
     QuizOut,
@@ -46,6 +48,13 @@ router.dependencies.append(Depends(rate_limit()))
 anyone = require_role("admin", "trainer", "learner")
 staff = require_role("trainer")
 ai_limit = Depends(rate_limit("ai"))
+
+
+@router.post("/courses/{course_id}/quizzes", response_model=QuizDetail, status_code=201)
+async def create_quiz(
+    course_id: UUID, body: QuizCreate, user: CurrentUser = Depends(staff), db: AsyncSession = Depends(get_session)
+):
+    return await service.create_quiz(db, user, course_id, body)
 
 
 @router.post(

@@ -16,13 +16,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.dependencies import CurrentUser
 from app.core.errors import Conflict, Forbidden, NotFound
-from app.core.security import generate_opaque_token, hash_token
+from app.core.security import create_password_reset_token, generate_opaque_token, hash_token
 from app.repositories import admin_users as repo
 from app.repositories import auth as auth_repo
 from app.schemas.admin_users import (
     InvitationCreate,
     InvitationCreateResponse,
     InvitationOut,
+    PasswordResetLink,
     UserOut,
 )
 from app.schemas.common import Page
@@ -174,3 +175,18 @@ async def update_user_role(db: AsyncSession, actor: CurrentUser, user_id: UUID, 
     await db.commit()
     await db.refresh(target)
     return UserOut.model_validate(target)
+
+
+async def create_password_reset(db: AsyncSession, actor: CurrentUser, user_id: UUID) -> PasswordResetLink:
+    if user_id == actor.user_id:
+        raise Conflict("Use change password for your own account.")
+    target = await auth_repo.get_user_by_id(db, user_id)
+    if target is None:
+        raise NotFound("User not found.")
+    if target.role in {"admin", "super_admin"} and actor.role != "super_admin":
+        raise Forbidden("Only super_admin can reset admin passwords.")
+    if not target.is_active:
+        raise Conflict("This account is inactive.")
+    expires_at = datetime.now(UTC) + timedelta(hours=settings.password_reset_hours)
+    token = create_password_reset_token(target.id, target.password_hash, target.role)
+    return PasswordResetLink(reset_token=token, reset_path=f"/reset-password/{token}", expires_at=expires_at)

@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     access_token_minutes: int = 30
     refresh_token_days: int = 7
     invitation_expire_days: int = 7
+    password_reset_hours: int = 24
     upload_dir: str = "/data/uploads"
     max_upload_bytes: int = 25 * 1024 * 1024
     rate_limit_per_minute: int = 60

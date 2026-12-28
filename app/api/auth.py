@@ -5,6 +5,9 @@ Endpoints:
   POST /auth/refresh (Public)
   POST /auth/logout (Authenticated)
   GET  /auth/me (Authenticated)
+  PATCH /auth/me (Authenticated)
+  POST /auth/change-password (Authenticated)
+  POST /auth/reset-password (Public, needs the one-time link from an admin)
   POST /auth/accept-invite (Public)
 """
 
@@ -16,9 +19,12 @@ from app.core.dependencies import CurrentUser, get_current_user
 from app.schemas.auth import (
     AcceptInviteRequest,
     AuthResponse,
+    ChangePasswordRequest,
     LoginRequest,
     MeResponse,
+    ProfileUpdate,
     RefreshRequest,
+    ResetPasswordRequest,
 )
 from app.services.auth import AuthService
 
@@ -67,6 +73,32 @@ async def me(
     db: AsyncSession = Depends(get_session),
 ):
     return await AuthService(db).get_current_user(user.user_id)
+
+
+@router.patch("/me", response_model=MeResponse)
+async def update_me(
+    body: ProfileUpdate,
+    user: CurrentUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_session),
+):
+    return await AuthService(db).update_profile(user.user_id, body.name)
+
+
+@router.post("/change-password", response_model=AuthResponse)
+async def change_password(
+    body: ChangePasswordRequest,
+    request: Request,
+    user: CurrentUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_session),
+):
+    ua, ip = _client_meta(request)
+    return await AuthService(db).change_password(user.user_id, body, user_agent=ua, ip_address=ip)
+
+
+@router.post("/reset-password", status_code=status.HTTP_204_NO_CONTENT)
+async def reset_password(body: ResetPasswordRequest, db: AsyncSession = Depends(get_session)):
+    await AuthService(db).reset_password(body.token, body.password)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post("/accept-invite", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)

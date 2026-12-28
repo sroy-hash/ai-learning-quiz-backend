@@ -3,6 +3,7 @@
   GET    /users                      (admin, super_admin)
   PATCH  /users/{user_id}/role       (admin, super_admin) - admin roles: super_admin only
   DELETE /users/{user_id}            (admin, super_admin) - deactivate
+  POST   /users/{user_id}/password-reset (admin, super_admin) - admin accounts: super_admin only
   POST   /invitations                (admin, super_admin) - admin role: super_admin only
   GET    /invitations                (admin, super_admin)
   DELETE /invitations/{invitation_id} (admin, super_admin) - admin role: super_admin only
@@ -16,7 +17,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_session
 from app.core.dependencies import CurrentUser, require_role
-from app.schemas.admin_users import InvitationCreate, InvitationCreateResponse, InvitationOut, UserOut, UserRoleUpdate
+from app.schemas.admin_users import (
+    InvitationCreate,
+    InvitationCreateResponse,
+    InvitationOut,
+    PasswordResetLink,
+    UserOut,
+    UserRoleUpdate,
+)
 from app.schemas.common import Page, PageParams, pagination
 from app.services import admin_users as service
 
@@ -55,6 +63,15 @@ async def deactivate_user(
 ) -> Response:
     await service.deactivate_user(db, actor, user_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/users/{user_id}/password-reset", response_model=PasswordResetLink)
+async def create_password_reset(
+    user_id: UUID,
+    db: AsyncSession = Depends(get_session),
+    actor: CurrentUser = Depends(require_role("admin")),
+) -> PasswordResetLink:
+    return await service.create_password_reset(db, actor, user_id)
 
 
 @router.post("/invitations", response_model=InvitationCreateResponse, status_code=status.HTTP_201_CREATED)

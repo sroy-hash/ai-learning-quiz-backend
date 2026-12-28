@@ -50,6 +50,18 @@ async def process_job(
             await session.commit()
 
 
+async def _keep_lock(job_id: UUID, worker_id: str, *, session_factory=SessionFactory, interval: float = 60) -> None:
+    """Local models can need longer than the recovery timeout; without this another worker would run the job again."""
+    while True:
+        await asyncio.sleep(interval)
+        try:
+            async with session_factory() as session:
+                await job_repo.touch_job(session, job_id, worker_id=worker_id)
+                await session.commit()
+        except Exception:
+            logger.exception("job_lock_not_renewed id=%s", job_id)
+
+
 async def run_worker(worker_id: str | None = None) -> None:
     wid = worker_id or f"{socket.gethostname()}-{os.getpid()}"
     logger.info("worker_started worker_id=%s", wid)
@@ -80,7 +92,11 @@ async def run_worker(worker_id: str | None = None) -> None:
                 await asyncio.sleep(POLL_INTERVAL)
                 continue
 
-            await process_job(*job_tuple)
+            heartbeat = asyncio.create_task(_keep_lock(job_tuple[0], wid))
+            try:
+                await process_job(*job_tuple)
+            finally:
+                heartbeat.cancel()
             await flush_usage()
         except asyncio.CancelledError:
             logger.info("worker_shutdown worker_id=%s", wid)

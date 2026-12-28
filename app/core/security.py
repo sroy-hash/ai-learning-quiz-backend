@@ -54,3 +54,33 @@ def decode_access_token(token: str) -> dict[str, Any]:
         algorithms=[settings.jwt_algorithm],
         options={"require": ["exp", "sub", "role"]},
     )
+
+
+def account_fingerprint(password_hash: str, role: str) -> str:
+    return hash_token(f"{role}:{password_hash}")
+
+
+def create_password_reset_token(user_id: UUID, password_hash: str, role: str) -> str:
+    """Signed, so nothing is stored. Bound to the current password and role: using it once, or promoting
+    the account afterwards, makes it invalid.
+    """
+    payload = {
+        "sub": str(user_id),
+        "purpose": "password_reset",
+        "pwd": account_fingerprint(password_hash, role),
+        "exp": datetime.now(UTC) + timedelta(hours=settings.password_reset_hours),
+    }
+    return jwt.encode(payload, settings.jwt_secret, algorithm=settings.jwt_algorithm)
+
+
+def decode_password_reset_token(token: str) -> tuple[UUID, str]:
+    """Returns the user id and the account fingerprint. Raises jwt.PyJWTError when invalid."""
+    claims = jwt.decode(
+        token,
+        settings.jwt_secret,
+        algorithms=[settings.jwt_algorithm],
+        options={"require": ["exp", "sub", "pwd", "purpose"]},
+    )
+    if claims["purpose"] != "password_reset":
+        raise jwt.InvalidTokenError("Not a password reset token")
+    return UUID(claims["sub"]), claims["pwd"]

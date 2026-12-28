@@ -83,3 +83,13 @@ class EnrollmentOut(_Out):
     course_id: UUID
     user_id: UUID
     enrolled_at: datetime
+
+
+class LearnerOut(BaseModel):
+    """What a trainer needs to pick learners to enrol; no account details."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    full_name: str
+    email: str

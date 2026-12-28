@@ -12,6 +12,7 @@ Endpoints (Backend Team Guide, API specification):
   POST /courses/{course_id}/topics (A,T)
   PATCH /topics/{topic_id} (A,T)
   DELETE /topics/{topic_id} (A,T)
+  GET /learners (A,T)
   GET /courses/{course_id}/enrollments (A,T)
   POST /courses/{course_id}/enrollments (A,T)
   DELETE /courses/{course_id}/enrollments/{user_id} (A,T)
@@ -19,7 +20,7 @@ Endpoints (Backend Team Guide, API specification):
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_session
@@ -33,6 +34,7 @@ from app.schemas.courses import (
     CourseUpdate,
     EnrollmentOut,
     EnrollRequest,
+    LearnerOut,
     TopicCreate,
     TopicOut,
     TopicUpdate,
@@ -100,6 +102,16 @@ async def update_topic(
 @router.delete("/topics/{topic_id}", status_code=204)
 async def delete_topic(topic_id: UUID, user: CurrentUser = Depends(staff), db: AsyncSession = Depends(get_session)):
     await service.delete_topic(db, user, topic_id)
+
+
+@router.get("/learners", response_model=Page[LearnerOut])
+async def list_learners(
+    search: str | None = Query(None, alias="q", max_length=200),
+    p: PageParams = Depends(pagination),
+    _: CurrentUser = Depends(staff),
+    db: AsyncSession = Depends(get_session),
+):
+    return await service.list_learners(db, search, p)
 
 
 @router.get("/courses/{course_id}/enrollments", response_model=Page[EnrollmentOut])

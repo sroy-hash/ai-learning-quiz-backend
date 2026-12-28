@@ -51,3 +51,11 @@ class UserOut(BaseModel):
     created_at: datetime
 
     model_config = {"from_attributes": True}
+
+
+class PasswordResetLink(BaseModel):
+    """Shown once to the admin, who passes it on: no email provider exists."""
+
+    reset_token: str
+    reset_path: str
+    expires_at: datetime

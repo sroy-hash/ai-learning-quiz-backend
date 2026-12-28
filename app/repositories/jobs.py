@@ -106,3 +106,12 @@ async def recover_stuck_jobs(session: AsyncSession, *, timeout_minutes: int = 10
     )
     res = await session.execute(stmt)
     return res.rowcount or 0
+
+
+async def touch_job(session: AsyncSession, job_id: UUID, *, worker_id: str) -> None:
+    """Renew the lock of a job that is still being worked on, so recovery leaves it alone."""
+    await session.execute(
+        update(AiJob)
+        .where(AiJob.id == job_id, AiJob.status == "running", AiJob.locked_by == worker_id)
+        .values(locked_at=datetime.now(UTC))
+    )

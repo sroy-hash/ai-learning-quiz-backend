@@ -4,7 +4,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.assignments import (
@@ -55,8 +55,24 @@ async def create_assignment(
     return assignment
 
 
-async def get_assignment(session: AsyncSession, assignment_id: UUID) -> Assignment | None:
-    return (await session.execute(select(Assignment).where(Assignment.id == assignment_id))).scalar_one_or_none()
+async def get_assignment(session: AsyncSession, assignment_id: UUID, *, lock: bool = False) -> Assignment | None:
+    stmt = select(Assignment).where(Assignment.id == assignment_id)
+    if lock:
+        stmt = stmt.with_for_update()
+    return (await session.execute(stmt)).scalar_one_or_none()
+
+
+async def replace_criteria(session: AsyncSession, assignment_id: UUID, criteria: list[dict[str, Any]]) -> None:
+    await session.execute(delete(AssignmentCriterion).where(AssignmentCriterion.assignment_id == assignment_id))
+    session.add_all(
+        AssignmentCriterion(assignment_id=assignment_id, position=pos, **crit)
+        for pos, crit in enumerate(criteria, start=1)
+    )
+
+
+async def has_submissions(session: AsyncSession, assignment_id: UUID) -> bool:
+    stmt = select(Submission.id).where(Submission.assignment_id == assignment_id).limit(1)
+    return (await session.execute(stmt)).first() is not None
 
 
 async def list_assignments(

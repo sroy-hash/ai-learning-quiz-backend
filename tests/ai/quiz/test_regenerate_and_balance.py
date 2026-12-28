@@ -115,7 +115,7 @@ async def test_regenerate_fill_blank_uses_typed_schema_and_rejects_type_change()
         async def embed(self, texts):
             mapping = {
                 original.text: [1.0, 0.0, 0.0],
-                good_replacement["text"]: [0.0, 1.0, 0.0],
+                "Python tuples are _____ sequences.": [0.0, 1.0, 0.0],
             }
             return [mapping.get(t, [0.0, 0.0, 1.0]) for t in texts]
 

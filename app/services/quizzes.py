@@ -19,6 +19,7 @@ from app.schemas.common import Page, PageParams
 from app.schemas.quizzes import (
     QuestionCreate,
     QuestionOut,
+    QuizCreate,
     QuizDetail,
     QuizGenerateRequest,
     QuizOut,
@@ -66,6 +67,15 @@ async def list_quizzes(
     rows, total = await paginate(session, stmt, p.offset, p.page_size)
     items = [QuizOut.model_validate(r) for r in rows]
     return Page(items=items, total=total, page=p.page, page_size=p.page_size)
+
+
+async def create_quiz(session: AsyncSession, user: CurrentUser, course_id: UUID, body: QuizCreate) -> QuizDetail:
+    await require_course(session, user, course_id)
+    quiz = Quiz(course_id=course_id, created_by=user.user_id, **body.model_dump())
+    session.add(quiz)
+    await session.commit()
+    await session.refresh(quiz)
+    return await _detail(session, quiz)
 
 
 async def generate(session: AsyncSession, user: CurrentUser, course_id: UUID, body: QuizGenerateRequest) -> AiJob:

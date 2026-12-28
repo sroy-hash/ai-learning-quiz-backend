@@ -9,6 +9,7 @@ from app.core.dependencies import CurrentUser
 from app.core.errors import Forbidden, NotFound, ValidationFailed
 from app.models.content import Course, Enrollment, Topic
 from app.repositories import courses as repo
+from app.repositories.admin_users import list_users
 from app.schemas.common import Page, PageParams
 from app.schemas.courses import (
     CourseCreate,
@@ -17,6 +18,7 @@ from app.schemas.courses import (
     CourseUpdate,
     EnrollmentOut,
     EnrollRequest,
+    LearnerOut,
     TopicCreate,
     TopicOut,
     TopicUpdate,
@@ -120,6 +122,14 @@ async def delete_topic(session: AsyncSession, user: CurrentUser, topic_id: UUID)
     await repo.detach_topics(session, topic.course_id, topic_id)
     await session.delete(topic)
     await session.commit()
+
+
+async def list_learners(session: AsyncSession, search: str | None, p: PageParams) -> Page[LearnerOut]:
+    rows, total = await list_users(
+        session, offset=p.offset, limit=p.page_size, role="learner", is_active=True, search=search
+    )
+    items = [LearnerOut.model_validate(r) for r in rows]
+    return Page(items=items, total=total, page=p.page, page_size=p.page_size)
 
 
 async def list_enrollments(

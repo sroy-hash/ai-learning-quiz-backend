@@ -3,7 +3,7 @@
 from datetime import UTC, datetime
 from uuid import UUID
 
-from sqlalchemy import select, text
+from sqlalchemy import select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.accounts import Invitation, RefreshToken, User
@@ -154,3 +154,16 @@ async def mark_invitation_accepted(
     invitation.accepted_at = datetime.now(UTC)
     invitation.accepted_user_id = accepted_user_id
     await db.flush()
+
+
+async def lock_user(db: AsyncSession, user_id: UUID) -> User | None:
+    result = await db.execute(select(User).where(User.id == user_id).with_for_update())
+    return result.scalar_one_or_none()
+
+
+async def revoke_all_refresh_tokens(db: AsyncSession, user_id: UUID) -> None:
+    await db.execute(
+        update(RefreshToken)
+        .where(RefreshToken.user_id == user_id, RefreshToken.revoked_at.is_(None))
+        .values(revoked_at=datetime.now(UTC))
+    )

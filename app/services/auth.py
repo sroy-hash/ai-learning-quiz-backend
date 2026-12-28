@@ -3,12 +3,15 @@
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
+import jwt
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.security import (
+    account_fingerprint,
     create_access_token,
+    decode_password_reset_token,
     generate_opaque_token,
     hash_password,
     hash_token,
@@ -214,3 +217,51 @@ class AuthService:
             },
             "role": user.role,
         }
+
+    async def update_profile(self, user_id: UUID, name: str) -> dict:
+        user = await auth_repository.get_user_by_id(self.db, user_id)
+        if user is not None:
+            user.full_name = name
+            await self.db.commit()
+        return await self.get_current_user(user_id)
+
+    async def _set_password(self, user, password: str) -> None:
+        """Also signs out every device: whoever knew the old password must not stay signed in."""
+        user.password_hash = hash_password(password)
+        await auth_repository.revoke_all_refresh_tokens(self.db, user.id)
+
+    async def change_password(
+        self,
+        user_id: UUID,
+        request,
+        *,
+        user_agent: str | None = None,
+        ip_address: str | None = None,
+    ) -> dict:
+        """Returns new tokens, so only this device stays signed in."""
+        user = await auth_repository.lock_user(self.db, user_id)
+        if user is None or not verify_password(user.password_hash, request.current_password):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Current password is incorrect.",
+            )
+        await self._set_password(user, request.new_password)
+        response, _ = await self._issue_tokens(user, user_agent=user_agent, ip_address=ip_address)
+        await self.db.commit()
+        return response
+
+    async def reset_password(self, token: str, password: str) -> None:
+        """Set a new password with the one-time link an admin handed out."""
+        invalid = HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired password reset link.",
+        )
+        try:
+            user_id, fingerprint = decode_password_reset_token(token)
+        except (jwt.PyJWTError, ValueError) as error:
+            raise invalid from error
+        user = await auth_repository.lock_user(self.db, user_id)
+        if user is None or not user.is_active or account_fingerprint(user.password_hash, user.role) != fingerprint:
+            raise invalid
+        await self._set_password(user, password)
+        await self.db.commit()

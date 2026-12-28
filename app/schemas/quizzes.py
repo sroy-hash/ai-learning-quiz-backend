@@ -73,6 +73,10 @@ class QuizUpdate(_In):
     due_at: AwareDatetime | None = None
 
 
+class QuizCreate(QuizUpdate):
+    """A hand-written quiz: starts as an empty draft, questions are added afterwards."""
+
+
 class QuizOut(_Out):
     id: UUID
     course_id: UUID
