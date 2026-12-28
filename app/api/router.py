@@ -7,6 +7,7 @@ a single-organisation architecture (Nisum) with no ``organizations`` table.
 from fastapi import APIRouter
 
 from app.api import (
+    admin_users,
     analytics,
     assignments,
     attempts,
@@ -23,6 +24,7 @@ from app.api import (
 api_router = APIRouter()
 api_router.include_router(health.router)
 api_router.include_router(auth.router)
+api_router.include_router(admin_users.router)
 api_router.include_router(courses.router)
 api_router.include_router(documents.router)
 api_router.include_router(quizzes.router)

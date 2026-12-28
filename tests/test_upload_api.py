@@ -280,3 +280,13 @@ def test_storage_upload_root_verifies_actual_writability_not_just_mkdir(
     monkeypatch.setattr(storage.tempfile, "NamedTemporaryFile", _deny_write)
     with pytest.raises(RuntimeError, match="not writable"):
         storage.upload_root()
+
+
+@pytest.fixture(autouse=True)
+def _stub_account_active(monkeypatch):
+    """These tests exercise authz with token-only identities; skip the DB account lookup."""
+
+    async def _active(db, user_id):  # noqa: ARG001
+        return True
+
+    monkeypatch.setattr("app.core.dependencies.account_is_active", _active)

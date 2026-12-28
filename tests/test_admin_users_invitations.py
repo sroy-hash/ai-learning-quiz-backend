@@ -1,0 +1,116 @@
+"""Admin user management and invitations (single organisation). Ported from backend-krishna."""
+
+import uuid
+
+from app.core.security import create_access_token
+from tests import b2_helpers
+from tests.b2_helpers import _run, client, make_org  # noqa: F401
+
+
+def _user(role: str) -> dict:
+    uid = uuid.uuid4()
+    _run([
+        (
+            "INSERT INTO users (id, email, password_hash, full_name, role) VALUES (:i, :e, 'x', 'Test', :r)",
+            {"i": uid, "e": f"{uid.hex}@example.com", "r": role},
+        )
+    ])
+    # The schema trigger forbids deleting the last active super_admin, so test super_admins
+    # are left in the throwaway test DB instead of being removed during teardown.
+    if role != "super_admin":
+        b2_helpers._created_users.append(uid)
+    return {"id": uid, "headers": {"Authorization": f"Bearer {create_access_token(uid, role)}"}}
+
+
+def _email() -> str:
+    return f"invitee-{uuid.uuid4().hex}@example.com"
+
+
+def test_only_admin_roles_can_list_users(client) -> None:  # noqa: F811
+    ctx = make_org()
+    assert client.get("/api/v1/users", headers=ctx["learner"]).status_code == 403
+    assert client.get("/api/v1/users", headers=ctx["trainer"]).status_code == 403
+    admin = _user("admin")
+    ok = client.get("/api/v1/users", headers=admin["headers"])
+    assert ok.status_code == 200
+    body = ok.json()
+    assert {"items", "total", "page", "page_size"} <= body.keys()
+    assert "password_hash" not in body["items"][0]
+
+
+def test_admin_invites_trainer_without_leaking_token(client) -> None:  # noqa: F811
+    admin = _user("admin")
+    email = _email()
+    resp = client.post("/api/v1/invitations", json={"email": email, "role": "trainer"}, headers=admin["headers"])
+    assert resp.status_code == 201, resp.text
+    body = resp.json()
+    assert body["status"] == "pending" and body["role"] == "trainer" and body["email"] == email
+    assert body["delivery_mode"] in {"logged", "not_configured"}
+    assert "token" not in body
+
+
+def test_duplicate_open_invitation_conflicts(client) -> None:  # noqa: F811
+    admin = _user("admin")
+    email = _email()
+    payload = {"email": email, "role": "learner"}
+    assert client.post("/api/v1/invitations", json=payload, headers=admin["headers"]).status_code == 201
+    assert client.post("/api/v1/invitations", json=payload, headers=admin["headers"]).status_code == 409
+
+
+def test_existing_user_cannot_be_invited(client) -> None:  # noqa: F811
+    admin = _user("admin")
+    learner = _user("learner")
+    email = f"{learner['id'].hex}@example.com"
+    _run([("UPDATE users SET email = :e WHERE id = :i", {"e": email, "i": learner["id"]})])
+    resp = client.post("/api/v1/invitations", json={"email": email, "role": "learner"}, headers=admin["headers"])
+    assert resp.status_code == 409
+
+
+def test_admin_role_invites_are_super_admin_only(client) -> None:  # noqa: F811
+    admin = _user("admin")
+    super_admin = _user("super_admin")
+    assert client.post(
+        "/api/v1/invitations", json={"email": _email(), "role": "admin"}, headers=admin["headers"]
+    ).status_code == 403
+    assert client.post(
+        "/api/v1/invitations", json={"email": _email(), "role": "admin"}, headers=super_admin["headers"]
+    ).status_code == 201
+
+
+def test_super_admin_role_cannot_be_invited(client) -> None:  # noqa: F811
+    super_admin = _user("super_admin")
+    resp = client.post(
+        "/api/v1/invitations", json={"email": _email(), "role": "super_admin"}, headers=super_admin["headers"]
+    )
+    assert resp.status_code == 422
+
+
+def test_revoke_and_filter_invitations(client) -> None:  # noqa: F811
+    admin = _user("admin")
+    created = client.post(
+        "/api/v1/invitations", json={"email": _email(), "role": "trainer"}, headers=admin["headers"]
+    ).json()
+    assert client.delete(f"/api/v1/invitations/{created['id']}", headers=admin["headers"]).status_code == 204
+    revoked = client.get("/api/v1/invitations?status=revoked", headers=admin["headers"]).json()
+    assert created["id"] in {item["id"] for item in revoked["items"]}
+    assert all(item["status"] == "revoked" for item in revoked["items"])
+
+
+def test_deactivation_rules(client) -> None:  # noqa: F811
+    admin = _user("admin")
+    super_admin = _user("super_admin")
+    trainer = _user("trainer")
+    assert client.delete(f"/api/v1/users/{admin['id']}", headers=admin["headers"]).status_code == 409
+    assert client.delete(f"/api/v1/users/{super_admin['id']}", headers=admin["headers"]).status_code == 403
+    assert client.delete(f"/api/v1/users/{trainer['id']}", headers=admin["headers"]).status_code == 204
+    listed = client.get("/api/v1/users?role=trainer&search=" + trainer["id"].hex, headers=admin["headers"]).json()
+    assert [u["is_active"] for u in listed["items"]] == [False]
+
+
+def test_deactivated_user_token_is_rejected_immediately(client) -> None:  # noqa: F811
+    admin = _user("admin")
+    trainer = _user("trainer")
+    assert client.get("/api/v1/auth/me", headers=trainer["headers"]).status_code == 200
+    assert client.delete(f"/api/v1/users/{trainer['id']}", headers=admin["headers"]).status_code == 204
+    # The access token is still unexpired; only the DB check can reject it.
+    assert client.get("/api/v1/auth/me", headers=trainer["headers"]).status_code == 401

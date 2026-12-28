@@ -257,3 +257,13 @@ def test_live_postgres_allowlist_accepts_explicit_local_targets(valid_url: str) 
 def test_live_postgres_allowlist_rejects_non_allowlisted_targets(invalid_url: str) -> None:
     with pytest.raises(SystemExit):
         validate_isolated_database_url(invalid_url)
+
+
+@pytest.fixture(autouse=True)
+def _stub_account_active(monkeypatch):
+    """These tests exercise authz with token-only identities; skip the DB account lookup."""
+
+    async def _active(db, user_id):  # noqa: ARG001
+        return True
+
+    monkeypatch.setattr("app.core.dependencies.account_is_active", _active)

@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     access_token_minutes: int = 30
     refresh_token_days: int = 7
+    invitation_expire_days: int = 7
     upload_dir: str = "/data/uploads"
     max_upload_bytes: int = 25 * 1024 * 1024
     rate_limit_per_minute: int = 60

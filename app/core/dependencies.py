@@ -7,9 +7,13 @@ from uuid import UUID
 import jwt
 from fastapi import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.database import get_session
 from app.core.errors import Forbidden, Unauthorized
 from app.core.security import decode_access_token
+from app.models.accounts import User
 
 ROLES = {"super_admin", "admin", "trainer", "learner"}
 ADMIN_ROLES = {"super_admin", "admin"}
@@ -32,6 +36,7 @@ class CurrentUser:
 
 async def get_current_user(
     credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    db: AsyncSession = Depends(get_session),
 ) -> CurrentUser:
     if credentials is None:
         raise Unauthorized("Missing bearer token")
@@ -45,7 +50,16 @@ async def get_current_user(
         raise Unauthorized("Malformed token") from exc
     if user.role not in ROLES:
         raise Unauthorized("Malformed token")
+    # The JWT alone cannot revoke access, so re-check the account on every request:
+    # a deactivated user must lose access immediately, not when the token expires.
+    if not await account_is_active(db, user.user_id):
+        raise Unauthorized("Account is inactive or does not exist")
     return user
+
+
+async def account_is_active(db: AsyncSession, user_id: UUID) -> bool:
+    result = await db.execute(select(User.is_active).where(User.id == user_id))
+    return result.scalar_one_or_none() is True
 
 
 def require_role(*roles: str) -> Callable[..., Awaitable[CurrentUser]]:
