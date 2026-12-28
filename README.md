@@ -127,3 +127,35 @@ git push -u origin backend/your-feature-name
 3. Ensure all GitHub Actions CI checks pass.
 4. Request peer review and merge via Pull Request (squash or merge commit per team agreement).
 5. Delete the merged feature branch after merge.
+
+---
+
+## Added: feature code and B2 modules
+
+Run locally (Python 3.12, PostgreSQL 16 with pgvector), from this folder:
+
+```bash
+rm -rf .venv && python3.12 -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
+alembic upgrade head          # migrations now live in migrations/
+uvicorn app.main:app --reload # docs at http://localhost:8000/docs
+pytest
+```
+
+Settings are read from `.env` (never commit it).
+
+### B2 (implemented): courses, topics, enrolments, documents, quizzes, attempts
+
+Choices made where the team guide is silent; confirm these at the check-in:
+
+- Starting an attempt after `due_at` is refused. Submitting late or over the time limit is accepted and returned as `is_late`.
+- A quiz cannot be unpublished once a learner has started it.
+- Question order is shuffled per learner; option order is not.
+- `GET /quizzes/{id}/export` returns CSV (stretch item).
+
+Handoffs:
+
+- AI team: `ingest` payload `{document_id}`. `quiz_generation` payload `{course_id, created_by, topic_ids, question_counts, difficulty}`,
+  or `{quiz_id, question_id, hint}` to replace one question.
+- AI team: search needs `async app.ai.retrieve(org_id, course_id, query, top_k, mode)`; until then it returns 502.
+- B1: `/auth` routes are still empty. B3: `services/jobs.py` and the worker handlers are still stubs, so queued jobs do not run.

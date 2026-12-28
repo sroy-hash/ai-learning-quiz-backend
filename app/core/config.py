@@ -1,0 +1,59 @@
+"""Application settings, read once from environment variables (Secrets never live in Git)."""
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    environment: str = "production"
+    database_url: str = "postgresql+asyncpg://quiz:quiz@localhost:5432/quiz"
+    jwt_secret: str
+    jwt_algorithm: str = "HS256"
+    access_token_minutes: int = 30
+    refresh_token_days: int = 7
+    upload_dir: str = "/data/uploads"
+    max_upload_bytes: int = 25 * 1024 * 1024
+    rate_limit_per_minute: int = 60
+    ai_rate_limit_per_minute: int = 10
+    cors_origin: str | None = None
+    cors_origins: str | None = None
+
+    @property
+    def is_local_dev(self) -> bool:
+        return self.environment.strip().lower() in {"dev", "development", "local"}
+
+    def parsed_cors_origins(self) -> list[str]:
+        """Resolve allowed CORS origins with backward-compatible precedence.
+
+        1. Explicit ``CORS_ORIGINS`` (comma-separated) takes precedence.
+        2. If ``CORS_ORIGINS`` is unset, fall back to legacy ``CORS_ORIGIN``.
+        3. If neither is configured, default to local Vite/Next dev origins.
+        Wildcard origins (``*``) are rejected after normalization.
+        """
+        default_origins = ["http://localhost:5173", "http://localhost:3000"]
+        if self.cors_origins is not None and self.cors_origins.strip():
+            raw = self.cors_origins
+        elif self.cors_origin is not None and self.cors_origin.strip():
+            raw = self.cors_origin
+        else:
+            return list(default_origins)
+
+        origins: list[str] = []
+        for item in raw.split(","):
+            origin = item.strip().rstrip("/")
+            if not origin:
+                continue
+            if origin == "*" or "*" in origin:
+                raise ValueError(
+                    f"Wildcard CORS origin {origin!r} is not allowed with credentials enabled."
+                )
+            if origin not in origins:
+                origins.append(origin)
+
+        if not origins:
+            return list(default_origins)
+        return origins
+
+
+settings = Settings()  # type: ignore[call-arg]

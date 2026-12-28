@@ -1,0 +1,97 @@
+"""Authentication: database queries aligned to ``01_schema.sql`` v2 (single organisation)."""
+
+from datetime import UTC, datetime
+from uuid import UUID
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.accounts import Invitation, RefreshToken, User
+
+
+async def get_user_by_email(db: AsyncSession, email: str) -> User | None:
+    result = await db.execute(select(User).where(User.email == email.lower().strip()))
+    return result.scalar_one_or_none()
+
+
+async def get_user_by_id(db: AsyncSession, user_id: UUID) -> User | None:
+    result = await db.execute(select(User).where(User.id == user_id))
+    return result.scalar_one_or_none()
+
+
+async def create_user(
+    db: AsyncSession,
+    *,
+    email: str,
+    password_hash: str,
+    full_name: str,
+    role: str = "learner",
+) -> User:
+    """Password hashing belongs in the service layer. Email is lower-cased to satisfy email_lowercase."""
+    user = User(
+        email=email.lower().strip(),
+        password_hash=password_hash,
+        full_name=full_name.strip(),
+        role=role,
+    )
+    db.add(user)
+    await db.flush()
+    await db.refresh(user)
+    return user
+
+
+async def get_refresh_token(db: AsyncSession, token_hash: str) -> RefreshToken | None:
+    result = await db.execute(select(RefreshToken).where(RefreshToken.token_hash == token_hash))
+    return result.scalar_one_or_none()
+
+
+async def create_refresh_token(
+    db: AsyncSession,
+    *,
+    user_id: UUID,
+    family_id: UUID,
+    token_hash: str,
+    expires_at: datetime,
+    user_agent: str | None = None,
+    ip_address: str | None = None,
+) -> RefreshToken:
+    token = RefreshToken(
+        user_id=user_id,
+        family_id=family_id,
+        token_hash=token_hash,
+        expires_at=expires_at,
+        user_agent=user_agent,
+        ip_address=ip_address,
+    )
+    db.add(token)
+    await db.flush()
+    await db.refresh(token)
+    return token
+
+
+async def revoke_refresh_token(
+    db: AsyncSession,
+    token: RefreshToken,
+    *,
+    replaced_by: UUID | None = None,
+) -> None:
+    token.revoked_at = datetime.now(UTC)
+    if replaced_by is not None:
+        token.replaced_by = replaced_by
+    await db.flush()
+
+
+async def get_invitation_by_token_hash(db: AsyncSession, token_hash: str) -> Invitation | None:
+    result = await db.execute(select(Invitation).where(Invitation.token_hash == token_hash))
+    return result.scalar_one_or_none()
+
+
+async def mark_invitation_accepted(
+    db: AsyncSession,
+    invitation: Invitation,
+    *,
+    accepted_user_id: UUID,
+) -> None:
+    invitation.accepted_at = datetime.now(UTC)
+    invitation.accepted_user_id = accepted_user_id
+    await db.flush()
