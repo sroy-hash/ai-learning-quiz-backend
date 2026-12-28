@@ -18,6 +18,7 @@ from app.api import (
     jobs,
     quizzes,
     tutor,
+    users,
 )
 
 api_router = APIRouter()
@@ -32,3 +33,4 @@ api_router.include_router(tutor.router)
 api_router.include_router(jobs.router)
 api_router.include_router(analytics.router)
 api_router.include_router(evaluation.router)
+api_router.include_router(users.router)
