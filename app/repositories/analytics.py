@@ -23,7 +23,7 @@ async def quiz_analytics(session: AsyncSession, quiz_id: UUID) -> dict:
             Question.id,
             Question.text,
             func.count(AttemptAnswer.id).label("total"),
-            func.sum(func.cast(AttemptAnswer.is_correct, func.Integer)).label("correct"),
+            func.count().filter(AttemptAnswer.is_correct.is_(True)).label("correct"),
         )
         .join(AttemptAnswer, AttemptAnswer.question_id == Question.id)
         .where(Question.quiz_id == quiz_id)
@@ -53,7 +53,7 @@ async def weak_topics(session: AsyncSession, course_id: UUID) -> list[dict]:
             Topic.id,
             Topic.title,
             func.count(AttemptAnswer.id).label("total"),
-            func.sum(func.cast(AttemptAnswer.is_correct, func.Integer)).label("correct"),
+            func.count().filter(AttemptAnswer.is_correct.is_(True)).label("correct"),
         )
         .join(Question, Question.topic_id == Topic.id)
         .join(AttemptAnswer, AttemptAnswer.question_id == Question.id)

@@ -7,7 +7,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_session
 from app.core.dependencies import CurrentUser, require_role
+from app.core.errors import NotFound
+from app.models.quizzes import Quiz
 from app.repositories import analytics as repo
+from app.services.courses import require_course
 
 router = APIRouter(prefix="", tags=["analytics"])
 
@@ -18,6 +21,10 @@ async def get_quiz_analytics(
     user: CurrentUser = Depends(require_role("trainer")),
     session: AsyncSession = Depends(get_session),
 ) -> dict:
+    quiz = await session.get(Quiz, quiz_id)
+    if quiz is None:
+        raise NotFound("Quiz not found")
+    await require_course(session, user, quiz.course_id)
     return await repo.quiz_analytics(session, quiz_id)
 
 
@@ -27,6 +34,7 @@ async def get_weak_topics(
     user: CurrentUser = Depends(require_role("trainer")),
     session: AsyncSession = Depends(get_session),
 ) -> list[dict]:
+    await require_course(session, user, course_id)
     return await repo.weak_topics(session, course_id)
 
 
