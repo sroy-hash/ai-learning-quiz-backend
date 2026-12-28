@@ -1,5 +1,6 @@
 """Authentication: business rules aligned to ``01_schema.sql`` v2 (single organisation: Nisum)."""
 
+import time
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
@@ -11,6 +12,7 @@ from app.core.config import settings
 from app.core.security import (
     account_fingerprint,
     create_access_token,
+    create_password_reset_token,
     decode_password_reset_token,
     generate_opaque_token,
     hash_password,
@@ -18,6 +20,9 @@ from app.core.security import (
     verify_password,
 )
 from app.repositories import auth as auth_repository
+
+RESET_EMAIL_COOLDOWN = 300.0  # seconds; stops anyone flooding a user's mailbox (per process)
+_reset_emailed_at: dict[UUID, float] = {}
 
 
 class AuthService:
@@ -250,8 +255,24 @@ class AuthService:
         await self.db.commit()
         return response
 
+    async def reset_email_for(self, email: str) -> dict | None:
+        """What to send for a forgotten password; None for unknown, inactive or just-emailed accounts."""
+        user = await auth_repository.get_user_by_email(self.db, email)
+        now = time.monotonic()
+        if user is None or not user.is_active:
+            return None
+        if now - _reset_emailed_at.get(user.id, -RESET_EMAIL_COOLDOWN) < RESET_EMAIL_COOLDOWN:
+            return None
+        _reset_emailed_at[user.id] = now
+        token = create_password_reset_token(user.id, user.password_hash, user.role)
+        return {
+            "to_email": user.email,
+            "reset_url": f"{settings.frontend_url.rstrip('/')}/reset-password/{token}",
+            "valid_hours": settings.password_reset_hours,
+        }
+
     async def reset_password(self, token: str, password: str) -> None:
-        """Set a new password with the one-time link an admin handed out."""
+        """Set a new password with a one-time link (emailed, or handed out by an admin)."""
         invalid = HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid or expired password reset link.",

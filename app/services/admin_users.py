@@ -27,6 +27,7 @@ from app.schemas.admin_users import (
     UserOut,
 )
 from app.schemas.common import Page
+from app.services.email import send_invitation_email
 
 
 def _status_of(invitation, now: datetime) -> str:  # noqa: ANN001
@@ -86,9 +87,19 @@ async def create_invitation(db: AsyncSession, actor: CurrentUser, data: Invitati
         await db.rollback()
         raise Conflict("An active invitation already exists for this email.") from error
 
-    base = _to_out(invitation, now)
+    invite_path = f"/invite/{raw_token}"
+    email_sent, email_error = await send_invitation_email(
+        to_email=email,
+        role=data.role,
+        invite_url=settings.frontend_url.rstrip("/") + invite_path,
+        expires_in_days=data.expires_in_days or settings.invitation_expire_days,
+    )
     return InvitationCreateResponse(
-        **base.model_dump(), invite_token=raw_token, invite_path=f"/invite/{raw_token}"
+        **_to_out(invitation, now).model_dump(),
+        invite_token=raw_token,
+        invite_path=invite_path,
+        email_sent=email_sent,
+        email_error=email_error,
     )
 
 

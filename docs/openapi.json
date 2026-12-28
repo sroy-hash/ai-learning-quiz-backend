@@ -262,6 +262,50 @@
         ]
       }
     },
+    "/api/v1/auth/forgot-password": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Forgot Password",
+        "description": "Always the same answer, sent before the email, so nobody can find out which addresses have accounts.",
+        "operationId": "forgot_password_api_v1_auth_forgot_password_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgotPasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Forgot Password Api V1 Auth Forgot Password Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/reset-password": {
       "post": {
         "tags": [
@@ -5445,6 +5489,20 @@
         "type": "object",
         "title": "EvaluationRunRequest"
       },
+      "ForgotPasswordRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "title": "ForgotPasswordRequest"
+      },
       "GradeSubmissionRequest": {
         "properties": {
           "scores": {
@@ -5613,6 +5671,21 @@
           "invite_path": {
             "type": "string",
             "title": "Invite Path"
+          },
+          "email_sent": {
+            "type": "boolean",
+            "title": "Email Sent"
+          },
+          "email_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email Error"
           }
         },
         "type": "object",
@@ -5628,10 +5701,11 @@
           "revoked_at",
           "created_at",
           "invite_token",
-          "invite_path"
+          "invite_path",
+          "email_sent"
         ],
         "title": "InvitationCreateResponse",
-        "description": "Returned once, to the inviting admin only: no email provider exists, so they share the link."
+        "description": "Returned once, to the inviting admin only, who shares the link when no email was sent."
       },
       "InvitationOut": {
         "properties": {
@@ -6149,7 +6223,7 @@
           "expires_at"
         ],
         "title": "PasswordResetLink",
-        "description": "Shown once to the admin, who passes it on: no email provider exists."
+        "description": "Shown once to the admin, who passes it on."
       },
       "ProfileUpdate": {
         "properties": {

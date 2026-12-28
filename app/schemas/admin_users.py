@@ -35,10 +35,12 @@ class InvitationOut(BaseModel):
 
 
 class InvitationCreateResponse(InvitationOut):
-    """Returned once, to the inviting admin only: no email provider exists, so they share the link."""
+    """Returned once, to the inviting admin only, who shares the link when no email was sent."""
 
     invite_token: str
     invite_path: str
+    email_sent: bool
+    email_error: str | None = None
 
 
 class UserOut(BaseModel):
@@ -54,7 +56,7 @@ class UserOut(BaseModel):
 
 
 class PasswordResetLink(BaseModel):
-    """Shown once to the admin, who passes it on: no email provider exists."""
+    """Shown once to the admin, who passes it on."""
 
     reset_token: str
     reset_path: str
