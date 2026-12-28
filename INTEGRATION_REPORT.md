@@ -49,8 +49,15 @@ Both repositories remain strictly separate with independent histories. No commit
 ## 3. Backend, Database & Supabase Status
 
 - **Canonical backend:** FastAPI + Pydantic v2 + SQLAlchemy async + Alembic + real worker (`app/worker.py`, `app/services/job_handlers.py`), **65 OpenAPI operations** in `docs/openapi.json`.
-- **Supabase live credentials:** **BLOCKED** — no `.env` file (`DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `JWT_SECRET`) exists in `/Users/tbkumar/ai-learning-quiz-backend`. No fake credentials were invented and no production database was touched.
-- **Organisation schema discrepancy:** Current verified backend uses the single-organisation v2 `01_schema.sql` (25 app tables, `vector(1536)`). Anurag's new `origin/backend-krishna` commit (`5003445`) adds `migrations/001_add_users_organisation.sql` referencing `public.organizations(id)` via `public.users.organisation`. Confirm which schema is authoritative on live Supabase before porting `users.py` and `invitation_service.py`.
+- **Config compatibility:** `app/core/config.py` now accepts both `JWT_SECRET` and `JWT_SECRET_KEY` (via Pydantic `AliasChoices`).
+- **Live Supabase PostgreSQL (read-only inspection completed, NO writes/migrations executed):**
+  - Connected cleanly via `DATABASE_URL` pooler (`aws-1-ap-northeast-2.pooler.supabase.com:5432/postgres`).
+  - **26 public tables:** all 25 v2 application tables **plus `organizations`** (`id`, `name`, `slug`, `plan`, `created_at`).
+  - **Actual org design on live Supabase:** `public.users.organisation` is `uuid NOT NULL` referencing `public.organizations(id)` (matches `origin/backend-krishna` `migrations/001_add_users_organisation.sql`). **No `org_id` column exists on any other domain table** (`courses`, `topics`, `documents`, `document_chunks`, `quizzes`, `questions`, `assignments`, `tutor_*`, `ai_jobs` all match v2 single-org schema).
+  - **Vector columns:** `document_chunks.embedding` and `questions.embedding` are both **`vector(1536)`** (`pgvector 0.8.2`) — exact match to `EMBEDDING_DIM = 1536`.
+  - **Alembic table:** `alembic_version` is not present on live Supabase — **do NOT run `alembic upgrade head` blindly**.
+  - **Existing row counts (read-only):** `organizations=1`, `users=19`, `courses=3`, `topics=8`, `documents=6`, `document_chunks=12`, `quizzes=3`, `assignments=1`, `invitations=4`, `ai_jobs=6`.
+  - **Supabase Storage REST check:** returned DNS resolution error inside `ai-dev` container (`diwhwbaringdxnzvmnqb.supabase.co` not resolvable from inside that container).
 - **Local Docker stack (running & verified):** `ai-postgres-test` (`pgvector/pgvector:pg16`), `ai-ollama` (`gemma3:4b`, `qwen3-embedding:4b` 1536-dim), and `ai-dev` (`python:3.12-slim`).
 
 ---
@@ -86,16 +93,18 @@ Both repositories remain strictly separate with independent histories. No commit
 | `npm run typecheck` (`tsc --noEmit`) | Frontend | 0 TS errors | Exit 0, 0 errors | **PASS** |
 | `npm run build` (`vite build`) | Frontend | Clean bundle | `1757 modules transformed`, built in `1.46s` | **PASS** |
 | Live local Docker PG + Ollama E2E (`0bcae02`) | Backend + AI | 6/6 workflows | `ingestion`, `quiz`, `attempt`, `assignment` (`7.00` vs `0.00`), `tutor`, `evaluation` passed | **PASS** (prior run) |
-| Live Supabase PostgreSQL & Storage E2E | Backend | Connected | No `.env` / Supabase credentials present on host | **BLOCKED** |
+| Live Supabase PostgreSQL (read-only) | Backend | Connected | Connected via pooler; 26 tables (`organizations` + `users.organisation uuid NOT NULL`), `vector(1536)`, `pgvector 0.8.2`, NO writes/migrations | **PASS** (read-only) |
+| Live Supabase Storage REST API | Backend | List buckets | Container DNS error resolving `*.supabase.co` | **BLOCKED** |
 
 ---
 
 ## 7. Remaining Work & Blockers
 
-1. **Missing `.env` / Supabase credentials** — provide `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `JWT_SECRET`, and AI provider keys locally (never committed).
-2. **Schema confirmation (`users.organisation` vs single-org v2)** — confirm whether live Supabase has `public.organizations` and `public.users.organisation` (from `origin/backend-krishna` `5003445`) so `users`, `invitations`, and `email_service` can be ported cleanly.
-3. **Frontend page-by-page wiring** — progressively replace `AppDataContext` / `AuthContext` mock calls with `src/services/apiClient.ts` once backend credentials and missing user/invitation/org endpoints are finalized.
+1. **Align `User.organisation` + `Organization` ORM model** — live Supabase has `public.organizations` (1 row) and `public.users.organisation uuid NOT NULL`. Add `Organization` + `User.organisation` (and `users.py` / `invitation_service.py` from `origin/backend-krishna` `5003445`) before running user-creation (`accept-invite`) writes against live Supabase.
+2. **Supabase Storage DNS/network** — verify `SUPABASE_URL` bucket listing from a host/container with DNS access to `*.supabase.co`.
+3. **Frontend team handoff** — push local frontend `integration/full-stack` (`bd2fea5`) once `Scorpy30` has write access on `sroy-hash/ai-learning-quiz-frontend` (or let frontend team pull `apiClient.ts`), then wire remaining mock contexts to `apiClient`.
 4. **Live 15Q & 30Q quiz benchmarks** — pending re-run after duplicate-repair fix (`avoid_cited=True` + repair temperature).
+5. **Security note:** Rotate the Supabase service-role key and DB password after local testing if they were shared in chat history.
 
 ---
 
