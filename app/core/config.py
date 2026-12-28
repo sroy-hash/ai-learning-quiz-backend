@@ -21,6 +21,19 @@ class Settings(BaseSettings):
     ai_rate_limit_per_minute: int = 10
     cors_origin: str | None = None
     cors_origins: str | None = None
+    frontend_url: str = "http://localhost:5173"
+
+    # Optional SMTP settings for invitation emails (disabled when unset)
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    smtp_username: str | None = None
+    smtp_password: str | None = None
+    smtp_from_email: str | None = None
+    smtp_use_tls: bool = True
+
+    @property
+    def smtp_configured(self) -> bool:
+        return bool(self.smtp_host and self.smtp_username and self.smtp_password)
 
     @property
     def is_local_dev(self) -> bool:

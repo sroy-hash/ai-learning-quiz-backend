@@ -18,6 +18,8 @@ from app.core.dependencies import CurrentUser, require_role
 from app.core.errors import Conflict, Forbidden, NotFound
 from app.core.security import generate_opaque_token, hash_token
 from app.models.accounts import INVITE_ROLES, USER_ROLES, Invitation, User
+from app.core.config import settings
+from app.services.email import send_invitation_email
 
 router = APIRouter(prefix="", tags=["users"])
 
@@ -247,9 +249,20 @@ async def create_invitation(
     session.add(inv)
     await session.commit()
     await session.refresh(inv)
+    invite_path = f"/invite/{raw_token}"
+    invite_url = f"{settings.frontend_url.rstrip('/')}{invite_path}"
+    email_sent, email_error = await send_invitation_email(
+        to_email=clean_email,
+        role=body.role,
+        invite_url=invite_url,
+        expires_in_days=body.expires_in_days,
+    )
     data = _serialize_invitation(inv, now)
     data["invite_token"] = raw_token
-    data["invite_path"] = f"/invite/{raw_token}"
+    data["invite_path"] = invite_path
+    data["email_sent"] = email_sent
+    if email_error:
+        data["email_error"] = email_error
     return data
 
 
