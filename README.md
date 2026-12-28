@@ -42,7 +42,14 @@ in the browser, for design work without a backend. It never changes to sample da
 ### AI provider
 
 `LLM_PROVIDER` is `azure_openai`, `openai`, `anthropic` or `ollama`; `.env.example` lists the settings of each.
-Ollama runs on your own computer and is free, but slow: on a laptop one quiz takes several minutes.
+Ollama runs on your own computer and is free, but slow. A hosted provider answers in seconds. To make Ollama faster:
+
+- **Run the Ollama app directly, not in Docker.** On the team's Mac this wrote 2 to 3 times faster and read
+  prompts 3 to 6 times faster, because Docker gets only some of the processor cores.
+- **Set `OLLAMA_MAX_LOADED_MODELS=2`** where Ollama runs. The chat and embedding models then both stay in memory.
+  With 1, every tutor question swaps them, which costs 20 to 140 seconds.
+- **Leave it enough memory.** The two models need about 6 GB. If the computer starts swapping, everything stalls.
+- Keep the computer awake while a job runs (`caffeinate -i` on a Mac).
 `LLM_PRICES` must be set for the usage page to show cost; without it, cost is shown as 0.
 
 ## Demo data
@@ -64,6 +71,9 @@ export DATABASE_URL="$(python -m scripts.demo_data --print-url)"
 Accounts: `admin@example.com`, `trainer@example.com`, `learner1@example.com` to `learner3@example.com`.
 The password of all five is `Demo-Password-1`. Run the reset again before every demo.
 
+Before a demo: run the reset, start everything, run `scripts/run_journey.sh` once, and open the course as
+trainer and learner. Keep a recording of the full demo as a backup.
+
 The course notes in `seed/material/` were written for this repository. Replace them, and the questions in
 `seed/demo.json`, when the real Week 3 transcripts are available.
 
@@ -76,10 +86,13 @@ The course notes in `seed/material/` were written for this repository. Replace t
 | `scripts/run_journey.sh` | Website, API, worker and database together, with a stand-in for the AI model |
 | `scripts/run_journey.sh real` | The same with the AI provider from `.env` |
 | `python -m scripts.load_check URL` | 20 learners at once; 95% of requests must finish within 300 ms. Demo data only |
+| `python -m scripts.tutor_check URL` | 10 prepared tutor questions with sources, 5 it must refuse. Demo data and real AI |
 | `python -m scripts.grading_check` | Whether the AI gives the same marks when it grades the same work again |
 
 GitHub runs the first three on every push, plus lint, a scan for committed passwords and both Docker images.
 Type checking (`mypy app`) is reported but does not block, because older code still has type errors.
+
+`scripts/failed_jobs.sql` lists failed and stuck AI jobs with their error.
 
 ## MCP server
 

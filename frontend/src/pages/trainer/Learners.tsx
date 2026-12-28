@@ -2,13 +2,16 @@ import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { CourseLayout } from '@/layouts/CourseLayout';
 import { Icon } from '@/components/common/Icon';
+import { LIVE } from '@/config';
 import { useAppData } from '@/context/AppDataContext';
+import { LearnerProgress } from '@/pages/live/LearnerProgress';
 
 export function Learners() {
   const { id = 'c1' } = useParams();
   const { orgCourses, orgMembers, orgAttempts, enrollLearnerInCourse, removeLearnerFromCourse, isReadOnly } = useAppData();
   const course = orgCourses.find((c) => c.id === id);
   const [search, setSearch] = useState('');
+  const [shown, setShown] = useState<{ id: string; name: string } | null>(null);
 
   const allLearners = orgMembers.filter((m) => m.orgRole === 'learner');
   const enrolled = allLearners.filter((m) => course?.enrolledMemberIds.includes(m.id));
@@ -40,6 +43,8 @@ export function Learners() {
             {enrolled.length} enrolled · {eligible.length} eligible to add
           </span>
         </section>
+
+        {shown && <LearnerProgress courseId={id} learner={shown} onClose={() => setShown(null)} />}
 
         <section className="grid grid-cols-1 xl:grid-cols-12 gap-5">
           <div className="xl:col-span-8 bg-surface-container-lowest border border-outline-variant rounded-md overflow-hidden shadow-sm">
@@ -80,7 +85,12 @@ export function Learners() {
                         <td className="px-5 py-3.5 font-label text-label-md tabular-nums">
                           {avg !== null ? `${avg}%` : '—'}
                         </td>
-                        <td className="px-5 py-3.5 text-right">
+                        <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                          {LIVE && (
+                            <button type="button" onClick={() => setShown(learner)} className="mr-4 font-label text-label-sm text-primary hover:underline cursor-pointer">
+                              Progress
+                            </button>
+                          )}
                           <button
                             type="button"
                             disabled={isReadOnly}

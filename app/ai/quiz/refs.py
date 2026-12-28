@@ -196,7 +196,14 @@ class QuizReferenceMap:
         raw: CompactMCQQuestion | CompactFillBlankQuestion,
     ) -> MCQQuestion | FillBlankQuestion:
         """Resolve a compact-ref question into a canonical UUID-backed question."""
-        topic_id = self.resolve_topic_ref(raw.topic_ref)
+        try:
+            topic_id = self.resolve_topic_ref(raw.topic_ref)
+        except SourceResolutionError:
+            # Small models put a source id here. The cited sources, checked below, name the topic just as well.
+            topics = {self.resolve_source_ref(s_ref).topic_id for s_ref in raw.source_refs}
+            if len(topics) != 1:
+                raise
+            topic_id = topics.pop()
         resolved_ids: list[UUID] = []
         for s_ref in raw.source_refs:
             chunk = self.resolve_source_ref(s_ref)

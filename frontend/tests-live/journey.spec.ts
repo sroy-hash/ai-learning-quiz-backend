@@ -63,9 +63,9 @@ test('an admin invites a learner, who sets a password and gets in', async ({ bro
 
   const page = await (await browser.newContext()).newPage();
   await page.goto(new URL(link).pathname);
-  await shot(page, '01-invitation');
   await page.getByLabel('Full name').fill(newcomer.name);
   await page.getByLabel(/Create password/).fill(NEW_PASSWORD);
+  await shot(page, '01-invitation');
   await page.getByRole('button', { name: /Accept invitation/ }).click();
   await expect(page.getByRole('heading', { name: /Welcome back/ })).toBeVisible();
 });
@@ -137,6 +137,10 @@ test('the AI drafts a quiz; the trainer publishes it; the learner takes it once'
   await trainer.getByRole('link', { name: 'Results' }).click();
   // The page was open before the learner finished, and brings itself up to date.
   await expect(trainer.getByRole('table')).toContainText(newcomer.name, { timeout: 40_000 });
+
+  await openCourse(trainer, course, 'learners');
+  await trainer.getByRole('button', { name: 'Progress' }).click();
+  await expect(trainer.getByRole('region', { name: `Progress of ${newcomer.name}` })).toContainText('Watering');
 });
 
 test('the learner asks the tutor and opens the source', async ({ browser }) => {
@@ -175,7 +179,7 @@ test('an assignment goes from AI draft to a published grade', async ({ browser }
   await learner.reload();
   await expect(learner.getByText('Submitted, waiting for the grade')).toBeVisible(); // no AI marks for learners
 
-  for (const box of await trainer.getByLabel(/^Marks for/).all()) await box.fill('3');
+  for (const box of await trainer.getByLabel(/^Marks for/).all()) await box.fill('1'); // the AI decides how many marks each criterion has
   await trainer.getByLabel(/^Feedback/).fill('Correct and short.');
   await trainer.getByRole('button', { name: 'Publish Grade' }).click();
   await expect(trainer.getByRole('button', { name: 'Update Published Grade' })).toBeVisible();

@@ -120,6 +120,8 @@ def test_short_ref_resolution_valid_unknown_and_cross_topic() -> None:
     # Unknown short source ref rejected.
     with pytest.raises(SourceResolutionError, match="Unknown source reference"):
         ref_map.resolve_question(_compact_mcq(0, topic_ref="T1", source_ref="S99"))
+    # A source id in the place of the topic id: the cited source says which topic it is.
+    assert ref_map.resolve_question(_compact_mcq(0, topic_ref="S1", source_ref="S1")).topic_id == resolved.topic_id
 
     # Unknown UUID rejected.
     with pytest.raises(SourceResolutionError, match="Unknown source chunk UUID"):

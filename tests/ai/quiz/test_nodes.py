@@ -4,8 +4,10 @@ from uuid import uuid4
 import pytest
 from pydantic import ValidationError
 
+from app.ai.quiz.graph import drop_node, route_after_validation
 from app.ai.quiz.nodes import generate_node, repair_node, retrieve_node, save_node, validate_node
-from app.ai.quiz.schemas import GeneratedMCQQuiz, GeneratedQuiz
+from app.ai.quiz.quality import unused_material, validate_question_quality, without_example_text
+from app.ai.quiz.schemas import FillBlankQuestion, GeneratedMCQQuiz, GeneratedQuiz
 from app.ai.quiz.state import QuizState
 from tests.ai.quiz.fakes import FakeLLMClient, FakeQuizRepository, FakeRetriever
 from tests.ai.quiz.test_quality import sample_chunk, sample_fill_blank
@@ -465,6 +467,32 @@ def test_repair_node_success():
     assert updates["repair_attempts"] == 1
 
 
+def test_repair_of_a_duplicate_never_shows_the_refused_question_as_a_template():
+    class Recorder(FakeLLMClient):
+        calls: list = []
+
+        async def generate_structured(self, prompt, schema, *, temperature=0.0):
+            self.calls.append((prompt, temperature))
+            return await super().generate_structured(prompt=prompt, schema=schema)
+
+    state = sample_repair_state()
+    state["rejected_questions"] = {1: ["Conceptually similar to another question (index 0)."]}
+    first = state["generated_quiz"].questions[1]
+    first.text = "Which first question was refused?"
+    second = {**sample_mcq(), "text": "Which second question was refused as well?"}
+    second["topic_id"] = str(state["chunks"][0].topic_id)
+    second["source_chunk_ids"] = [str(state["chunks"][0].chunk_id)]
+    llm = Recorder({"questions": [second]})
+
+    state.update(asyncio.run(repair_node(state, llm)))
+    asyncio.run(repair_node(state, llm))
+
+    (prompt_1, heat_1), (prompt_2, heat_2) = llm.calls
+    assert "REJECTED QUESTION" not in prompt_1 and "different fact" in prompt_1
+    assert first.text in prompt_2 and second["text"] in prompt_2  # it remembers every refused one
+    assert heat_2 > heat_1
+
+
 def test_repair_node_preserves_accepted():
 
     state = sample_repair_state()
@@ -739,3 +767,42 @@ def test_save_node_count_errors():
         asyncio.run(save_node(state, repository))
 
     assert repository.quizzes == {}
+
+
+def test_used_sentences_are_hidden_but_never_the_whole_material():
+    material = "# Plants\nWater a plant when the top soil feels dry.\nStanding water rots the roots."
+    left = unused_material(material, ["When to water a plant? [answer: When the top soil feels dry]"])
+    assert "Standing water" in left and "feels dry" not in left
+    everything = ["water plant top soil feels dry", "standing water rots roots"]
+    assert unused_material(material, everything) == material
+
+
+def test_the_example_of_the_instructions_does_not_reach_the_learner():
+    question = FillBlankQuestion(
+        type="fill_blank", text="Roots need _____.", accepted_answers=["oxygen"], topic_id=uuid4(),
+        explanation="Python lists are enclosed in square brackets.", source_chunk_ids=[uuid4()],
+    )
+    assert without_example_text(question).explanation == "Roots need oxygen."
+
+
+def test_questions_that_still_fail_are_dropped_and_the_rest_is_kept():
+    state = sample_repair_state()
+    state.update(repair_attempts=2, embeddings=[[1.0], [2.0]], count_errors=["Expected 1 more."])
+    assert route_after_validation(state) == "drop"
+    good = state["generated_quiz"].questions[0]
+    state.update(asyncio.run(drop_node(state)))
+    assert state["generated_quiz"].questions == [good] and state["embeddings"] == [[1.0]]
+    assert route_after_validation(state) == "save"
+    state.update(accepted_indices=[], rejected_questions={0: ["bad"]})
+    assert route_after_validation(state) == "fail"  # nothing good is left
+
+
+def test_a_blank_whose_answer_is_printed_in_the_sentence_is_refused():
+    def question(text: str) -> FillBlankQuestion:
+        return FillBlankQuestion(
+            type="fill_blank", text=text, accepted_answers=["drainage"], topic_id=uuid4(),
+            explanation="Water can escape.", source_chunk_ids=[uuid4()],
+        )
+
+    assert validate_question_quality(question("_____ drainage holes let surplus water escape."))
+    assert not validate_question_quality(question("A _____ hole lets surplus water escape."))

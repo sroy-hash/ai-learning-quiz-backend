@@ -26,11 +26,13 @@ from app.ai.quiz.quality import (
     cosine_similarity,
     detect_conceptual_duplicates,
     make_concept_fingerprint,
+    unused_material,
     validate_code_keyword_casing,
     validate_language_script,
     validate_question_counts,
     validate_question_quality,
     validate_question_sources,
+    without_example_text,
 )
 from app.ai.quiz.refs import (
     QuizReferenceMap,
@@ -83,9 +85,16 @@ def _resolve_batch_questions(
             )
             continue
 
-        resolved.append(canonical)
+        resolved.append(without_example_text(canonical))
 
     return resolved, errors
+
+
+def _hide_used_facts(
+    chunks: list[SourceChunk], questions: list[MCQQuestion | FillBlankQuestion]
+) -> list[SourceChunk]:
+    facts = [build_question_concept_text(q) for q in questions]
+    return [c.model_copy(update={"content": unused_material(c.content, facts)}) for c in chunks] if facts else chunks
 
 
 def _select_repair_chunks(
@@ -260,7 +269,7 @@ async def generate_node(
             ] or None
 
             prompt = build_quiz_prompt(
-                chunks=batch_chunks,
+                chunks=_hide_used_facts(batch_chunks, [*existing_questions, *collected]),
                 mcq_count=remaining_mcq,
                 fill_blank_count=remaining_fb,
                 difficulty=state["difficulty"],
@@ -581,6 +590,9 @@ async def validate_node(
     if duplicates and metrics is not None:
         metrics.duplicate_failures += len(duplicates)
 
+    if duplicates:
+        logger.info("quiz_duplicates attempt=%d reasons=%s", state.get("repair_attempts", 0), duplicates)
+
     # Step 7: Map duplicate indices to original indices
     for candidate_index, reason in duplicates.items():
         original_index = candidate_indices[candidate_index]
@@ -642,6 +654,8 @@ async def repair_node(
     accepted_questions = [questions[index] for index in state["accepted_indices"]]
     accepted_fingerprints = [make_concept_fingerprint(q) for q in accepted_questions]
 
+    refused_questions = dict(state.get("refused_questions", {}))
+
     # Repair ONLY rejected questions, leaving all accepted questions untouched.
     for index, errors in state["rejected_questions"].items():
         rejected_question = questions[index]
@@ -651,6 +665,9 @@ async def repair_node(
             for e in errors
             for marker in ("similar to", "conceptually similar", "same fact")
         )
+        if is_duplicate:
+            earlier = refused_questions.get(index, [])
+            refused_questions[index] = earlier if rejected_question in earlier else [*earlier, rejected_question]
         repair_chunks = _select_repair_chunks(
             rejected_question,
             chunks,
@@ -661,12 +678,17 @@ async def repair_node(
         prompt = build_repair_prompt(
             question=rejected_question,
             errors=errors,
-            chunks=repair_chunks,
+            chunks=_hide_used_facts(repair_chunks, [*accepted_questions, *refused_questions.get(index, [])])
+            if is_duplicate
+            else repair_chunks,
             accepted_questions=accepted_questions,
             difficulty=state["difficulty"],
             language=state.get("language", "en"),
             ref_map=ref_map if use_short_refs else None,
             accepted_fingerprints=accepted_fingerprints if use_short_refs else None,
+            rejected_duplicates=(
+                [make_concept_fingerprint(q) for q in refused_questions[index]] if is_duplicate else None
+            ),
         )
 
         if use_short_refs:
@@ -688,7 +710,7 @@ async def repair_node(
                 replacement_quiz = await llm.generate_structured(
                     prompt=prompt,
                     schema=replacement_schema,
-                    temperature=0.35 if is_duplicate else 0.15,
+                    temperature=min(0.35 + 0.35 * state["repair_attempts"], 0.8) if is_duplicate else 0.15,
                 )
             except TypeError:
                 replacement_quiz = await llm.generate_structured(
@@ -712,6 +734,7 @@ async def repair_node(
             metrics=metrics,
         )
         if len(resolved) != 1:
+            logger.warning("quiz_repair_unusable index=%d errors=%s", index, _res_errors)
             continue
 
         replacement = resolved[0]
@@ -819,6 +842,7 @@ async def repair_node(
     return {
         "generated_quiz": GeneratedQuiz(questions=questions),
         "repair_attempts": state["repair_attempts"] + 1,
+        "refused_questions": refused_questions,
     }
 
 

@@ -175,7 +175,12 @@ def build_repair_prompt(
     language: str = "en",
     ref_map: QuizReferenceMap | None = None,
     accepted_fingerprints: list[str] | None = None,
+    rejected_duplicates: list[str] | None = None,
 ) -> str:
+    """``rejected_duplicates``: concepts already tried and refused as duplicates, this question included.
+
+    A small model shown a duplicate tends to return it again, so it then gets the list of used facts instead.
+    """
     lang_name = normalize_language(language)
     is_mcq = isinstance(question, MCQQuestion)
     mcq_count = 1 if is_mcq else 0
@@ -224,6 +229,24 @@ def build_repair_prompt(
             f"\nCRITICAL FIX: Rewrite ALL text fields strictly in {lang_name}.\n"
         )
 
+    rejected_section = f"""REJECTED QUESTION:
+{rejected_payload}
+
+ERRORS TO FIX:
+{json.dumps(errors, ensure_ascii=False)}
+"""
+    if rejected_duplicates:
+        used = "\n".join(f"- {fp}" for fp in rejected_duplicates)
+        how = "ask about it" if is_mcq else "copy it and replace one important word by _____"
+        rejected_section = f"""The last question was refused because its fact is already covered.
+Pick another sentence of the MATERIAL below, about a different fact, and {how}.
+Never invent facts that are not in the MATERIAL. The explanation says why the answer is right. Already used, do not ask about these again:
+{used}
+"""
+        if ref_map is not None:
+            topic = ref_map.topic_ref_for(chunks[0].topic_id)
+            rejected_section += f'Set topic_ref to "{topic}". Put the MATERIAL id into source_refs.\n'
+
     return f"""Repair this single rejected quiz question.
 LANGUAGE: Write ALL text strictly in {lang_name}.
 
@@ -236,12 +259,7 @@ REQUIREMENTS:
 
 {rules}
 
-REJECTED QUESTION:
-{rejected_payload}
-
-ERRORS TO FIX:
-{json.dumps(errors, ensure_ascii=False)}
-{fix_hint}{accepted_section}
+{rejected_section}{fix_hint}{accepted_section}
 MATERIAL:
 {context}
 

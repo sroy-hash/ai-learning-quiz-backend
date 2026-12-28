@@ -13,7 +13,7 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.ai.assignments.schemas import AssignmentTask, GeneratedAssignment, RubricCriterion
@@ -105,6 +105,15 @@ def _orm_question_to_schema(q: Question, source_chunk_ids: list[UUID]) -> MCQQue
         topic_id=q.topic_id,
         source_chunk_ids=source_chunk_ids,
     )
+
+
+async def _missing_questions(sf: async_sessionmaker[AsyncSession], quiz_id: UUID, wanted: int) -> list[str]:
+    """Tells the trainer when questions were dropped because they failed the checks."""
+    async with sf() as session:
+        made = await session.scalar(select(func.count()).select_from(Question).where(Question.quiz_id == quiz_id))
+    if not made or made >= wanted:
+        return []
+    return [f"{made} of {wanted} questions passed the checks. Add the others by hand, or upload more material."]
 
 
 async def _uneven_options(sf: async_sessionmaker[AsyncSession], quiz_id: UUID) -> list[str]:
@@ -318,7 +327,8 @@ def build_default_handlers(
             repository=repository,
             semantic_judge=judge,
         )
-        return {"quiz_id": str(quiz_id), "warnings": await _uneven_options(sf, quiz_id)}
+        warnings = await _missing_questions(sf, quiz_id, mcq_count + fill_blank_count)
+        return {"quiz_id": str(quiz_id), "warnings": warnings + await _uneven_options(sf, quiz_id)}
 
     async def handle_assignment_generation(
         payload: dict[str, Any],

@@ -1,3 +1,4 @@
+import logging
 from typing import Literal
 
 from langgraph.graph import END, START, StateGraph
@@ -7,10 +8,12 @@ from app.ai.quiz.nodes import MAX_REPAIR_ATTEMPTS, generate_node, repair_node, r
 from app.ai.quiz.quality import DEFAULT_JUDGE_BATCH_SIZE, QuizSemanticJudgeProtocol
 from app.ai.quiz.state import QuizState
 
+logger = logging.getLogger(__name__)
+
 
 def route_after_validation(
     state: QuizState
-) -> Literal["repair", "save", "fail"]:
+) -> Literal["repair", "save", "drop", "fail"]:
 
     has_errors = bool(
         state["rejected_questions"]
@@ -23,7 +26,24 @@ def route_after_validation(
     if state["repair_attempts"] < MAX_REPAIR_ATTEMPTS:
         return "repair"
 
-    return "fail"
+    return "drop" if state["accepted_indices"] else "fail"
+
+
+async def drop_node(state: QuizState):
+    """Keep the good questions when some still fail after every repair (AI Team Guide, quiz step 5)."""
+    kept = state["accepted_indices"]
+    quiz = state["generated_quiz"]
+    logger.warning(
+        "quiz_questions_dropped kept=%d dropped=%s count_errors=%s",
+        len(kept), state["rejected_questions"], state["count_errors"],
+    )
+    return {
+        "generated_quiz": quiz.model_copy(update={"questions": [quiz.questions[i] for i in kept]}),
+        "embeddings": [state["embeddings"][i] for i in kept],
+        "accepted_indices": list(range(len(kept))),
+        "rejected_questions": {},
+        "count_errors": [],
+    }
 
 
 async def fail_node(state: QuizState):
@@ -92,6 +112,7 @@ def build_quiz_graph(
     graph.add_node("validate", validate)
     graph.add_node("repair", repair)
     graph.add_node("save", save)
+    graph.add_node("drop", drop_node)
     graph.add_node("fail", fail_node)
 
     # Sequential connections
@@ -106,6 +127,7 @@ def build_quiz_graph(
         {
             "repair": "repair",
             "save": "save",
+            "drop": "drop",
             "fail": "fail"
         }
     )
@@ -114,6 +136,7 @@ def build_quiz_graph(
     graph.add_edge("repair", "validate")
 
     # Terminal connections
+    graph.add_edge("drop", "save")
     graph.add_edge("save", END)
     graph.add_edge("fail", END)
 

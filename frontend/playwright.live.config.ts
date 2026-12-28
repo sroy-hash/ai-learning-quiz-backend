@@ -14,6 +14,9 @@ export default defineConfig({
   use: {
     ...devices['Desktop Chrome'],
     baseURL: process.env.WEB_URL ?? 'http://127.0.0.1:5199',
+    actionTimeout: 30_000,
+    // JOURNEY_ARGS=--headed JOURNEY_SLOW=400 shows the browser at a speed people can follow.
+    launchOptions: { slowMo: Number(process.env.JOURNEY_SLOW ?? 0) },
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
   },

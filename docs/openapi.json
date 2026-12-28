@@ -4290,6 +4290,67 @@
         }
       }
     },
+    "/api/v1/analytics/courses/{course_id}/learners/{user_id}": {
+      "get": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Get Learner Progress",
+        "description": "One learner's attempts and topics in this course only.",
+        "operationId": "get_learner_progress_api_v1_analytics_courses__course_id__learners__user_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "course_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Course Id"
+            }
+          },
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "User Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Learner Progress Api V1 Analytics Courses  Course Id  Learners  User Id  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/progress": {
       "get": {
         "tags": [

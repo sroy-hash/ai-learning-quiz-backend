@@ -34,6 +34,7 @@ class QuizState(TypedDict):
 
     # Repair tracking
     repair_attempts: int
+    refused_questions: NotRequired[dict[int, list[Any]]]  # by question index
 
     # Request-scoped caches & observability (never persisted)
     verdict_cache: NotRequired[Any]

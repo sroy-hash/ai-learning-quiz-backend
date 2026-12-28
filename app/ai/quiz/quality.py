@@ -80,6 +80,37 @@ def make_concept_fingerprint(question: MCQQuestion | FillBlankQuestion) -> str:
     return f"[{question.type}] {stem} -> {answer}"
 
 
+def without_example_text(question: MCQQuestion | FillBlankQuestion) -> MCQQuestion | FillBlankQuestion:
+    """Small models sometimes copy the example of the fill-in rules (prompts.py) into the explanation."""
+    if (
+        isinstance(question, FillBlankQuestion)
+        and "enclosed in square brackets" in question.explanation
+        and "bracket" not in question.text
+    ):
+        return question.model_copy(
+            update={"explanation": _BLANK_RE.sub(_primary_answer_text(question), question.text, count=1)}
+        )
+    return question
+
+
+def unused_material(content: str, used_facts: list[str]) -> str:
+    """The material without the sentences that a question already asks about.
+
+    A small model told not to repeat a fact still does. It cannot repeat what it does not see. The judge
+    always gets the full material. When every sentence is used, the material is returned unchanged.
+    """
+    used = [_concept_tokens(fact) for fact in used_facts]
+    kept: list[str] = []
+    left = False
+    for sentence in re.split(r"(?<=[.!?])\s+|\n+", content):
+        tokens = _concept_tokens(sentence)
+        if len(tokens) >= 3 and any(len(tokens & fact) / len(tokens) >= 0.6 for fact in used):
+            continue
+        kept.append(sentence)
+        left = left or len(tokens) >= 3 and not sentence.lstrip().startswith("#")
+    return "\n".join(kept) if left else content
+
+
 def validate_fill_blank_substitution(question: FillBlankQuestion) -> list[str]:
     """Catch obvious symbol-vs-word and redundant-word fill-in-the-blank mismatches.
 
@@ -102,6 +133,9 @@ def validate_fill_blank_substitution(question: FillBlankQuestion) -> list[str]:
         ans = raw_ans.strip()
         ans_cf = ans.casefold()
         if not ans:
+            continue
+        if len(ans) >= 3 and re.search(rf"(?<!\w){re.escape(ans_cf)}(?!\w)", f"{before} \n {after}".casefold()):
+            errors.append(f"The answer {ans!r} is already printed in the sentence next to the blank.")
             continue
         if next_is_bracket_noun and ans in _SYMBOL_BRACKET_ANSWERS:
             errors.append(

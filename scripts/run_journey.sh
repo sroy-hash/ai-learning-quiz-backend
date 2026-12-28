@@ -16,6 +16,7 @@ API_PORT=8099
 WEB_PORT=5199
 AI_PORT=11599
 PIDS=""
+command -v node > /dev/null || { echo "Node.js is not on the PATH."; exit 1; }
 
 stop() {
   [ "${JOURNEY_KEEP:-0}" = 1 ] && { echo "Still running: $PIDS"; return; }

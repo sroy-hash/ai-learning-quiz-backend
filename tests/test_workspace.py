@@ -39,6 +39,13 @@ def test_trainer_sees_counts_and_learner_work(client) -> None:  # noqa: F811
         {"topic_id": topic, "course_id": course, "title": "Loops", "answered": 1, "correct": 1}
     ]
 
+    url = f"{V1}/analytics/courses/{course}/learners/{a['learner_id']}"
+    one = client.get(url, headers=a["trainer"]).json()
+    assert (one["attempts"][0]["correct_count"], one["topics"][0]["correct"]) == (1, 1)
+    assert client.get(url, headers=a["learner"]).status_code == 403
+    assert client.get(url, headers=make_org()["trainer"]).status_code == 403
+    assert client.get(f"{V1}/analytics/courses/{course}/learners/{uuid.uuid4()}", headers=a["trainer"]).status_code == 404
+
 
 def test_learner_sees_only_their_own_published_work(client) -> None:  # noqa: F811
     a = make_org()

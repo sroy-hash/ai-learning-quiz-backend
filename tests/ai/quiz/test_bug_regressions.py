@@ -221,20 +221,21 @@ async def test_bug3_mixed_quiz_never_auto_inserts_blank_and_repairs_strictly():
             return [[1.0 if i == j else 0.0 for j in range(3)] for i in range(len(texts))]
 
     repo = FakeQuizRepository()
-    with pytest.raises(ValueError, match="exactly one blank"):
-        await generate_quiz(
-            course_id=uuid4(),
-            created_by=uuid4(),
-            topic_ids=[chunk.topic_id],
-            mcq_count=1,
-            fill_blank_count=1,
-            difficulty="easy",
-            retriever=_StaticTopicRetriever([chunk]),
-            llm=_AlwaysMissingBlankLLM(),
-            repository=repo,
-            split_mixed_batches=True,
-        )
-    assert repo.quizzes == {}
+    quiz_id = await generate_quiz(
+        course_id=uuid4(),
+        created_by=uuid4(),
+        topic_ids=[chunk.topic_id],
+        mcq_count=1,
+        fill_blank_count=1,
+        difficulty="easy",
+        retriever=_StaticTopicRetriever([chunk]),
+        llm=_AlwaysMissingBlankLLM(),
+        repository=repo,
+        split_mixed_batches=True,
+    )
+    # The question without a blank is dropped, never saved or patched up; the good one is kept.
+    saved = repo.quizzes[quiz_id]["quiz"].questions
+    assert [q.text for q in saved] == [mcq["text"]]
 
 
 # --- BUG 4: Tutor missing citation recovery & unanswerable refusal ------------

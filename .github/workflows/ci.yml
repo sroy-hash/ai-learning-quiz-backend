@@ -55,6 +55,14 @@ jobs:
         continue-on-error: true
       - run: alembic upgrade head
       - run: pytest -q
+      - name: The published API file matches the code
+        run: |
+          python -c "import json; from app.main import app; open('openapi.json', 'w').write(json.dumps(app.openapi(), indent=2) + chr(10))"
+          diff -q openapi.json docs/openapi.json || echo "::warning::docs/openapi.json is outdated"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openapi
+          path: openapi.json
 
   frontend:
     runs-on: ubuntu-latest
