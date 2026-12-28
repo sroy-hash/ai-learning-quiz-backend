@@ -131,6 +131,15 @@ class SQLQuizRepository:
             rows = (await session.execute(stmt)).scalars().all()
             return [list(vec) for vec in rows if vec is not None]
 
+    async def get_existing_question_facts(self, course_id: UUID) -> list[str]:
+        """Question and answer of every question in the course, so a new quiz can ask about other facts."""
+        columns = (Question.text, Question.options, Question.correct_index, Question.accepted_answers)
+        async with self._session_factory() as session:
+            rows = (await session.execute(select(*columns).where(Question.course_id == course_id))).all()
+        return [
+            f"{text} [answer: {options[index] if options else answers[0]}]" for text, options, index, answers in rows
+        ]
+
     async def save_quiz(
         self,
         course_id: UUID,

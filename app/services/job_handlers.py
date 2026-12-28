@@ -326,6 +326,11 @@ def build_default_handlers(
             llm=llm,
             repository=repository,
             semantic_judge=judge,
+            # A long quiz in one answer runs into the model's length limit and is lost, so it is made in small parts.
+            split_mixed_batches=True,
+            generation_batch_size=3,
+            judge_batch_size=3,
+            max_chunks_per_batch=4,
         )
         warnings = await _missing_questions(sf, quiz_id, mcq_count + fill_blank_count)
         return {"quiz_id": str(quiz_id), "warnings": warnings + await _uneven_options(sf, quiz_id)}

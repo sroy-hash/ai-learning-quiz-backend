@@ -26,6 +26,7 @@ class QuizState(TypedDict):
     # Embeddings
     embeddings: NotRequired[list[list[float]]]
     existing_embeddings: NotRequired[list[list[float]]]
+    existing_facts: NotRequired[list[str]]
 
     # Validation results
     accepted_indices: NotRequired[list[int]]

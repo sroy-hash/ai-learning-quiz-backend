@@ -806,3 +806,38 @@ def test_a_blank_whose_answer_is_printed_in_the_sentence_is_refused():
 
     assert validate_question_quality(question("_____ drainage holes let surplus water escape."))
     assert not validate_question_quality(question("A _____ hole lets surplus water escape."))
+
+
+def test_a_reworded_question_hides_the_sentence_it_came_from():
+    material = (
+        "An embedding is a list of numbers that represents the meaning of a text, made by a separate small model.\n"
+        "Documents are split at headings and paragraphs."
+    )
+    left = unused_material(material, ["What does an embedding represent? [answer: The meaning of a text]"])
+    assert "embedding" not in left and "headings" in left
+
+
+def test_a_second_quiz_does_not_see_the_facts_of_the_first():
+    class Repository(FakeQuizRepository):
+        async def get_existing_question_facts(self, course_id):
+            return ["What do roots need? [answer: Roots need oxygen]"]
+
+    class Retriever:
+        async def get_topic_chunks(self, course_id, topic_ids):
+            return [chunk]
+
+    class Recorder(FakeLLMClient):
+        prompt = ""
+
+        async def generate_structured(self, prompt, schema, *, temperature=0.0):
+            self.prompt = prompt
+            return await super().generate_structured(prompt=prompt, schema=schema)
+
+    state = {**sample_state(), "mcq_count": 2, "fill_blank_count": 0}
+    chunk = sample_chunk().model_copy(update={"content": "Roots need oxygen.\nWinter plants grow slowly outside."})
+    state["topic_ids"] = [chunk.topic_id]
+    state.update(asyncio.run(retrieve_node(state, Retriever(), Repository())))
+    question = {**sample_mcq(), "topic_id": str(chunk.topic_id), "source_chunk_ids": [str(chunk.chunk_id)]}
+    llm = Recorder({"questions": [question]})
+    asyncio.run(generate_node(state, llm, generation_batch_size=1))
+    assert "Winter plants" in llm.prompt and "Roots need" not in llm.prompt

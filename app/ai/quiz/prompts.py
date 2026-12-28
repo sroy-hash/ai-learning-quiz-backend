@@ -238,7 +238,7 @@ ERRORS TO FIX:
     if rejected_duplicates:
         used = "\n".join(f"- {fp}" for fp in rejected_duplicates)
         how = "ask about it" if is_mcq else "copy it and replace one important word by _____"
-        rejected_section = f"""The last question was refused because its fact is already covered.
+        rejected_section = f"""The last question was refused: its fact is already covered, or it gave its answer away.
 Pick another sentence of the MATERIAL below, about a different fact, and {how}.
 Never invent facts that are not in the MATERIAL. The explanation says why the answer is right. Already used, do not ask about these again:
 {used}

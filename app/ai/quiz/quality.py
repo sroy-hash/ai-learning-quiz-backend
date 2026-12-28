@@ -104,7 +104,9 @@ def unused_material(content: str, used_facts: list[str]) -> str:
     left = False
     for sentence in re.split(r"(?<=[.!?])\s+|\n+", content):
         tokens = _concept_tokens(sentence)
-        if len(tokens) >= 3 and any(len(tokens & fact) / len(tokens) >= 0.6 for fact in used):
+        if len(tokens) >= 3 and any(
+            len(tokens & fact) >= 0.6 * min(len(tokens), max(len(fact), 3)) for fact in used
+        ):
             continue
         kept.append(sentence)
         left = left or len(tokens) >= 3 and not sentence.lstrip().startswith("#")

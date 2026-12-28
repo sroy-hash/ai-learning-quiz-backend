@@ -91,9 +91,10 @@ def _resolve_batch_questions(
 
 
 def _hide_used_facts(
-    chunks: list[SourceChunk], questions: list[MCQQuestion | FillBlankQuestion]
+    chunks: list[SourceChunk], questions: list[MCQQuestion | FillBlankQuestion], earlier: list[str]
 ) -> list[SourceChunk]:
-    facts = [build_question_concept_text(q) for q in questions]
+    """``earlier``: facts used by the other quizzes of the course."""
+    facts = [*earlier, *(build_question_concept_text(q) for q in questions)]
     return [c.model_copy(update={"content": unused_material(c.content, facts)}) for c in chunks] if facts else chunks
 
 
@@ -163,12 +164,15 @@ async def retrieve_node(
         course_id=state["course_id"]
     )
 
+    load_facts = getattr(repository, "get_existing_question_facts", None)
+
     ref_map = QuizReferenceMap(chunks, allowed_topic_ids=state["topic_ids"])
 
     return {
         "chunks": chunks,
         "ref_map": ref_map,
         "existing_embeddings": existing_embeddings,
+        "existing_facts": await load_facts(state["course_id"]) if load_facts else [],
     }
 
 
@@ -269,7 +273,9 @@ async def generate_node(
             ] or None
 
             prompt = build_quiz_prompt(
-                chunks=_hide_used_facts(batch_chunks, [*existing_questions, *collected]),
+                chunks=_hide_used_facts(
+                    batch_chunks, [*existing_questions, *collected], state.get("existing_facts", [])
+                ),
                 mcq_count=remaining_mcq,
                 fill_blank_count=remaining_fb,
                 difficulty=state["difficulty"],
@@ -663,7 +669,7 @@ async def repair_node(
         is_duplicate = any(
             marker in e.lower()
             for e in errors
-            for marker in ("similar to", "conceptually similar", "same fact")
+            for marker in ("similar to", "conceptually similar", "same fact", "already printed")
         )
         if is_duplicate:
             earlier = refused_questions.get(index, [])
@@ -674,11 +680,18 @@ async def repair_node(
             max_chunks=max_chunks_per_repair,
             avoid_cited=is_duplicate,
         )
+        if is_duplicate:
+            # One passage, another one for each question and attempt: new facts, one topic and a short prompt.
+            repair_chunks = [repair_chunks[(index + state["repair_attempts"]) % len(repair_chunks)]]
 
         prompt = build_repair_prompt(
             question=rejected_question,
             errors=errors,
-            chunks=_hide_used_facts(repair_chunks, [*accepted_questions, *refused_questions.get(index, [])])
+            chunks=_hide_used_facts(
+                repair_chunks,
+                [*accepted_questions, *refused_questions.get(index, [])],
+                state.get("existing_facts", []),
+            )
             if is_duplicate
             else repair_chunks,
             accepted_questions=accepted_questions,
