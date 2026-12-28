@@ -33,6 +33,7 @@ class Settings(BaseSettings):
     SMTP_PASSWORD: str = ""
     SMTP_FROM_EMAIL: str = ""
     SMTP_USE_TLS: bool = True
+    SMTP_TIMEOUT_SECONDS: int = 30
 
     # Configurable rate limits (requests per minute)
     RATE_LIMIT_ENABLED: bool = True
