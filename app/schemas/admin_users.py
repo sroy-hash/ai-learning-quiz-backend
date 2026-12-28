@@ -30,7 +30,7 @@ class InvitationOut(BaseModel):
 
 class InvitationCreateResponse(InvitationOut):
     email_sent: bool
-    delivery_mode: str = Field(description="'logged' (dev only) or 'not_configured'")
+    delivery_mode: str = Field(description="'console' (dev only) or 'not_configured'")
     message: str
 
 

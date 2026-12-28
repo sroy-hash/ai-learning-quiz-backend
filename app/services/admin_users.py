@@ -7,7 +7,7 @@ Role rules (same as the reconciled Krishna branch, minus organisation scoping):
 - The last active ``super_admin`` cannot be deactivated.
 """
 
-import logging
+import sys
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
@@ -27,8 +27,6 @@ from app.schemas.admin_users import (
     UserOut,
 )
 from app.schemas.common import Page
-
-logger = logging.getLogger("app.invitations")
 
 
 def _status_of(invitation, now: datetime) -> str:  # noqa: ANN001
@@ -60,12 +58,13 @@ def _deliver_invitation(email: str, role: str, raw_token: str) -> tuple[bool, st
     """Return (sent, mode, message).
 
     No SMTP is configured in this repo yet. In the dev environment the raw
-    token is written to the server log so a tester can accept the invitation;
+    token is printed to the server console so a tester can accept the invitation;
     it is never returned in an API response.
     """
     if settings.is_local_dev:
-        logger.warning("DEV invitation for %s (role=%s) token=%s", email, role, raw_token)
-        return False, "logged", "No email provider configured; the dev server log holds the invitation token."
+        # The JSON log formatter drops message text by design, so print to the dev console instead.
+        print(f"DEV invitation for {email} (role={role}) token={raw_token}", file=sys.stderr, flush=True)
+        return False, "console", "No email provider configured; the dev server console shows the invitation token."
     return False, "not_configured", "No email provider configured; the invitation was created but not sent."
 
 
