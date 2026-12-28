@@ -143,7 +143,7 @@ def test_mcp_backend_adapters_importable() -> None:
 def _stub_account_active(monkeypatch):
     """These tests exercise authz with token-only identities; skip the DB account lookup."""
 
-    async def _active(db, user_id):  # noqa: ARG001
+    async def _active(db, user_id, role):  # noqa: ARG001
         return True
 
     monkeypatch.setattr("app.core.dependencies.account_is_active", _active)

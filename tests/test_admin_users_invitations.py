@@ -2,7 +2,6 @@
 
 import uuid
 
-from app.core.config import settings
 from app.core.security import create_access_token
 from tests import b2_helpers
 from tests.b2_helpers import _run, client, make_org  # noqa: F401
@@ -39,15 +38,16 @@ def test_only_admin_roles_can_list_users(client) -> None:  # noqa: F811
     assert "password_hash" not in body["items"][0]
 
 
-def test_admin_invites_trainer_without_leaking_token(client) -> None:  # noqa: F811
+def test_admin_invites_trainer_and_list_hides_token(client) -> None:  # noqa: F811
     admin = _user("admin")
     email = _email()
     resp = client.post("/api/v1/invitations", json={"email": email, "role": "trainer"}, headers=admin["headers"])
     assert resp.status_code == 201, resp.text
     body = resp.json()
     assert body["status"] == "pending" and body["role"] == "trainer" and body["email"] == email
-    assert body["delivery_mode"] in {"console", "not_configured"}
-    assert "token" not in body
+    listed = client.get(f"/api/v1/invitations?q={email}", headers=admin["headers"])
+    assert listed.json()["total"] == 1
+    assert "token" not in listed.text
 
 
 def test_duplicate_open_invitation_conflicts(client) -> None:  # noqa: F811
@@ -104,7 +104,7 @@ def test_deactivation_rules(client) -> None:  # noqa: F811
     assert client.delete(f"/api/v1/users/{admin['id']}", headers=admin["headers"]).status_code == 409
     assert client.delete(f"/api/v1/users/{super_admin['id']}", headers=admin["headers"]).status_code == 403
     assert client.delete(f"/api/v1/users/{trainer['id']}", headers=admin["headers"]).status_code == 204
-    listed = client.get("/api/v1/users?role=trainer&search=" + trainer["id"].hex, headers=admin["headers"]).json()
+    listed = client.get("/api/v1/users?role=trainer&q=" + trainer["id"].hex, headers=admin["headers"]).json()
     assert [u["is_active"] for u in listed["items"]] == [False]
 
 
@@ -117,24 +117,35 @@ def test_deactivated_user_token_is_rejected_immediately(client) -> None:  # noqa
     assert client.get("/api/v1/auth/me", headers=trainer["headers"]).status_code == 401
 
 
-def test_dev_invitation_token_is_usable_and_hidden_outside_dev(client, monkeypatch, capfd) -> None:  # noqa: F811
-    admin = _user("admin")
-    monkeypatch.setattr(settings, "environment", "dev")
+def test_invitation_link_creates_account_once(client, monkeypatch) -> None:  # noqa: F811
     # Sessions store the caller's address in an INET column; the default "testclient" host is not an IP.
     monkeypatch.setattr(client._transport, "client", ("127.0.0.1", 50000))
-    email = _email()
-    assert client.post(
-        "/api/v1/invitations", json={"email": email, "role": "learner"}, headers=admin["headers"]
-    ).status_code == 201
-    token = capfd.readouterr().err.split(f"{email} (role=learner) token=")[1].split()[0]
-    accepted = client.post(
-        "/api/v1/auth/accept-invite", json={"token": token, "name": "New Learner", "password": "Accept-pass-123"}
-    )
+    admin = _user("admin")
+    created = client.post(
+        "/api/v1/invitations", json={"email": _email(), "role": "learner"}, headers=admin["headers"]
+    ).json()
+    assert created["invite_path"] == f"/invite/{created['invite_token']}"
+    body = {"token": created["invite_token"], "name": "New Learner", "password": "Accept-pass-123"}
+    accepted = client.post("/api/v1/auth/accept-invite", json=body)
     assert accepted.status_code == 201, accepted.text
     assert accepted.json()["role"] == "learner"
     b2_helpers._created_users.append(uuid.UUID(accepted.json()["user"]["id"]))
+    assert client.post("/api/v1/auth/accept-invite", json=body).status_code == 400
 
-    monkeypatch.setattr(settings, "environment", "production")
-    resp = client.post("/api/v1/invitations", json={"email": _email(), "role": "learner"}, headers=admin["headers"])
-    assert resp.json()["delivery_mode"] == "not_configured"
-    assert "token=" not in capfd.readouterr().err
+
+def test_role_change_rules_and_stale_token(client) -> None:  # noqa: F811
+    admin, boss, trainer = _user("admin"), _user("super_admin"), _user("trainer")
+
+    def change(actor: dict, target: dict, role: str) -> int:
+        return client.patch(
+            f"/api/v1/users/{target['id']}/role", json={"role": role}, headers=actor["headers"]
+        ).status_code
+
+    assert change(admin, trainer, "admin") == 403
+    assert change(admin, boss, "learner") == 403
+    assert change(admin, admin, "super_admin") == 409
+    assert change(trainer, admin, "learner") == 403
+    assert change(admin, trainer, "learner") == 200
+    # The old token still claims "trainer" and must stop working at once.
+    assert client.get("/api/v1/auth/me", headers=trainer["headers"]).status_code == 401
+    assert change(boss, trainer, "admin") == 200

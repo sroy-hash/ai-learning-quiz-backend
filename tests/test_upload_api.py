@@ -286,7 +286,7 @@ def test_storage_upload_root_verifies_actual_writability_not_just_mkdir(
 def _stub_account_active(monkeypatch):
     """These tests exercise authz with token-only identities; skip the DB account lookup."""
 
-    async def _active(db, user_id):  # noqa: ARG001
+    async def _active(db, user_id, role):  # noqa: ARG001
         return True
 
     monkeypatch.setattr("app.core.dependencies.account_is_active", _active)

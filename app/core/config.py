@@ -1,5 +1,6 @@
 """Application settings, read once from environment variables (Secrets never live in Git)."""
 
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -8,7 +9,9 @@ class Settings(BaseSettings):
 
     environment: str = "production"
     database_url: str = "postgresql+asyncpg://quiz:quiz@localhost:5432/quiz"
-    jwt_secret: str
+    jwt_secret: str = Field(
+        validation_alias=AliasChoices("JWT_SECRET", "JWT_SECRET_KEY")
+    )
     jwt_algorithm: str = "HS256"
     access_token_minutes: int = 30
     refresh_token_days: int = 7

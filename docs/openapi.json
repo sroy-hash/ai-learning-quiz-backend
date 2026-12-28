@@ -249,7 +249,23 @@
             }
           },
           {
-            "name": "search",
+            "name": "is_active",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Is Active"
+            }
+          },
+          {
+            "name": "q",
             "in": "query",
             "required": false,
             "schema": {
@@ -262,7 +278,7 @@
                   "type": "null"
                 }
               ],
-              "title": "Search"
+              "title": "Q"
             }
           },
           {
@@ -296,6 +312,64 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Page_UserOut_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/{user_id}/role": {
+      "patch": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Update User Role",
+        "operationId": "update_user_role_api_v1_users__user_id__role_patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "User Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserRoleUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserOut"
                 }
               }
             }
@@ -434,7 +508,7 @@
             }
           },
           {
-            "name": "search",
+            "name": "q",
             "in": "query",
             "required": false,
             "schema": {
@@ -447,7 +521,7 @@
                   "type": "null"
                 }
               ],
-              "title": "Search"
+              "title": "Q"
             }
           },
           {
@@ -4800,13 +4874,26 @@
               "trainer",
               "learner"
             ],
-            "title": "Role"
+            "title": "Role",
+            "default": "learner"
+          },
+          "expires_in_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 30.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires In Days"
           }
         },
         "type": "object",
         "required": [
-          "email",
-          "role"
+          "email"
         ],
         "title": "InvitationCreate"
       },
@@ -4893,18 +4980,13 @@
             "format": "date-time",
             "title": "Created At"
           },
-          "email_sent": {
-            "type": "boolean",
-            "title": "Email Sent"
-          },
-          "delivery_mode": {
+          "invite_token": {
             "type": "string",
-            "title": "Delivery Mode",
-            "description": "'console' (dev only) or 'not_configured'"
+            "title": "Invite Token"
           },
-          "message": {
+          "invite_path": {
             "type": "string",
-            "title": "Message"
+            "title": "Invite Path"
           }
         },
         "type": "object",
@@ -4919,11 +5001,11 @@
           "accepted_user_id",
           "revoked_at",
           "created_at",
-          "email_sent",
-          "delivery_mode",
-          "message"
+          "invite_token",
+          "invite_path"
         ],
-        "title": "InvitationCreateResponse"
+        "title": "InvitationCreateResponse",
+        "description": "Returned once, to the inviting admin only: no email provider exists, so they share the link."
       },
       "InvitationOut": {
         "properties": {
@@ -6403,6 +6485,25 @@
           "created_at"
         ],
         "title": "UserOut"
+      },
+      "UserRoleUpdate": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "super_admin",
+              "admin",
+              "trainer",
+              "learner"
+            ],
+            "title": "Role"
+          }
+        },
+        "type": "object",
+        "required": [
+          "role"
+        ],
+        "title": "UserRoleUpdate"
       },
       "ValidationError": {
         "properties": {

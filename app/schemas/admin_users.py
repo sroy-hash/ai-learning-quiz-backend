@@ -6,13 +6,19 @@ from uuid import UUID
 
 from pydantic import BaseModel, EmailStr, Field
 
+UserRole = Literal["super_admin", "admin", "trainer", "learner"]
 InviteRole = Literal["admin", "trainer", "learner"]
 InvitationStatus = Literal["pending", "accepted", "revoked", "expired"]
 
 
 class InvitationCreate(BaseModel):
     email: EmailStr
-    role: InviteRole
+    role: InviteRole = "learner"
+    expires_in_days: int | None = Field(default=None, ge=1, le=30)
+
+
+class UserRoleUpdate(BaseModel):
+    role: UserRole
 
 
 class InvitationOut(BaseModel):
@@ -29,9 +35,10 @@ class InvitationOut(BaseModel):
 
 
 class InvitationCreateResponse(InvitationOut):
-    email_sent: bool
-    delivery_mode: str = Field(description="'console' (dev only) or 'not_configured'")
-    message: str
+    """Returned once, to the inviting admin only: no email provider exists, so they share the link."""
+
+    invite_token: str
+    invite_path: str
 
 
 class UserOut(BaseModel):

@@ -51,14 +51,14 @@ async def get_current_user(
     if user.role not in ROLES:
         raise Unauthorized("Malformed token")
     # The JWT alone cannot revoke access, so re-check the account on every request:
-    # a deactivated user must lose access immediately, not when the token expires.
-    if not await account_is_active(db, user.user_id):
-        raise Unauthorized("Account is inactive or does not exist")
+    # a deactivated or re-roled user must lose the old access immediately, not when the token expires.
+    if not await account_is_active(db, user.user_id, user.role):
+        raise Unauthorized("Account is inactive or its role changed; sign in again")
     return user
 
 
-async def account_is_active(db: AsyncSession, user_id: UUID) -> bool:
-    result = await db.execute(select(User.is_active).where(User.id == user_id))
+async def account_is_active(db: AsyncSession, user_id: UUID, role: str) -> bool:
+    result = await db.execute(select(User.is_active).where(User.id == user_id, User.role == role))
     return result.scalar_one_or_none() is True
 
 

@@ -3,7 +3,7 @@
 from datetime import UTC, datetime
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.accounts import Invitation, RefreshToken, User
@@ -27,11 +27,70 @@ async def create_user(
     full_name: str,
     role: str = "learner",
 ) -> User:
-    """Password hashing belongs in the service layer. Email is lower-cased to satisfy email_lowercase."""
+    """Create a user, transparently populating ``users.organisation`` when present.
+
+    Live Supabase includes ``public.users.organisation NOT NULL`` referencing
+    ``public.organizations(id)`` (Nisum), while the baseline 25-table test
+    schema does not. Both schemas are supported cleanly without hardcoding IDs.
+    """
+    clean_email = email.lower().strip()
+    clean_name = full_name.strip()
+
+    has_org_col = (
+        await db.execute(
+            text(
+                """
+                SELECT 1
+                FROM information_schema.columns
+                WHERE table_schema = 'public'
+                  AND table_name = 'users'
+                  AND column_name = 'organisation'
+                """
+            )
+        )
+    ).scalar_one_or_none()
+
+    if has_org_col:
+        org_id = (
+            await db.execute(
+                text(
+                    """
+                    SELECT id
+                    FROM public.organizations
+                    ORDER BY (lower(btrim(name)) = 'nisum') DESC, created_at ASC, id ASC
+                    LIMIT 1
+                    """
+                )
+            )
+        ).scalar_one_or_none()
+        if org_id is None:
+            raise ValueError("Cannot create user: public.organizations has no rows.")
+        new_id = (
+            await db.execute(
+                text(
+                    """
+                    INSERT INTO public.users (email, password_hash, full_name, role, organisation)
+                    VALUES (:email, :password_hash, :full_name, :role, :organisation)
+                    RETURNING id
+                    """
+                ),
+                {
+                    "email": clean_email,
+                    "password_hash": password_hash,
+                    "full_name": clean_name,
+                    "role": role,
+                    "organisation": org_id,
+                },
+            )
+        ).scalar_one()
+        user = await get_user_by_id(db, new_id)
+        assert user is not None
+        return user
+
     user = User(
-        email=email.lower().strip(),
+        email=clean_email,
         password_hash=password_hash,
-        full_name=full_name.strip(),
+        full_name=clean_name,
         role=role,
     )
     db.add(user)

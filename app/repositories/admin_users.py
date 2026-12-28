@@ -94,11 +94,14 @@ async def list_users(
     offset: int,
     limit: int,
     role: str | None = None,
+    is_active: bool | None = None,
     search: str | None = None,
 ) -> tuple[list[User], int]:
     query = select(User)
     if role:
         query = query.where(User.role == role)
+    if is_active is not None:
+        query = query.where(User.is_active == is_active)
     if search:
         term = f"%{search.strip().lower()}%"
         query = query.where(or_(User.email.ilike(term), User.full_name.ilike(term)))

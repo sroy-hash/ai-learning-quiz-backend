@@ -2,12 +2,11 @@
 
 Role rules (same as the reconciled Krishna branch, minus organisation scoping):
 - Nobody can invite ``super_admin`` (the schema also forbids it).
-- Only ``super_admin`` can invite, revoke, or deactivate ``admin`` accounts.
+- Only ``super_admin`` can invite, revoke, deactivate, promote to, or demote ``admin`` accounts.
 - Admins cannot deactivate themselves or any ``super_admin``.
 - The last active ``super_admin`` cannot be deactivated.
 """
 
-import sys
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
@@ -54,20 +53,6 @@ def _to_out(invitation, now: datetime) -> InvitationOut:  # noqa: ANN001
     )
 
 
-def _deliver_invitation(email: str, role: str, raw_token: str) -> tuple[bool, str, str]:
-    """Return (sent, mode, message).
-
-    No SMTP is configured in this repo yet. In the dev environment the raw
-    token is printed to the server console so a tester can accept the invitation;
-    it is never returned in an API response.
-    """
-    if settings.is_local_dev:
-        # The JSON log formatter drops message text by design, so print to the dev console instead.
-        print(f"DEV invitation for {email} (role={role}) token={raw_token}", file=sys.stderr, flush=True)
-        return False, "console", "No email provider configured; the dev server console shows the invitation token."
-    return False, "not_configured", "No email provider configured; the invitation was created but not sent."
-
-
 async def create_invitation(db: AsyncSession, actor: CurrentUser, data: InvitationCreate) -> InvitationCreateResponse:
     if data.role == "admin" and actor.role != "super_admin":
         raise Forbidden("Only super_admin can invite admin users.")
@@ -93,16 +78,17 @@ async def create_invitation(db: AsyncSession, actor: CurrentUser, data: Invitati
             role=data.role,
             token_hash=hash_token(raw_token),
             invited_by=actor.user_id,
-            expires_at=now + timedelta(days=settings.invitation_expire_days),
+            expires_at=now + timedelta(days=data.expires_in_days or settings.invitation_expire_days),
         )
         await db.commit()
     except IntegrityError as error:
         await db.rollback()
         raise Conflict("An active invitation already exists for this email.") from error
 
-    sent, mode, message = _deliver_invitation(email, data.role, raw_token)
     base = _to_out(invitation, now)
-    return InvitationCreateResponse(**base.model_dump(), email_sent=sent, delivery_mode=mode, message=message)
+    return InvitationCreateResponse(
+        **base.model_dump(), invite_token=raw_token, invite_path=f"/invite/{raw_token}"
+    )
 
 
 async def list_invitations(
@@ -145,10 +131,11 @@ async def list_users(
     page: int,
     page_size: int,
     role: str | None = None,
+    is_active: bool | None = None,
     search: str | None = None,
 ) -> Page[UserOut]:
     rows, total = await repo.list_users(
-        db, offset=(page - 1) * page_size, limit=page_size, role=role, search=search
+        db, offset=(page - 1) * page_size, limit=page_size, role=role, is_active=is_active, search=search
     )
     return Page(
         items=[UserOut.model_validate(u) for u in rows], total=total, page=page, page_size=page_size
@@ -170,3 +157,20 @@ async def deactivate_user(db: AsyncSession, actor: CurrentUser, user_id: UUID) -
         return
     target.is_active = False
     await db.commit()
+
+
+async def update_user_role(db: AsyncSession, actor: CurrentUser, user_id: UUID, role: str) -> UserOut:
+    if user_id == actor.user_id:
+        raise Conflict("You cannot change your own role.")
+    target = await auth_repo.get_user_by_id(db, user_id)
+    if target is None:
+        raise NotFound("User not found.")
+    if actor.role != "super_admin" and {target.role, role} & {"admin", "super_admin"}:
+        raise Forbidden("Only super_admin can grant or change admin roles.")
+    if target.role == "super_admin" and role != "super_admin" and target.is_active:
+        if await repo.count_active_super_admins(db) <= 1:
+            raise Conflict("The last active super_admin cannot be demoted.")
+    target.role = role
+    await db.commit()
+    await db.refresh(target)
+    return UserOut.model_validate(target)
