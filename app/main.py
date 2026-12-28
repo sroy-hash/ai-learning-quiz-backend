@@ -24,7 +24,7 @@ from app.core.errors import AppError, build_error_payload
 from app.db.session import engine
 
 
-app = FastAPI(
+fastapi_app = FastAPI(
     title=settings.APP_NAME,
     version=settings.APP_VERSION,
     description=(
@@ -38,22 +38,14 @@ app = FastAPI(
     ),
 )
 
-# Enable CORS so frontend apps (e.g., http://localhost:3000) can call the API
 cors_origins = [
     origin.strip()
     for origin in settings.CORS_ORIGINS.split(",")
     if origin.strip()
 ]
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=cors_origins,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
 
 
-@app.middleware("http")
+@fastapi_app.middleware("http")
 async def add_security_headers(request: Request, call_next):
     response = await call_next(request)
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
@@ -62,7 +54,7 @@ async def add_security_headers(request: Request, call_next):
     return response
 
 
-@app.exception_handler(StarletteHTTPException)
+@fastapi_app.exception_handler(StarletteHTTPException)
 async def http_exception_handler(_request: Request, exc: StarletteHTTPException):
     headers = getattr(exc, "headers", None)
     if isinstance(exc.detail, dict) and "error" in exc.detail:
@@ -74,7 +66,7 @@ async def http_exception_handler(_request: Request, exc: StarletteHTTPException)
     )
 
 
-@app.exception_handler(AppError)
+@fastapi_app.exception_handler(AppError)
 async def app_error_handler(_request: Request, exc: AppError):
     return JSONResponse(
         status_code=exc.status_code,
@@ -82,7 +74,7 @@ async def app_error_handler(_request: Request, exc: AppError):
     )
 
 
-@app.exception_handler(RequestValidationError)
+@fastapi_app.exception_handler(RequestValidationError)
 async def validation_error_handler(_request: Request, exc: RequestValidationError):
     details = []
     for err in exc.errors():
@@ -98,7 +90,7 @@ async def validation_error_handler(_request: Request, exc: RequestValidationErro
     )
 
 
-@app.exception_handler(IntegrityError)
+@fastapi_app.exception_handler(IntegrityError)
 async def integrity_error_handler(_request: Request, exc: IntegrityError):
     error_text = str(exc.orig) if exc.orig is not None else str(exc)
     if "unique" in error_text.lower() or "duplicate" in error_text.lower():
@@ -114,29 +106,29 @@ async def integrity_error_handler(_request: Request, exc: IntegrityError):
 
 # Register all API v1 routers
 API_V1_PREFIX = "/api/v1"
-app.include_router(auth_router, prefix=API_V1_PREFIX)
-app.include_router(users_router, prefix=API_V1_PREFIX)
-app.include_router(organizations_router, prefix=API_V1_PREFIX)
-app.include_router(courses_router, prefix=API_V1_PREFIX)
-app.include_router(course_documents_router, prefix=API_V1_PREFIX)
-app.include_router(documents_router, prefix=API_V1_PREFIX)
-app.include_router(jobs_router, prefix=API_V1_PREFIX)
-app.include_router(quizzes_router, prefix=API_V1_PREFIX)
-app.include_router(attempts_router, prefix=API_V1_PREFIX)
-app.include_router(assignments_router, prefix=API_V1_PREFIX)
-app.include_router(tutor_router, prefix=API_V1_PREFIX)
-app.include_router(analytics_router, prefix=API_V1_PREFIX)
-app.include_router(evaluation_router, prefix=API_V1_PREFIX)
+fastapi_app.include_router(auth_router, prefix=API_V1_PREFIX)
+fastapi_app.include_router(users_router, prefix=API_V1_PREFIX)
+fastapi_app.include_router(organizations_router, prefix=API_V1_PREFIX)
+fastapi_app.include_router(courses_router, prefix=API_V1_PREFIX)
+fastapi_app.include_router(course_documents_router, prefix=API_V1_PREFIX)
+fastapi_app.include_router(documents_router, prefix=API_V1_PREFIX)
+fastapi_app.include_router(jobs_router, prefix=API_V1_PREFIX)
+fastapi_app.include_router(quizzes_router, prefix=API_V1_PREFIX)
+fastapi_app.include_router(attempts_router, prefix=API_V1_PREFIX)
+fastapi_app.include_router(assignments_router, prefix=API_V1_PREFIX)
+fastapi_app.include_router(tutor_router, prefix=API_V1_PREFIX)
+fastapi_app.include_router(analytics_router, prefix=API_V1_PREFIX)
+fastapi_app.include_router(evaluation_router, prefix=API_V1_PREFIX)
 
 
-@app.get("/")
+@fastapi_app.get("/")
 def root():
     return {
         "message": "AI Learning & Quiz Platform API is running"
     }
 
 
-@app.get("/health")
+@fastapi_app.get("/health")
 async def health():
     try:
         async with engine.connect() as conn:
@@ -147,3 +139,14 @@ async def health():
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             content={"status": "unhealthy", "database": "unreachable"},
         )
+
+
+# Wrap the entire FastAPI application with CORSMiddleware so it sits outside
+# ServerErrorMiddleware and attaches CORS headers even on unhandled 500 responses.
+app = CORSMiddleware(
+    app=fastapi_app,
+    allow_origins=cors_origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)

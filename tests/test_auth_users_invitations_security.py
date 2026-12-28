@@ -12,7 +12,7 @@ from app.core.config import settings
 from app.core.rate_limit import reset_rate_limiter
 from app.core.security import hash_password, hash_token, verify_password
 from app.db.dependencies import get_db
-from app.main import app
+from app.main import fastapi_app as app
 from app.models.auth_tokens import Invitation, RefreshToken
 from app.models.organization import Organization
 from app.models.reference import User

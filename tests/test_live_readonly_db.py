@@ -6,7 +6,7 @@ from sqlalchemy import text
 
 from app.core.security import create_access_token
 from app.db.session import engine
-from app.main import app
+from app.main import fastapi_app as app
 
 
 RUN_LIVE = os.getenv("RUN_LIVE_TESTS", "1") == "1"

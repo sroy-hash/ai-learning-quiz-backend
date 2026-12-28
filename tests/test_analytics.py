@@ -8,7 +8,7 @@ import httpx
 
 from app.core.auth import CurrentUser, get_current_user
 from app.db.dependencies import get_db
-from app.main import app
+from app.main import fastapi_app as app
 from app.models.attempt import Attempt
 from app.models.quiz import Quiz
 from app.models.usage import UsageEvent

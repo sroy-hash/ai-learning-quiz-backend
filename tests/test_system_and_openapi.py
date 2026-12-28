@@ -2,7 +2,8 @@ import unittest
 
 import httpx
 
-from app.main import app
+from app.main import app as asgi_app
+from app.main import fastapi_app as app
 
 
 EXPECTED_PUBLIC_ROUTES = {
@@ -26,7 +27,7 @@ class TestSystemAndOpenAPI(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(r.headers.get("referrer-policy"), "strict-origin-when-cross-origin")
 
     async def test_cors_allowed_and_disallowed_origins(self):
-        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=asgi_app), base_url="http://test") as client:
             for origin in ("http://localhost:5173", "http://localhost:3000"):
                 r = await client.options(
                     "/api/v1/auth/login",
