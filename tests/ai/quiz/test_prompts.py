@@ -1,19 +1,7 @@
-from app.ai.quiz.prompts import (
-    build_quiz_prompt,
-    build_repair_prompt
-)
-
-from app.ai.quiz.schemas import (
-    MCQQuestion,
-    FillBlankQuestion
-)
-
+from app.ai.quiz.prompts import build_quiz_prompt, build_repair_prompt
+from app.ai.quiz.schemas import FillBlankQuestion, MCQQuestion
+from tests.ai.quiz.test_quality import sample_chunk, sample_fill_blank
 from tests.ai.quiz.test_schemas import sample_mcq
-
-from tests.ai.quiz.test_quality import (
-    sample_chunk,
-    sample_fill_blank
-)
 
 
 def test_generation_prompt():

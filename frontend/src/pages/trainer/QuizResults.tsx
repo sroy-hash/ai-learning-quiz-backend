@@ -1,5 +1,7 @@
+import { LIVE } from '@/config';
 import { Link, useParams } from 'react-router-dom';
 import { useAppData } from '@/context/AppDataContext';
+import { questionCount } from '@/services/format';
 import { useToast } from '@/context/ToastContext';
 
 export function QuizResults() {
@@ -35,7 +37,7 @@ export function QuizResults() {
             {quiz.title}
           </h1>
           <p className="font-body text-body-sm text-on-surface-variant">
-            {quiz.questions.length} questions · {quiz.difficulty} · Due {quiz.dueDate}
+            {questionCount(quiz)} questions · {quiz.difficulty} · Due {quiz.dueDate}
           </p>
         </div>
         <div className="flex items-center gap-2.5">
@@ -45,14 +47,15 @@ export function QuizResults() {
           >
             Edit Quiz
           </Link>
-          <button
+          {/* The backend has no reminders yet. */}
+          {!LIVE && <button
             type="button"
             disabled={isReadOnly}
             onClick={() => showToast('Reminder sent to pending learners.', 'success')}
             className="px-4 py-2 rounded bg-primary text-on-primary font-label text-label-md hover:bg-on-primary-container cursor-pointer"
           >
             Remind Pending
-          </button>
+          </button>}
         </div>
       </section>
 
@@ -97,7 +100,7 @@ export function QuizResults() {
               ) : (
                 attempts.map((a) => (
                   <tr key={a.id} className="hover:bg-surface-container-low/40">
-                    <td className="px-5 py-3.5 font-label text-label-md text-on-surface">{a.userName}</td>
+                    <td className="px-5 py-3.5 font-label text-label-md text-on-surface">{LIVE ? <Link to={`/attempts/${a.id}`} className="text-primary hover:underline">{a.userName}</Link> : a.userName}</td>
                     <td className="px-5 py-3.5 font-display text-title-md tabular-nums">
                       <span className={a.scorePercent >= 70 ? 'text-success' : 'text-error'}>{a.scorePercent}%</span>
                     </td>

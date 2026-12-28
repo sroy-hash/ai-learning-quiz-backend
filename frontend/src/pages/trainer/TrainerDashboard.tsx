@@ -1,3 +1,4 @@
+import { LIVE } from '@/config';
 import { Link } from 'react-router-dom';
 import {
   AlertCircle,
@@ -10,6 +11,7 @@ import {
   Users,
 } from 'lucide-react';
 import { useAppData } from '@/context/AppDataContext';
+import { questionCount } from '@/services/format';
 import { useAuth } from '@/context/AuthContext';
 
 export function TrainerDashboard() {
@@ -41,7 +43,7 @@ export function TrainerDashboard() {
       <section className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <span className="font-label text-label-sm text-secondary uppercase tracking-wider">
-            Trainer Workspace · {currentUser?.designation ?? 'Lead AI Curriculum Trainer'}
+            Trainer Workspace{LIVE ? '' : ` · ${currentUser?.designation ?? 'Lead AI Curriculum Trainer'}`}
           </span>
           <h1 className="font-headline text-headline-md md:text-headline-lg text-on-surface mt-0.5">
             Welcome back, {currentUser?.name.split(' ')[0] ?? 'Trainer'}
@@ -73,7 +75,7 @@ export function TrainerDashboard() {
           { label: 'Active Courses', value: String(orgCourses.filter((c) => c.status === 'Active').length), meta: `${orgMaterials.filter((m) => m.status === 'Ready').length} materials ready`, icon: BookOpen, tone: 'bg-primary-container text-on-primary-container', to: '/courses' },
           { label: 'Enrolled Seats', value: String(totalLearners), meta: `${orgMembers.filter((m) => m.orgRole === 'learner').length} active learners`, icon: Users, tone: 'bg-secondary-container text-on-secondary-container', to: primaryCourseId ? `/courses/${primaryCourseId}/learners` : '/courses' },
           { label: 'Pending Grading', value: String(pendingSubmissions.length), meta: `${draftQuizzes.length} quiz drafts`, icon: ClipboardCheck, tone: 'bg-warning-container text-on-warning-container', to: pendingSubmissions[0] ? `/assignments/${pendingSubmissions[0].assignmentId}/submissions` : primaryCourseId ? `/courses/${primaryCourseId}/assignments` : '/courses' },
-          { label: 'Avg Cohort Score', value: orgAttempts.length > 0 ? `${avgQuizScore}%` : '—', meta: `AI Quality ${latestEval?.compositeScore ?? '—'}%`, icon: HelpCircle, tone: 'bg-success-container text-on-success-container', to: primaryCourseId ? `/courses/${primaryCourseId}/evaluation` : '/courses' },
+          { label: 'Avg Cohort Score', value: orgAttempts.length > 0 ? `${avgQuizScore}%` : '—', meta: LIVE ? `${orgAttempts.length} quiz attempt(s)` : `AI Quality ${latestEval?.compositeScore ?? '—'}%`, icon: HelpCircle, tone: 'bg-success-container text-on-success-container', to: LIVE ? '/quizzes' : primaryCourseId ? `/courses/${primaryCourseId}/evaluation` : '/courses' },
         ].map((kpi) => {
           const IconComp = kpi.icon;
           return (
@@ -140,7 +142,7 @@ export function TrainerDashboard() {
                   <div>
                     <p className="font-label text-label-md text-on-surface">Quiz draft awaiting publication</p>
                     <p className="font-body text-body-sm text-on-surface-variant">
-                      {q.title} · {q.questions.length} questions
+                      {q.title} · {questionCount(q)} questions
                     </p>
                   </div>
                   <Link
@@ -160,7 +162,7 @@ export function TrainerDashboard() {
                   <div className="flex items-start gap-2.5">
                     <AlertCircle className="w-4 h-4 text-error mt-0.5 shrink-0" aria-hidden="true" />
                     <div>
-                      <p className="font-label text-label-md text-error">Material parse timeout</p>
+                      <p className="font-label text-label-md text-error">{LIVE ? 'Material could not be processed' : 'Material parse timeout'}</p>
                       <p className="font-body text-body-sm text-on-surface-variant">{m.title}</p>
                     </div>
                   </div>
@@ -235,13 +237,15 @@ export function TrainerDashboard() {
                     <Link to={`/courses/${c.id}/topics`} className="px-2 py-1 rounded bg-surface-container-low text-on-surface hover:bg-primary-container hover:text-primary">Topics</Link>
                     <Link to={`/courses/${c.id}/quizzes`} className="px-2 py-1 rounded bg-surface-container-low text-on-surface hover:bg-primary-container hover:text-primary">Quizzes</Link>
                     <Link to={`/courses/${c.id}/assignments`} className="px-2 py-1 rounded bg-surface-container-low text-on-surface hover:bg-primary-container hover:text-primary">Assignments</Link>
-                    <Link to={`/courses/${c.id}/evaluation`} className="px-2 py-1 rounded bg-surface-container-low text-on-surface hover:bg-primary-container hover:text-primary">AI Quality</Link>
+                    {!LIVE && <Link to={`/courses/${c.id}/evaluation`} className="px-2 py-1 rounded bg-surface-container-low text-on-surface hover:bg-primary-container hover:text-primary">AI Quality</Link>}
                   </div>
                 </div>
               ))}
             </div>
           </div>
 
+          {/* Live: only admins may see AI quality, on the course's own tab. */}
+          {!LIVE && (
           <div className="bg-surface-container-lowest border border-outline-variant rounded-md p-5 flex flex-col gap-3">
             <div className="flex items-center justify-between">
               <h2 className="font-title text-title-md text-on-surface">AI Quality Snapshot</h2>
@@ -252,14 +256,15 @@ export function TrainerDashboard() {
             <div className="grid grid-cols-2 gap-3">
               <div className="rounded bg-surface-container-low p-3">
                 <p className="font-body text-[11px] text-on-surface-variant">Faithfulness</p>
-                <p className="font-display text-headline-sm text-success tabular-nums">{latestEval?.faithfulness ?? 94.2}%</p>
+                <p className="font-display text-headline-sm text-success tabular-nums">{latestEval ? `${latestEval.faithfulness}%` : '—'}</p>
               </div>
               <div className="rounded bg-surface-container-low p-3">
                 <p className="font-body text-[11px] text-on-surface-variant">Hallucination Rate</p>
-                <p className="font-display text-headline-sm text-primary tabular-nums">{latestEval?.hallucinationRate ?? 1.9}%</p>
+                <p className="font-display text-headline-sm text-primary tabular-nums">{latestEval ? `${latestEval.hallucinationRate}%` : '—'}</p>
               </div>
             </div>
           </div>
+          )}
         </div>
       </section>
     </div>

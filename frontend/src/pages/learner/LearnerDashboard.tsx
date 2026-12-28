@@ -1,3 +1,4 @@
+import { LIVE } from '@/config';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
@@ -10,6 +11,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { useAppData } from '@/context/AppDataContext';
+import { questionCount, timeLimit } from '@/services/format';
 import { useAuth } from '@/context/AuthContext';
 
 export function LearnerDashboard() {
@@ -31,14 +33,18 @@ export function LearnerDashboard() {
     (a) => !orgSubmissions.some((s) => s.assignmentId === a.id && s.learnerId === currentUser?.id)
   );
   const primaryCourse = displayCourses[0] ?? null;
+  // The backend allows one attempt per quiz.
+  const nextQuiz = LIVE ? publishedQuizzes.find((q) => !myAttempts.some((a) => a.quizId === q.id)) : publishedQuizzes[0];
 
   return (
     <div className="ml-enter max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8 flex flex-col gap-6">
       <section className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <span className="font-label text-label-sm text-secondary uppercase tracking-wider">
-            {currentUser?.cohort ?? 'Cohort 2026-Q4 · Applied AI'}
-          </span>
+          {!LIVE && (
+            <span className="font-label text-label-sm text-secondary uppercase tracking-wider">
+              {currentUser?.cohort ?? 'Cohort 2026-Q4 · Applied AI'}
+            </span>
+          )}
           <h1 className="font-headline text-headline-md md:text-headline-lg text-on-surface mt-0.5">
             Welcome back, {currentUser?.name.split(' ')[0] ?? 'Learner'}
           </h1>
@@ -54,9 +60,9 @@ export function LearnerDashboard() {
             <Sparkles className="w-4 h-4" />
             Ask AI Tutor
           </Link>
-          {publishedQuizzes[0] && (
+          {nextQuiz && (
             <Link
-              to={`/quizzes/${publishedQuizzes[0].id}/take`}
+              to={`/quizzes/${nextQuiz.id}/take`}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-primary text-on-primary font-label text-label-md hover:bg-on-primary-container"
             >
               <Play className="w-4 h-4 fill-current" />
@@ -68,7 +74,7 @@ export function LearnerDashboard() {
 
       <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {[
-          { label: 'Enrolled Courses', value: String(displayCourses.length), meta: 'Check off lessons to progress', icon: BookOpen, tone: 'bg-primary-container text-on-primary-container', to: '/courses' },
+          { label: 'Enrolled Courses', value: String(displayCourses.length), meta: LIVE ? 'Take quizzes to progress' : 'Check off lessons to progress', icon: BookOpen, tone: 'bg-primary-container text-on-primary-container', to: '/courses' },
           { label: 'Pending Assignments', value: String(pendingAssignments.length), meta: `${openAssignments.length} total open`, icon: ClipboardList, tone: 'bg-warning-container text-on-warning-container', to: primaryCourse ? `/courses/${primaryCourse.id}/assignments` : '/courses' },
           { label: 'Quiz Average', value: myAttempts.length ? `${avgScore}%` : '—', meta: `${myAttempts.length} attempt(s) logged`, icon: HelpCircle, tone: 'bg-success-container text-on-success-container', to: '/quizzes' },
           { label: 'Weak Topics to Review', value: String(orgWeakTopics.length), meta: 'Targeted practice ready', icon: TrendingUp, tone: 'bg-secondary-container text-on-secondary-container', to: '/progress' },
@@ -145,7 +151,7 @@ export function LearnerDashboard() {
                     <div>
                       <p className="font-label text-label-md text-on-surface">{q.title}</p>
                       <p className="font-body text-body-sm text-on-surface-variant">
-                        {q.questions.length} questions · {q.difficulty} · {q.timeLimitMin} min · Due {q.dueDate}
+                        {questionCount(q)} questions · {q.difficulty} · {timeLimit(q)} · Due {q.dueDate}
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
@@ -157,13 +163,15 @@ export function LearnerDashboard() {
                           Last: {attempt.scorePercent}%
                         </Link>
                       )}
-                      <Link
-                        to={`/quizzes/${q.id}/take`}
-                        className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded bg-primary text-on-primary font-label text-label-sm hover:bg-on-primary-container"
-                      >
-                        {attempt ? 'Retake' : 'Start Quiz'}
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </Link>
+                      {!(LIVE && attempt) && (
+                        <Link
+                          to={`/quizzes/${q.id}/take`}
+                          className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded bg-primary text-on-primary font-label text-label-sm hover:bg-on-primary-container"
+                        >
+                          {attempt ? 'Retake' : q.openAttemptId ? 'Continue' : 'Start Quiz'}
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </Link>
+                      )}
                     </div>
                   </div>
                 );
@@ -179,7 +187,7 @@ export function LearnerDashboard() {
               <h2 className="font-title text-title-md text-on-surface">AI Study Tutor</h2>
             </div>
             <p className="font-body text-body-sm text-on-surface-variant">
-              Stuck on TaskGroups, hybrid RAG retrieval, or a quiz question? Chat directly with your indexed course notes.
+              {LIVE ? 'Ask a question and get an answer from your course material, with its sources.' : 'Stuck on TaskGroups, hybrid RAG retrieval, or a quiz question? Chat directly with your indexed course notes.'}
             </p>
             <Link
               to={primaryCourse ? `/courses/${primaryCourse.id}/tutor` : '/courses'}
@@ -217,6 +225,7 @@ export function LearnerDashboard() {
             </div>
           </div>
 
+          {!LIVE && (
           <div className="bg-surface-container-low/60 border border-outline-variant rounded-md p-4 flex items-center gap-3">
             <span className="w-10 h-10 rounded-full bg-warning-container text-on-warning-container flex items-center justify-center shrink-0">
               <Flame className="w-5 h-5" />
@@ -226,6 +235,7 @@ export function LearnerDashboard() {
               <p className="font-body text-body-sm text-on-surface-variant">Complete 2 more sessions to hit your target!</p>
             </div>
           </div>
+          )}
         </aside>
       </section>
     </div>

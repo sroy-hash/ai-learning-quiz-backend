@@ -2,7 +2,10 @@
 
 Unified React + TypeScript frontend integrating the Super Admin Platform Console together with the Admin, Trainer, and Learner modules into one cohesive single-page application.
 
-> **Important:** This is a **frontend-only demonstration app** using simulated authentication, client-side permission checks, mock AI services, and browser-local storage (`localStorage`). Client-side guards are for UX demonstration only and do **not** provide production security. No backend server, database, or API key is required.
+The website uses the backend API by default (`VITE_DATA_MODE=live`, see `.env.example` and the README one folder up).
+
+With `VITE_DATA_MODE=demo` it runs without a backend on sample data kept in the browser. The demo accounts and
+simulated features described below exist only in that mode.
 
 ---
 

@@ -10,13 +10,8 @@ from uuid import UUID
 from pydantic import BaseModel, Field, ValidationError
 
 from app.ai.llm.schemas import StructuredOutputError
-from app.ai.quiz.schemas import (
-    MCQQuestion,
-    FillBlankQuestion
-)
-
 from app.ai.quiz.dependencies import SourceChunk
-from app.ai.quiz.schemas import GeneratedQuiz
+from app.ai.quiz.schemas import FillBlankQuestion, GeneratedQuiz, MCQQuestion
 
 logger = logging.getLogger(__name__)
 
@@ -437,7 +432,7 @@ def cosine_similarity(
 
     dot_product = sum(
         a * b
-        for a, b in zip(vector_a, vector_b)
+        for a, b in zip(vector_a, vector_b, strict=True)
     )
 
     magnitude_a = math.sqrt(

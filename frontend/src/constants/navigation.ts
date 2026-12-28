@@ -1,3 +1,4 @@
+import { LIVE } from '@/config';
 import type { UserRole } from '@/types';
 
 export interface NavItemConfig {
@@ -29,7 +30,10 @@ export function getAdminNav(primaryCourseId: string | null): NavItemConfig[] {
     { id: 'assignments', label: 'Assignments', path: assignmentsPath, icon: 'assignment', section: 'workspace' },
     { id: 'analytics', label: 'Analytics', path: '/analytics', icon: 'insights', section: 'workspace' },
     { id: 'invitations', label: 'Invitations', path: '/settings/team?tab=invitations', icon: 'mail', section: 'admin' },
-    { id: 'settings', label: 'Org Settings', path: '/settings', icon: 'settings', section: 'admin' },
+    ...(LIVE
+      ? [{ id: 'usage', label: 'AI Usage & Cost', path: '/usage', icon: 'monitoring', section: 'admin' } as const]
+      : []),
+    { id: 'settings', label: LIVE ? 'Settings' : 'Org Settings', path: '/settings', icon: 'settings', section: 'admin' },
   ];
 }
 
@@ -42,7 +46,10 @@ export function getTrainerNav(primaryCourseId: string | null): NavItemConfig[] {
     { id: 'learners', label: 'Learners', path: cid ? `/courses/${cid}/learners` : '/courses', icon: 'group', section: 'workspace' },
     { id: 'quizzes', label: 'Quizzes', path: '/quizzes', icon: 'quiz', badgeKey: 'draftQuizzes', matchPrefixes: ['/quizzes'], section: 'workspace' },
     { id: 'assignments', label: 'Assignments', path: cid ? `/courses/${cid}/assignments` : '/courses', icon: 'assignment', badgeKey: 'pendingGrading', matchPrefixes: ['/assignments'], section: 'workspace' },
-    { id: 'quality', label: 'AI Quality', path: cid ? `/courses/${cid}/evaluation` : '/courses', icon: 'verified', section: 'workspace' },
+    // The backend lets only admins run evaluations.
+    ...(LIVE ? [] : [
+    { id: 'quality', label: 'AI Quality', path: cid ? `/courses/${cid}/evaluation` : '/courses', icon: 'verified', section: 'workspace' } as const,
+    ]),
     { id: 'profile', label: 'Profile & Prefs', path: '/settings', icon: 'settings', section: 'footer' },
   ];
 }
@@ -76,13 +83,13 @@ export interface CourseTabConfig {
 
 export const COURSE_TABS: CourseTabConfig[] = [
   { id: 'overview', label: 'Overview', path: (id) => `/courses/${id}`, roles: ['admin', 'trainer', 'learner'] },
-  { id: 'material', label: 'Materials', path: (id) => `/courses/${id}/material`, roles: ['trainer'] },
-  { id: 'topics', label: 'Topics', path: (id) => `/courses/${id}/topics`, roles: ['trainer'] },
-  { id: 'learners', label: 'Learners', path: (id) => `/courses/${id}/learners`, roles: ['trainer'] },
-  { id: 'quizzes', label: 'Quizzes', path: (id) => `/courses/${id}/quizzes`, roles: ['trainer'] },
-  { id: 'assignments', label: 'Assignments', path: (id) => `/courses/${id}/assignments`, roles: ['trainer', 'learner'] },
-  { id: 'tutor', label: 'AI Tutor', path: (id) => `/courses/${id}/tutor`, roles: ['learner'] },
-  { id: 'evaluation', label: 'AI Quality', path: (id) => `/courses/${id}/evaluation`, roles: ['trainer'] },
+  { id: 'material', label: 'Materials', path: (id) => `/courses/${id}/material`, roles: ['admin', 'trainer'] },
+  { id: 'topics', label: 'Topics', path: (id) => `/courses/${id}/topics`, roles: ['admin', 'trainer'] },
+  { id: 'learners', label: 'Learners', path: (id) => `/courses/${id}/learners`, roles: ['admin', 'trainer'] },
+  { id: 'quizzes', label: 'Quizzes', path: (id) => `/courses/${id}/quizzes`, roles: ['admin', 'trainer'] },
+  { id: 'assignments', label: 'Assignments', path: (id) => `/courses/${id}/assignments`, roles: ['admin', 'trainer', 'learner'] },
+  { id: 'tutor', label: 'AI Tutor', path: (id) => `/courses/${id}/tutor`, roles: LIVE ? ['admin', 'trainer', 'learner'] : ['learner'] },
+  { id: 'evaluation', label: 'AI Quality', path: (id) => `/courses/${id}/evaluation`, roles: LIVE ? ['admin'] : ['admin', 'trainer'] },
 ];
 
 export const ROLE_LABELS: Record<UserRole, string> = {

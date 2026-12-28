@@ -14,12 +14,13 @@ _SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+")
 
 
 class _Sentence:
-    __slots__ = ("text", "page_number", "tokens")
+    __slots__ = ("text", "page_number", "tokens", "new_line")
 
-    def __init__(self, text: str, page_number: int) -> None:
+    def __init__(self, text: str, page_number: int, new_line: bool) -> None:
         self.text = text
         self.page_number = page_number
         self.tokens = count_tokens(text)
+        self.new_line = new_line
 
 
 def chunk_pages(
@@ -69,13 +70,13 @@ def _split_into_sentences(pages: list[RawPage]) -> list[_Sentence]:
     sentences: list[_Sentence] = []
     for page in pages:
         for paragraph in page.text.split("\n"):
-            paragraph = paragraph.strip()
+            # The indentation stays: in code it carries the meaning.
+            paragraph = paragraph.rstrip()
             if not paragraph:
                 continue
-            for raw in _SENTENCE_SPLIT_RE.split(paragraph):
-                raw = raw.strip()
-                if raw:
-                    sentences.append(_Sentence(raw, page.page_number))
+            for n, raw in enumerate(_SENTENCE_SPLIT_RE.split(paragraph)):
+                if raw.strip():
+                    sentences.append(_Sentence(raw, page.page_number, new_line=n == 0))
     return sentences
 
 
@@ -98,7 +99,7 @@ def _start_overlap(
 
 
 def _build_chunk(document_id: str, sentences: list[_Sentence], chunk_index: int) -> Chunk:
-    text = " ".join(s.text for s in sentences)
+    text = "".join(("\n" if s.new_line else " ") + s.text for s in sentences)[1:]
     return Chunk(
         document_id=document_id,
         page_number=sentences[0].page_number,

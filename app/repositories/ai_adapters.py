@@ -150,7 +150,7 @@ class SQLQuizRepository:
             session.add(quiz_row)
             await session.flush()
 
-            for position, (q, emb) in enumerate(zip(quiz.questions, embeddings), start=1):
+            for position, (q, emb) in enumerate(zip(quiz.questions, embeddings, strict=True), start=1):
                 if emb is not None and len(emb) != EMBEDDING_DIM:
                     raise ValueError(
                         f"Question embedding dimension mismatch: database requires {EMBEDDING_DIM}, "

@@ -122,6 +122,8 @@ export interface Course {
   lastModuleLabel: string;
   lastLesson: string;
   modules: CourseModule[];
+  /** Live data: how many documents the AI can use. */
+  readyDocuments?: number;
 }
 
 export type QuestionType = 'mcq' | 'fib';
@@ -183,6 +185,10 @@ export interface Quiz {
   status: 'Published' | 'Draft' | 'Closed';
   sourceDocs?: string[];
   questions: QuizQuestion[];
+  /** Live data: lists carry the number only. */
+  questionCount?: number;
+  /** Live data: the signed-in learner's attempt that is not submitted yet. */
+  openAttemptId?: string;
 }
 
 export interface RubricCriterion {

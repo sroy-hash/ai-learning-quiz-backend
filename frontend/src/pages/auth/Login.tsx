@@ -4,6 +4,8 @@ import { AuthLayout } from '@/layouts/AuthLayout';
 import { Icon } from '@/components/common/Icon';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
+import { LIVE } from '@/config';
+import { auth, errorText } from '@/services/apiClient';
 
 export function Login() {
   const { login } = useAuth();
@@ -12,26 +14,44 @@ export function Login() {
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from ?? '/';
 
-  const [email, setEmail] = useState('sana@meridian.io');
-  const [password, setPassword] = useState('password123');
+  const [email, setEmail] = useState(LIVE ? '' : 'sana@meridian.io');
+  const [password, setPassword] = useState(LIVE ? '' : 'password123');
   const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState('');
   const [forgotMode, setForgotMode] = useState(false);
+  const [busy, setBusy] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     if (forgotMode) {
       if (!email.includes('@')) {
         setError('Enter a valid work email address.');
         return;
       }
       setError('');
+      if (LIVE) {
+        setBusy(true);
+        try {
+          await auth.forgotPassword(email.trim());
+        } catch (err) {
+          setError(errorText(err));
+          return;
+        } finally {
+          setBusy(false);
+        }
+        showToast('If an account exists for this address, a reset link is on its way.', 'success');
+        setForgotMode(false);
+        return;
+      }
       showToast(`Password reset instructions sent to ${email}.`, 'success');
       setForgotMode(false);
       return;
     }
 
-    const res = login(email, password);
+    setBusy(true);
+    const res = await login(email, password);
+    setBusy(false);
     if (!res.ok) {
       setError(res.error ?? 'Unable to log in.');
       return;
@@ -128,9 +148,10 @@ export function Login() {
 
           <button
             type="submit"
+            disabled={busy}
             className="w-full rounded bg-primary text-on-primary py-2.5 px-gutter-md font-label text-label-lg hover:bg-on-primary-container cursor-pointer shadow-sm"
           >
-            {forgotMode ? 'Send reset link' : 'Log in'}
+            {busy ? 'Please wait…' : forgotMode ? 'Send reset link' : 'Log in'}
           </button>
 
           {forgotMode && (
@@ -146,9 +167,13 @@ export function Login() {
 
         <p className="text-center font-body text-body-sm text-on-surface-variant">
           New to Meridian Learn?{' '}
-          <Link to="/signup" className="font-label text-primary hover:underline">
-            Create an account
-          </Link>
+          {LIVE ? (
+            'Ask your administrator for an invitation.'
+          ) : (
+            <Link to="/signup" className="font-label text-primary hover:underline">
+              Create an account
+            </Link>
+          )}
         </p>
       </section>
     </AuthLayout>

@@ -1,18 +1,12 @@
 import asyncio
-import pytest
-
 from uuid import uuid4
 
+import pytest
+
 from app.ai.quiz.pipeline import generate_quiz
-
-from tests.ai.quiz.fakes import (
-    FakeRetriever,
-    FakeLLMClient,
-    FakeQuizRepository
-)
-
-from tests.ai.quiz.test_schemas import sample_mcq
+from tests.ai.quiz.fakes import FakeLLMClient, FakeQuizRepository, FakeRetriever
 from tests.ai.quiz.test_quality import sample_chunk
+from tests.ai.quiz.test_schemas import sample_mcq
 
 
 def sample_request():

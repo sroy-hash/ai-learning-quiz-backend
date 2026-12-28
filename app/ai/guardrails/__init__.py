@@ -1,6 +1,6 @@
 from app.ai.guardrails.text import (
-    PIIMaskingSanitizer,
     PROMPT_INJECTION_PATTERNS,
+    PIIMaskingSanitizer,
     detect_abusive_input,
     detect_grading_manipulation,
     detect_prompt_injection,

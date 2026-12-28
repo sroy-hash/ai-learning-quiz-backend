@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Icon } from '@/components/common/Icon';
+import { LIVE } from '@/config';
 
 const ACCEPT_INVITE_PATH = '/invite/inv-demo-learner-2026';
 
@@ -33,7 +34,8 @@ const NAV_LINKS: NavLinkItem[] = [
   { label: 'Platform', href: '#platform' },
   { label: 'Features', href: '#features' },
   { label: 'How It Works', href: '#how-it-works' },
-  { label: 'Accept Invite', href: ACCEPT_INVITE_PATH, isRoute: true },
+  // A real invitation has its own link in the email.
+  ...(LIVE ? [] : [{ label: 'Accept Invite', href: ACCEPT_INVITE_PATH, isRoute: true }]),
 ];
 
 interface FeatureItem {
@@ -794,6 +796,7 @@ export function Landing() {
                     Create Account
                   </Link>
                 </li>
+                {!LIVE && (
                 <li>
                   <Link
                     to={ACCEPT_INVITE_PATH}
@@ -802,6 +805,7 @@ export function Landing() {
                     Accept Invite
                   </Link>
                 </li>
+                )}
               </ul>
             </div>
           </div>

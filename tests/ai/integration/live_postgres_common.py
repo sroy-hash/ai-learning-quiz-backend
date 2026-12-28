@@ -24,7 +24,7 @@ from sqlalchemy.pool import NullPool
 
 from app.core.security import create_access_token
 from app.models.accounts import User
-from app.models.content import Document, DocumentChunk
+from app.models.content import Document
 from app.models.platform import AiJob
 from app.repositories import jobs as job_repo
 from app.services.job_handlers import build_default_handlers

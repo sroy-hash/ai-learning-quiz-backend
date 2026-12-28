@@ -12,7 +12,8 @@ from app.ai.assignments import (
     generate_assignment,
 )
 from app.ai.llm.adapters.ollama import OllamaAdapter
-from app.ai.llm.schemas import ChatMessage as LLMChatMessage, StructuredOutputError
+from app.ai.llm.schemas import ChatMessage as LLMChatMessage
+from app.ai.llm.schemas import StructuredOutputError
 from app.ai.quiz.dependencies import SourceChunk
 from app.ai.quiz.pipeline import generate_quiz
 from app.ai.quiz.prompts import build_quiz_prompt, build_repair_prompt

@@ -5,35 +5,21 @@ import time
 from collections.abc import AsyncIterator
 
 from openai import (
-
     APIConnectionError,
-
     APITimeoutError,
-
     AsyncAzureOpenAI,
-
     RateLimitError,
-
 )
-
 from pydantic import BaseModel
-
 from tenacity import (
-
     retry,
-
     retry_if_exception_type,
-
     stop_after_attempt,
-
     wait_exponential,
-
 )
 
 from ..base import LLMAdapter
-
 from ..config import settings
-
 from ..schemas import (
     ChatMessage,
     ChatResult,

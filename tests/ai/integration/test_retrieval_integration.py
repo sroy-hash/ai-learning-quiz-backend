@@ -9,8 +9,8 @@ from app.ai.ingestion.repository import (
 )
 from app.ai.ingestion.types import DocumentStatus, EmbeddedChunk
 from app.ai.llm import ChatMessage, ChatResult, EmbeddingResult
-from app.ai.llm.base import LLMAdapter
 from app.ai.llm import client as llm_client
+from app.ai.llm.base import LLMAdapter
 from app.ai.retrieval import (
     HybridRetriever,
     HybridTutorRetrieverAdapter,

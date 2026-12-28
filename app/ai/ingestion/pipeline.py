@@ -77,7 +77,7 @@ async def ingest_document(
         document = await doc_repo.get_document_for_ingestion(document_id)
 
         pages = parse_document(document.file_path)
-        cleaned = clean_pages(pages)
+        cleaned = clean_pages(pages, keep_lines=document.file_path.lower().endswith((".md", ".txt")))
         chunks = chunk_pages(
             document_id,
             cleaned,
@@ -153,6 +153,6 @@ async def _embed_chunks(chunks, *, caller: str, course_id: str) -> list[Embedded
             raise ValueError(
                 f"Embedding count mismatch: expected {len(batch)}, got {len(result.vectors)}."
             )
-        for chunk, vector in zip(batch, result.vectors):
+        for chunk, vector in zip(batch, result.vectors, strict=True):
             embedded.append(EmbeddedChunk(**chunk.model_dump(), embedding=vector))
     return embedded

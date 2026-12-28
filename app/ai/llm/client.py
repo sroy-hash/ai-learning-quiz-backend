@@ -9,13 +9,9 @@ from .adapters.anthropic_adapter import AnthropicAdapter
 from .adapters.azure_openai import AzureOpenAIAdapter
 from .adapters.ollama import OllamaAdapter
 from .adapters.openai_adapter import OpenAIAdapter
-
 from .base import LLMAdapter
-
 from .config import settings
-
 from .schemas import ChatMessage, ChatResult, EmbeddingResult
-
 from .usage import record_usage
 
 _ADAPTERS: dict[str, type[LLMAdapter]] = {
@@ -37,10 +33,10 @@ _embedding_adapter_instance: LLMAdapter | None = None
 def _build_adapter(provider: str) -> LLMAdapter:
     try:
         adapter_cls = _ADAPTERS[provider]
-    except KeyError:
+    except KeyError as exc:
         raise ValueError(
             f"Unknown LLM_PROVIDER={provider!r}. Valid options: {list(_ADAPTERS)}"
-        )
+        ) from exc
     return adapter_cls()
 
 

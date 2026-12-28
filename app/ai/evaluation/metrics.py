@@ -29,7 +29,7 @@ from app.ai.quiz.quality import (
 )
 from app.ai.quiz.schemas import GeneratedQuiz
 from app.ai.tutor.prompts import NOT_FOUND_MESSAGE
-from app.ai.tutor.schemas import ContextChunk, TutorResult
+from app.ai.tutor.schemas import TutorResult
 
 
 def evaluate_quiz_outputs(

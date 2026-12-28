@@ -1,0 +1,84 @@
+{
+  "course": {
+    "title": "Week 3: Retrieval-Augmented Generation",
+    "description": "How an AI tutor finds the right passage, answers from it, and how to check that the answer is right."
+  },
+  "topics": [
+    {"title": "Chunking and embeddings", "file": "01-chunking-and-embeddings.md"},
+    {"title": "Hybrid search", "file": "02-hybrid-search.md"},
+    {"title": "Guardrails and evaluation", "file": "03-guardrails-and-evaluation.md"}
+  ],
+  "quiz": {
+    "title": "RAG fundamentals",
+    "description": "Ten questions on the Week 3 notes.",
+    "questions": [
+      {"topic": 0, "type": "mcq", "text": "Why do neighbouring chunks overlap?", "options": ["So a sentence on the border stays readable", "So the index uses less memory", "So the model answers faster", "So every chunk has a heading"], "correct_index": 0, "explanation": "The overlap keeps a sentence that falls on the border readable in at least one chunk."},
+      {"topic": 0, "type": "mcq", "text": "What does an embedding represent?", "options": ["The length of a text", "The author of a text", "The meaning of a text", "The language of a text"], "correct_index": 2, "explanation": "An embedding is a list of numbers that represents the meaning of a text."},
+      {"topic": 0, "type": "fill_blank", "text": "The similarity of two embeddings is measured with _____ similarity.", "accepted_answers": ["cosine"], "explanation": "Cosine similarity compares the direction of two vectors."},
+      {"topic": 0, "type": "mcq", "text": "What must happen when the embedding model is changed?", "options": ["Only new documents are embedded", "Every document is embedded again", "The overlap is doubled", "Nothing changes"], "correct_index": 1, "explanation": "Vectors from two different models cannot be compared."},
+      {"topic": 1, "type": "mcq", "text": "Which search is strong for exact names and error codes?", "options": ["Semantic search", "Random search", "Image search", "Keyword search"], "correct_index": 3, "explanation": "Keyword search looks for the words themselves."},
+      {"topic": 1, "type": "mcq", "text": "What does reciprocal rank fusion use from each result list?", "options": ["The raw score", "The position of the passage", "The length of the passage", "The date of the document"], "correct_index": 1, "explanation": "The scores are on different scales, so only the rank is used."},
+      {"topic": 1, "type": "fill_blank", "text": "The constant k in reciprocal rank fusion is usually _____.", "accepted_answers": ["60", "sixty"], "explanation": "A passage at rank r receives 1 / (k + r) points, with k usually 60."},
+      {"topic": 2, "type": "mcq", "text": "When is an answer grounded?", "options": ["When it is short", "When the model is confident", "When the material supports every statement", "When it was checked for spelling"], "correct_index": 2, "explanation": "An answer is grounded when every statement in it is supported by the course material."},
+      {"topic": 2, "type": "mcq", "text": "What should the tutor do when the material has no answer?", "options": ["Say that it could not find it", "Give its best guess", "Search the internet", "Ask another learner"], "correct_index": 0, "explanation": "Refusing is better than guessing."},
+      {"topic": 2, "type": "mcq", "text": "Low context recall points to a problem in which part?", "options": ["The spelling", "The user interface", "The prompt", "The search"], "correct_index": 3, "explanation": "Context recall measures how much of the expected answer the retrieved passages cover."}
+    ],
+    "wrong_answers": {"learner1@example.com": [6], "learner2@example.com": [1, 5, 6, 9]}
+  },
+  "assignment": {
+    "title": "Design a search for a course tutor",
+    "instructions": "Answer in your own words. Half a page is enough.",
+    "tasks": [
+      {
+        "topic": 1,
+        "title": "Plan the hybrid search",
+        "prompt": "A learner asks about the error code E501 and another asks why short passages help. Explain which search finds which answer, and how you would combine the two result lists.",
+        "expected_solution_points": ["Keyword search finds the exact error code", "Semantic search finds the meaning", "Reciprocal rank fusion combines the lists by rank, not by score"]
+      }
+    ],
+    "model_answer": "Keyword search finds E501 because it matches the exact term. Semantic search finds the passage about short passages even if the words differ. The scores are on different scales, so reciprocal rank fusion adds 1 / (k + rank) from each list.",
+    "criteria": [
+      {"name": "Choice of search", "description": "Says which search fits which question, with a reason", "max_marks": 5},
+      {"name": "Combining the results", "description": "Explains reciprocal rank fusion or another sound method", "max_marks": 5}
+    ],
+    "submission": {
+      "learner": "learner1@example.com",
+      "text": "For the error code I would use keyword search because E501 is an exact term.\nThe second question is about meaning, so semantic search with embeddings finds it even if the document uses other words.\n\nI would run both searches and merge them with reciprocal rank fusion. Each passage gets 1 / (60 + rank) from each list. I do not add the raw scores because they are on different scales.",
+      "scores": [5, 4],
+      "comments": ["Clear and correct.", "Good. Also say how many passages you would pass on to the model."],
+      "feedback": "Good work. You explained why the raw scores cannot be added."
+    }
+  },
+  "eval_cases": [
+    {"q": "How many tokens can one chunk hold in this course?", "a": "At most 800 tokens."},
+    {"q": "How large is the overlap between neighbouring chunks?", "a": "120 tokens."},
+    {"q": "Why is an overlap used between chunks?", "a": "It keeps a sentence on the border readable in at least one of the two chunks."},
+    {"q": "Where should a document be split?", "a": "At headings and paragraphs, so that one idea stays together."},
+    {"q": "What is a token?", "a": "A piece of a word; one English word is about 1.3 tokens on average."},
+    {"q": "What is an embedding?", "a": "A list of numbers that represents the meaning of a text."},
+    {"q": "How many numbers does an embedding have in this course?", "a": "1536."},
+    {"q": "What does a cosine similarity of 1 mean?", "a": "The two vectors point in the same direction."},
+    {"q": "Can vectors from two different embedding models be compared?", "a": "No. The question and the chunks must be embedded with the same model."},
+    {"q": "What has to be done after changing the embedding model?", "a": "Every document has to be embedded again."},
+    {"q": "Which database extension stores the embeddings?", "a": "pgvector, an extension for PostgreSQL."},
+    {"q": "What does it mean that the HNSW index is approximate?", "a": "It can miss a close vector in exchange for speed."},
+    {"q": "What can semantic search miss?", "a": "Exact names, error codes and abbreviations."},
+    {"q": "What is keyword search strong for?", "a": "Exact terms, because it looks for the words themselves."},
+    {"q": "What does hybrid search do?", "a": "It runs semantic and keyword search and combines the two result lists."},
+    {"q": "Why can the scores of the two searches not simply be added?", "a": "They are on different scales."},
+    {"q": "How many points does reciprocal rank fusion give a passage at rank r?", "a": "1 / (k + r) from each list, and the points are summed."},
+    {"q": "What value does the constant k usually have?", "a": "60."},
+    {"q": "How many passages does the search collect first?", "a": "The top 20 passages."},
+    {"q": "How many passages are given to the language model?", "a": "The best 5 passages."},
+    {"q": "Why should the model not receive too many passages?", "a": "It costs more and can distract the model from the important passage."},
+    {"q": "How is the search limited to one course?", "a": "The limit is part of the database query and does not depend on the language model."},
+    {"q": "When is an answer grounded?", "a": "When every statement in it is supported by the course material."},
+    {"q": "What is a hallucination?", "a": "A statement that sounds right but has no source."},
+    {"q": "What is prompt injection?", "a": "Text that tries to give the model new instructions, typed by a user or hidden in an uploaded document."},
+    {"q": "What happens to email addresses and phone numbers before a text is sent to the model?", "a": "They are masked."},
+    {"q": "What does faithfulness measure?", "a": "How many statements of an answer are supported by the retrieved passages."},
+    {"q": "What does low context recall point to?", "a": "A problem in the search."},
+    {"q": "What is the target for faithfulness in this course?", "a": "0.85."},
+    {"q": "Who won the football World Cup in 2014?", "a": "The course material does not say. The tutor should answer that it could not find this."}
+  ]
+}

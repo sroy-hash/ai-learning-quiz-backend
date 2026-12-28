@@ -1,7 +1,9 @@
+import { LIVE } from '@/config';
 import { Link, useParams } from 'react-router-dom';
 import { CheckCircle2, Edit3, Plus, BarChart3, Trash2 } from 'lucide-react';
 import { CourseLayout } from '@/layouts/CourseLayout';
 import { useAppData } from '@/context/AppDataContext';
+import { questionCount, timeLimit } from '@/services/format';
 
 export function QuizList({ global = false }: { global?: boolean }) {
   const { id } = useParams();
@@ -20,7 +22,7 @@ export function QuizList({ global = false }: { global?: boolean }) {
           </p>
         </div>
         <Link
-          to={`/courses/${id ?? 'c1'}/quizzes/new`}
+          to={id ? `/courses/${id}/quizzes/new` : LIVE ? '/courses' : '/courses/c1/quizzes/new'}
           className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-primary text-on-primary font-label text-label-md hover:bg-on-primary-container"
         >
           <Plus className="w-4 h-4" aria-hidden="true" />
@@ -63,7 +65,7 @@ export function QuizList({ global = false }: { global?: boolean }) {
                     <tr key={q.id} className="hover:bg-surface-container-low/40">
                       <td className="px-5 py-3.5">
                         <p className="font-label text-label-md text-on-surface">{q.title}</p>
-                        <p className="font-body text-[11px] text-on-surface-variant">Due {q.dueDate} · {q.timeLimitMin} min</p>
+                        <p className="font-body text-[11px] text-on-surface-variant">Due {q.dueDate} · {timeLimit(q)}</p>
                       </td>
                       {global && (
                         <td className="px-5 py-3.5 font-body text-body-sm text-on-surface-variant">
@@ -71,7 +73,7 @@ export function QuizList({ global = false }: { global?: boolean }) {
                         </td>
                       )}
                       <td className="px-5 py-3.5 font-body text-body-sm text-on-surface">{q.difficulty}</td>
-                      <td className="px-5 py-3.5 font-body text-body-sm tabular-nums">{q.questions.length}</td>
+                      <td className="px-5 py-3.5 font-body text-body-sm tabular-nums">{questionCount(q)}</td>
                       <td className="px-5 py-3.5 font-body text-body-sm tabular-nums">{attempts.length}</td>
                       <td className="px-5 py-3.5 font-label text-label-md tabular-nums">
                         {avg !== null ? `${avg}%` : '—'}
@@ -114,7 +116,7 @@ export function QuizList({ global = false }: { global?: boolean }) {
                           <button
                             type="button"
                             disabled={isReadOnly}
-                            onClick={() => deleteQuiz(q.id)}
+                            onClick={() => (!LIVE || window.confirm(`Delete "${q.title}"?`)) && deleteQuiz(q.id)}
                             aria-label={`Delete ${q.title}`}
                             className="p-1.5 rounded text-error hover:bg-error-container cursor-pointer"
                           >

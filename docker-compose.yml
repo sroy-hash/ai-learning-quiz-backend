@@ -45,6 +45,12 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
+    healthcheck: # also fails when the worker stops picking up jobs
+      test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=4)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
 
   worker:
     <<: *backend
@@ -62,6 +68,13 @@ services:
     restart: unless-stopped
     ports:
       - "${WEB_PORT:-3000}:8080"
+    depends_on:
+      - api
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
 
 volumes:
   pgdata:

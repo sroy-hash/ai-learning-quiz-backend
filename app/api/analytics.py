@@ -10,8 +10,8 @@ from app.core.database import get_session
 from app.core.dependencies import CurrentUser, require_role
 from app.core.errors import NotFound
 from app.core.rate_limit import rate_limit
-from app.models.quizzes import Quiz
 from app.repositories import analytics as repo
+from app.repositories import quizzes as quiz_repo
 from app.services.courses import require_course
 
 router = APIRouter(prefix="", tags=["analytics"])
@@ -24,7 +24,7 @@ async def get_quiz_analytics(
     user: CurrentUser = Depends(require_role("trainer")),
     session: AsyncSession = Depends(get_session),
 ) -> dict:
-    quiz = await session.get(Quiz, quiz_id)
+    quiz = await quiz_repo.get_quiz(session, quiz_id)
     if quiz is None:
         raise NotFound("Quiz not found")
     await require_course(session, user, quiz.course_id)

@@ -10,6 +10,7 @@ from unittest.mock import AsyncMock, patch
 from uuid import uuid4
 
 import pytest
+from pydantic import ValidationError
 
 from app.ai.llm.schemas import StructuredOutputError
 from app.ai.quiz.cache import EmbeddingCache, QuizMetrics, SemanticVerdictCache
@@ -27,7 +28,7 @@ from app.ai.quiz.refs import (
     SourceResolutionError,
     select_compact_quiz_schema,
 )
-from app.ai.quiz.schemas import FillBlankQuestion, MCQQuestion
+from app.ai.quiz.schemas import MCQQuestion
 from tests.ai.quiz.fakes import FakeQuizRepository
 
 
@@ -136,7 +137,7 @@ def test_short_ref_resolution_valid_unknown_and_cross_topic() -> None:
 
 def test_compact_schema_enforces_exact_length() -> None:
     mcq_schema = select_compact_quiz_schema(3, 0, enforce_exact_length=True)
-    with pytest.raises(Exception):
+    with pytest.raises(ValidationError):
         mcq_schema(questions=[_compact_mcq(0), _compact_mcq(1)])
     valid = mcq_schema(questions=[_compact_mcq(0), _compact_mcq(1), _compact_mcq(2)])
     assert len(valid.questions) == 3

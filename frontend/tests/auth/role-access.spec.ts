@@ -24,14 +24,14 @@ test.describe('Role-based route access', () => {
     }
   });
 
-  test('Admin should not access Trainer-only routes', async ({ page }) => {
+  test('Admin should access everything a trainer can', async ({ page }) => {
     await loginAs(page, 'sana@meridian.io');
 
     await expect(page).toHaveURL('/');
 
     await page.goto('/courses/course-1/material');
 
-    await expect(page).toHaveURL('/unauthorized');
+    await expect(page).toHaveURL('/courses/course-1/material');
   });
 
   test('Admin should not access Learner-only routes', async ({ page }) => {

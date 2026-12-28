@@ -1,6 +1,8 @@
+import { LIVE } from '@/config';
 import { Link } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, Clock } from 'lucide-react';
 import { useAppData } from '@/context/AppDataContext';
+import { questionCount, timeLimit } from '@/services/format';
 import { useAuth } from '@/context/AuthContext';
 
 export function LearnerQuizzes() {
@@ -41,8 +43,8 @@ export function LearnerQuizzes() {
                 {q.description ?? `Covers ${q.topic}.`}
               </p>
               <div className="flex items-center gap-4 text-body-sm text-on-surface-variant">
-                <span className="inline-flex items-center gap-1"><Clock className="w-3.5 h-3.5" /> {q.timeLimitMin} min</span>
-                <span>{q.questions.length} questions</span>
+                <span className="inline-flex items-center gap-1"><Clock className="w-3.5 h-3.5" /> {timeLimit(q)}</span>
+                <span>{questionCount(q)} questions</span>
                 <span>Due {q.dueDate}</span>
               </div>
               <div className="pt-3 border-t border-outline-variant flex items-center justify-between gap-2">
@@ -56,13 +58,16 @@ export function LearnerQuizzes() {
                 ) : (
                   <span className="font-body text-body-sm text-on-surface-variant">Not attempted yet</span>
                 )}
-                <Link
-                  to={`/quizzes/${q.id}/take`}
-                  className="inline-flex items-center gap-1 px-4 py-1.5 rounded bg-primary text-on-primary font-label text-label-sm hover:bg-on-primary-container"
-                >
-                  {attempt ? 'Retake Quiz' : 'Take Quiz'}
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
+                {/* The backend allows one attempt per quiz. */}
+                {!(LIVE && attempt) && (
+                  <Link
+                    to={`/quizzes/${q.id}/take`}
+                    className="inline-flex items-center gap-1 px-4 py-1.5 rounded bg-primary text-on-primary font-label text-label-sm hover:bg-on-primary-container"
+                  >
+                    {attempt ? 'Retake Quiz' : q.openAttemptId ? 'Continue Quiz' : 'Take Quiz'}
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                )}
               </div>
             </article>
           );

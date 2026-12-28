@@ -13,8 +13,8 @@ from app.ai.quiz.dependencies import SourceChunk
 from app.ai.quiz.quality import (
     IndexedQuestionSemanticVerdict,
     LLMModuleQuizJudge,
-    QuizBatchSemanticVerdict,
     QuestionSemanticVerdict,
+    QuizBatchSemanticVerdict,
     build_question_concept_text,
     detect_conceptual_duplicates,
     validate_fill_blank_substitution,

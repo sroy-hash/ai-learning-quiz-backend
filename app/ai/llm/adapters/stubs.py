@@ -1,7 +1,8 @@
 from __future__ import annotations
-from pydantic import BaseModel
+
 from ..base import LLMAdapter
-from ..schemas import ChatMessage, ChatResult, EmbeddingResult
+from ..schemas import ChatResult, EmbeddingResult
+
 
 class _NotImplementedAdapter(LLMAdapter):
    """

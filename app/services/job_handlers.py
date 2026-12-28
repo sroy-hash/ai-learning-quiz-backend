@@ -7,6 +7,7 @@ request parameters — never Python repository instances or callables.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from typing import Any
@@ -31,6 +32,8 @@ from app.repositories.ai_adapters import (
     SQLQuizRepository,
 )
 from app.repositories.evaluation import save_evaluation_result
+
+logger = logging.getLogger(__name__)
 
 JobHandler = Callable[[dict[str, Any], UUID | None, UUID | None], Awaitable[dict[str, Any]]]
 
@@ -449,15 +452,19 @@ def build_default_handlers(
         created_by: UUID | None,
         job_id: UUID | None = None,
     ) -> dict[str, Any]:
+        from app.ai.evaluation.judge import average_scores, score_answer
         from app.ai.llm import embed as default_embed
         from app.ai.retrieval import HybridRetriever, HybridTutorRetrieverAdapter
         from app.ai.retrieval.adapters import LLMModuleEmbeddingAdapter
-        from app.ai.retrieval.repository import ChunkRepository
         from app.ai.tutor import make_grounding_checker, make_llm, run_tutor
 
         sf = _sf()
         course_id = UUID(str(payload["course_id"]))
         embed_callable = embedding_fn or default_embed
+        # "scores": also let the judge model give the four RAGAS scores (one more AI call per question).
+        # "max_cases": only the first questions, for slow local models.
+        config = payload.get("config") or {}
+        per_case_scores: list[dict[str, float | None]] = []
 
         async with sf() as session:
             run_row: EvaluationRun | None = None
@@ -483,6 +490,7 @@ def build_default_handlers(
                         select(EvalCase)
                         .where(EvalCase.course_id == course_id)
                         .order_by(EvalCase.created_at.asc())
+                        .limit(config.get("max_cases"))
                     )
                 )
                 .scalars()
@@ -542,6 +550,19 @@ def build_default_handlers(
                     grounded_count += 1
                 if tutor_res.refused:
                     refused_count += 1
+                elif config.get("scores") and contexts:
+                    try:
+                        scores = await score_answer(
+                            question=case.question,
+                            answer=tutor_res.answer,
+                            contexts=contexts,
+                            reference=case.reference_answer,
+                            course_id=str(course_id),
+                        )
+                        case_metrics |= scores
+                        per_case_scores.append(scores)
+                    except Exception as exc:  # the answer itself still counts
+                        logger.warning("evaluation_scores_failed error_type=%s", type(exc).__name__)
             except Exception as exc:
                 error_count += 1
                 err_msg = f"Evaluation case failed ({type(exc).__name__})."
@@ -565,6 +586,8 @@ def build_default_handlers(
             "refusal_rate": round(refused_count / len(cases), 4),
             "error_count": error_count,
         }
+        if config.get("scores"):
+            summary |= {**average_scores(per_case_scores), "scored_cases": len(per_case_scores)}
         if run_id is not None:
             async with sf() as session:
                 run_row = await session.get(EvaluationRun, run_id)

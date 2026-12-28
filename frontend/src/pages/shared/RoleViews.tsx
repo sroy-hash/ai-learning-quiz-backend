@@ -11,6 +11,9 @@ import { LearnerDashboard } from '@/pages/learner/LearnerDashboard';
 import { LearnerAssignments } from '@/pages/learner/LearnerAssignments';
 import { LearnerQuizzes } from '@/pages/learner/LearnerQuizzes';
 import { LearnerSettings } from '@/pages/learner/LearnerSettings';
+import { LIVE } from '@/config';
+import { LiveLearnerAssignments } from '@/pages/live/LearnerAssignments';
+import { LiveTrainerAssignments } from '@/pages/live/TrainerAssignments';
 import { Unauthorized } from '@/pages/errors/Unauthorized';
 
 export function RoleDashboard() {
@@ -32,10 +35,10 @@ export function RoleAssignments() {
     return <Navigate to="/platform" replace />;
   }
   if (effectiveRole === 'trainer' || effectiveRole === 'admin') {
-    return <TrainerAssignments />;
+    return LIVE ? <LiveTrainerAssignments /> : <TrainerAssignments />;
   }
   if (effectiveRole === 'learner') {
-    return <LearnerAssignments />;
+    return LIVE ? <LiveLearnerAssignments /> : <LearnerAssignments />;
   }
   return <Unauthorized />;
 }
@@ -45,7 +48,8 @@ export function RoleQuizzes() {
   if (isSuperAdmin && !selectedOrgId && !isReadOnly) {
     return <Navigate to="/platform" replace />;
   }
-  if (effectiveRole === 'admin') return <AdminQuizzesHub />;
+  // Live: admins manage every quiz, so they get the list with the actions.
+  if (effectiveRole === 'admin') return LIVE ? <QuizList global /> : <AdminQuizzesHub />;
   if (effectiveRole === 'trainer') return <QuizList global />;
   if (effectiveRole === 'learner') return <LearnerQuizzes />;
   return <Unauthorized />;

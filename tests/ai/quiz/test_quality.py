@@ -1,18 +1,17 @@
-from app.ai.quiz.schemas import MCQQuestion
-from app.ai.quiz.quality import validate_question_quality
-
-from tests.ai.quiz.test_schemas import sample_mcq
 from uuid import uuid4
-
-from app.ai.quiz.dependencies import SourceChunk
-from app.ai.quiz.quality import validate_question_sources
-from app.ai.quiz.schemas import GeneratedQuiz
-from app.ai.quiz.quality import validate_question_counts
 
 import pytest
 
-from app.ai.quiz.quality import cosine_similarity
-from app.ai.quiz.quality import detect_duplicate_questions
+from app.ai.quiz.dependencies import SourceChunk
+from app.ai.quiz.quality import (
+    cosine_similarity,
+    detect_duplicate_questions,
+    validate_question_counts,
+    validate_question_quality,
+    validate_question_sources,
+)
+from app.ai.quiz.schemas import GeneratedQuiz, MCQQuestion
+from tests.ai.quiz.test_schemas import sample_mcq
 
 
 def test_valid_question_quality():

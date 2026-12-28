@@ -58,6 +58,7 @@ def test_assignment_endpoints_block_unauthorized_trainer_and_allow_owner(
         status="ai_graded",
         is_late=False,
         text_answer="My answer",
+        file_path=None,
         submitted_at=datetime.now(UTC),
         final_marks=None,
         ai_grade=None,

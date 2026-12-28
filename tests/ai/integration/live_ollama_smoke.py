@@ -41,7 +41,6 @@ from app.ai.ingestion.repository import (
 from app.ai.ingestion.types import DocumentStatus
 from app.ai.llm import ChatMessage as LLMChatMessage
 from app.ai.llm import chat_stream, embed
-from app.ai.quiz.dependencies import SourceChunk
 from app.ai.quiz.llm_adapter import QuizLLMAdapter
 from app.ai.quiz.pipeline import generate_quiz
 from app.ai.quiz.quality import (

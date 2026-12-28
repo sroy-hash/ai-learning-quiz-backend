@@ -1,7 +1,8 @@
 import logging
 import time
-from uuid import UUID
 from typing import TypeVar
+from uuid import UUID
+
 from pydantic import BaseModel
 
 from app.ai.llm import ChatMessage, StructuredOutputError, chat, embed

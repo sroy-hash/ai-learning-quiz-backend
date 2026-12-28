@@ -4,6 +4,7 @@ import { AuthLayout } from '@/layouts/AuthLayout';
 import { Icon } from '@/components/common/Icon';
 import { useAppData } from '@/context/AppDataContext';
 import { useAuth } from '@/context/AuthContext';
+import { LIVE, MIN_PASSWORD } from '@/config';
 
 export function AcceptInvitation() {
   const { token = 'inv-demo-learner-2026' } = useParams();
@@ -15,10 +16,14 @@ export function AcceptInvitation() {
   const [fullName, setFullName] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = acceptInvite(token, fullName, password);
+    if (busy) return;
+    setBusy(true);
+    const res = await acceptInvite(token, fullName, password);
+    setBusy(false);
     if (!res.ok) {
       setError(res.error ?? 'Could not accept invitation.');
       return;
@@ -36,10 +41,12 @@ export function AcceptInvitation() {
             Workspace Invitation
           </span>
           <h1 className="font-headline text-headline-md text-on-surface">
-            Join {invite?.orgName ?? 'Nisum Consulting Pvt Ltd'}
+            Join {LIVE ? 'Meridian Learn' : invite?.orgName ?? 'Nisum Consulting Pvt Ltd'}
           </h1>
           <p className="font-body text-body-md text-on-surface-variant">
-            {invite
+            {LIVE
+              ? 'Enter your name and choose a password to accept your invitation.'
+              : invite
               ? `You were invited by ${invite.invitedBy} to join as a ${invite.role} (${invite.email}).`
               : `Invitation token "${token}" — enter your details to join as a demo learner.`}
           </p>
@@ -70,7 +77,7 @@ export function AcceptInvitation() {
 
           <div className="flex flex-col gap-1">
             <label htmlFor="invite-password" className="font-label text-label-md text-on-surface">
-              Create password (8+ characters)
+              Create password ({MIN_PASSWORD}+ characters)
             </label>
             <input
               id="invite-password"
@@ -86,6 +93,7 @@ export function AcceptInvitation() {
 
           <button
             type="submit"
+            disabled={busy}
             className="w-full rounded bg-primary text-on-primary py-2.5 px-gutter-md font-label text-label-lg hover:bg-on-primary-container cursor-pointer shadow-sm"
           >
             Accept invitation &amp; enter

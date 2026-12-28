@@ -104,6 +104,7 @@ from app.core.logging import (
     reset_request_id,
     set_request_id,
 )
+from app.core.openapi_examples import add_examples
 from app.services.usage import close_usage_sink, install_usage_sink
 
 
@@ -180,6 +181,7 @@ def create_app() -> FastAPI:
         api_router,
         prefix="/api/v1",
     )
+    add_examples(app)
 
     return app
 

@@ -8,11 +8,14 @@ from app.ai.guardrails.text import mask_pii
 from .types import RawPage
 
 
-def clean_pages(pages: list[RawPage]) -> list[RawPage]:
+def clean_pages(pages: list[RawPage], *, keep_lines: bool = False) -> list[RawPage]:
     """
     Clean each page's text. Repeated-header/footer detection looks across
     ALL pages of the document first (a header only reveals itself as a
     header by repeating), then the rest of the cleaning runs per page.
+
+    ``keep_lines`` is for TXT and MD files: the author chose those line breaks,
+    and joining them would destroy code examples and lists.
     """
     repeated_lines = _find_repeated_lines(pages)
 
@@ -20,7 +23,8 @@ def clean_pages(pages: list[RawPage]) -> list[RawPage]:
     for page in pages:
         text = page.text
         text = _strip_repeated_lines(text, repeated_lines)
-        text = _join_broken_lines(text)
+        if not keep_lines:
+            text = _join_broken_lines(text)
         text = _collapse_blank_lines(text)
         text = _mask_personal_data(text)
         cleaned.append(RawPage(page_number=page.page_number, text=text))
@@ -91,7 +95,7 @@ def _join_broken_lines(text: str) -> str:
 
 
 def _collapse_blank_lines(text: str) -> str:
-    return re.sub(r"\n{3,}", "\n\n", text).strip()
+    return re.sub(r"\n{3,}", "\n\n", text).strip("\n").rstrip()
 
 
 def _mask_personal_data(text: str) -> str:

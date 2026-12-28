@@ -6,8 +6,10 @@ imports `settings` from here instead of reading os.environ directly —
 that's what keeps "one place to change a default" true.
 """
 from __future__ import annotations
-from pydantic_settings import BaseSettings, SettingsConfigDict
+
 from pydantic import PositiveInt
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
 
 class LLMSettings(BaseSettings):
    model_config = SettingsConfigDict(env_file=".env", extra="ignore")

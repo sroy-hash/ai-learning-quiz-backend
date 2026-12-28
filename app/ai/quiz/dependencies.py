@@ -1,9 +1,9 @@
 from typing import Protocol, TypeVar
 from uuid import UUID
+
 from pydantic import BaseModel
 
 from app.ai.quiz.schemas import GeneratedQuiz
-
 
 T = TypeVar("T", bound=BaseModel)
 

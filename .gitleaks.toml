@@ -1,0 +1,8 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Generated or local files, and values made up for tests"
+paths = ['(^|/)\.env$', '(^|/)\.git/', '(^|/)\.venv/', '(^|/)node_modules/', '_cache/']
+regexTarget = "line"
+regexes = ['JWT_SECRET=test', 'const STORAGE_KEY = ', 'token="invi', 'password="StrongPass123"']

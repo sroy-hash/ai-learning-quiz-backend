@@ -1,6 +1,6 @@
 from app.ai.assignments.pipeline import (
-    AssignmentLLMAdapter,
     MAX_REPAIR_ATTEMPTS,
+    AssignmentLLMAdapter,
     evaluate_assignment_submission,
     generate_assignment,
 )

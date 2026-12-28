@@ -42,6 +42,23 @@ import { TutorChat } from '@/pages/learner/TutorChat';
 import { Progress } from '@/pages/learner/Progress';
 import { HelpCenter } from '@/pages/learner/HelpCenter';
 
+// Pages that work with the real API
+import { LIVE } from '@/config';
+import { LiveCourseDetail } from '@/pages/live/CourseDetail';
+import { LiveGenerateQuiz } from '@/pages/live/GenerateQuiz';
+import { LiveGradeSubmissions } from '@/pages/live/GradeSubmissions';
+import { LiveMaterials } from '@/pages/live/Materials';
+import { LiveQuality } from '@/pages/live/Quality';
+import { LiveQuizEdit } from '@/pages/live/QuizEdit';
+import { LiveQuizResult } from '@/pages/live/QuizResult';
+import { LiveSettings } from '@/pages/live/Settings';
+import { LiveTakeQuiz } from '@/pages/live/TakeQuiz';
+import { LiveTeam } from '@/pages/live/Team';
+import { LiveTopics } from '@/pages/live/Topics';
+import { LiveTutor } from '@/pages/live/Tutor';
+import { LiveUsage } from '@/pages/live/Usage';
+import { ResetPassword } from '@/pages/live/ResetPassword';
+
 // Errors
 import { NotFound } from '@/pages/errors/NotFound';
 import { Unauthorized } from '@/pages/errors/Unauthorized';
@@ -52,7 +69,8 @@ export function AppRoutes() {
       {/* Public routes */}
       <Route path="/welcome" element={<Landing />} />
       <Route path="/login" element={<Login />} />
-      <Route path="/signup" element={<Signup />} />
+      <Route path="/signup" element={LIVE ? <Navigate to="/login" replace /> : <Signup />} />
+      {LIVE && <Route path="/reset-password/:token" element={<ResetPassword />} />}
       <Route path="/invite/:token" element={<AcceptInvitation />} />
 
       {/* Authenticated shell */}
@@ -67,37 +85,46 @@ export function AppRoutes() {
           {/* Shared authenticated routes */}
           <Route path="/" element={<RoleDashboard />} />
           <Route path="/courses" element={<CourseList />} />
-          <Route path="/courses/:id" element={<CourseDetail />} />
+          <Route path="/courses/:id" element={LIVE ? <LiveCourseDetail /> : <CourseDetail />} />
           <Route path="/quizzes" element={<RoleQuizzes />} />
-          <Route path="/settings" element={<RoleSettings />} />
+          <Route path="/settings" element={LIVE ? <LiveSettings /> : <RoleSettings />} />
           <Route path="/courses/:id/assignments" element={<RoleAssignments />} />
           <Route path="/unauthorized" element={<Unauthorized />} />
 
           {/* Admin-only routes */}
           <Route element={<RoleBasedRoute allowedRoles={['admin']} />}>
-            <Route path="/settings/team" element={<TeamInvitations />} />
+            <Route path="/settings/team" element={LIVE ? <LiveTeam /> : <TeamInvitations />} />
             <Route path="/analytics" element={<Analytics />} />
           </Route>
 
-          {/* Trainer-only routes */}
-          <Route element={<RoleBasedRoute allowedRoles={['trainer']} />}>
-            <Route path="/courses/:id/material" element={<MaterialUpload />} />
-            <Route path="/courses/:id/topics" element={<Topics />} />
+          {/* Live: the backend lets only admins run evaluations and see the AI cost */}
+          <Route element={<RoleBasedRoute allowedRoles={LIVE ? ['admin'] : ['trainer', 'admin']} />}>
+            <Route path="/courses/:id/evaluation" element={LIVE ? <LiveQuality /> : <AIQualityReport />} />
+            {LIVE && <Route path="/usage" element={<LiveUsage />} />}
+          </Route>
+
+          {/* Live: staff may open a learner's result and use the tutor themselves */}
+          <Route element={<RoleBasedRoute allowedRoles={LIVE ? ['admin', 'trainer', 'learner'] : ['learner']} />}>
+            <Route path="/attempts/:id" element={LIVE ? <LiveQuizResult /> : <QuizResult />} />
+            <Route path="/courses/:id/tutor" element={LIVE ? <LiveTutor /> : <TutorChat />} />
+          </Route>
+
+          {/* Trainer routes. Admins may do everything a trainer may. */}
+          <Route element={<RoleBasedRoute allowedRoles={['trainer', 'admin']} />}>
+            <Route path="/courses/:id/material" element={LIVE ? <LiveMaterials /> : <MaterialUpload />} />
+            <Route path="/courses/:id/topics" element={LIVE ? <LiveTopics /> : <Topics />} />
             <Route path="/courses/:id/learners" element={<Learners />} />
-            <Route path="/courses/:id/quizzes/new" element={<GenerateQuiz />} />
-            <Route path="/quizzes/:id/edit" element={<QuizReviewEdit />} />
+            <Route path="/courses/:id/quizzes/new" element={LIVE ? <LiveGenerateQuiz /> : <GenerateQuiz />} />
+            <Route path="/quizzes/:id/edit" element={LIVE ? <LiveQuizEdit /> : <QuizReviewEdit />} />
             <Route path="/courses/:id/quizzes" element={<QuizList />} />
             <Route path="/quizzes/:id/results" element={<QuizResults />} />
-            <Route path="/assignments/:id/submissions" element={<GradeSubmissions />} />
-            <Route path="/courses/:id/evaluation" element={<AIQualityReport />} />
-            <Route path="/profile" element={<TrainerProfile />} />
+            <Route path="/assignments/:id/submissions" element={LIVE ? <LiveGradeSubmissions /> : <GradeSubmissions />} />
+            <Route path="/profile" element={LIVE ? <LiveSettings /> : <TrainerProfile />} />
           </Route>
 
           {/* Learner-only routes */}
           <Route element={<RoleBasedRoute allowedRoles={['learner']} />}>
-            <Route path="/quizzes/:id/take" element={<TakeQuiz />} />
-            <Route path="/attempts/:id" element={<QuizResult />} />
-            <Route path="/courses/:id/tutor" element={<TutorChat />} />
+            <Route path="/quizzes/:id/take" element={LIVE ? <LiveTakeQuiz /> : <TakeQuiz />} />
             <Route path="/progress" element={<Progress />} />
           </Route>
 

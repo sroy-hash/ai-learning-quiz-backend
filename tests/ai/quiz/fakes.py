@@ -1,9 +1,10 @@
-from uuid import UUID, uuid4
 from typing import TypeVar
+from uuid import UUID, uuid4
+
 from pydantic import BaseModel
-from app.ai.quiz.schemas import GeneratedQuiz
 
 from app.ai.quiz.dependencies import SourceChunk
+from app.ai.quiz.schemas import GeneratedQuiz
 
 
 class FakeRetriever:

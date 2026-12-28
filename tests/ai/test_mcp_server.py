@@ -1,13 +1,12 @@
 """Automated MCP discovery, invocation, and authorization tests."""
 from __future__ import annotations
 
-import json
 from uuid import uuid4
 
 import pytest
+from mcp.server.mcpserver.exceptions import ToolError
 
 from app.ai.mcp_server import (
-    MCPAuthorizationError,
     MCPDependencies,
     MCPPrincipal,
     build_mcp_server,
@@ -176,7 +175,7 @@ async def test_mcp_fails_closed_without_principal_or_course_access():
     # Missing principal
     deps_no_auth, course_id, _ = _make_deps(principal_present=False)
     server_no_auth = build_mcp_server(deps_no_auth)
-    with pytest.raises(Exception):
+    with pytest.raises(ToolError):
         await server_no_auth.call_tool(
             "search_course_material", {"course_id": str(course_id), "query": "def"}
         )
@@ -184,7 +183,7 @@ async def test_mcp_fails_closed_without_principal_or_course_access():
     # Unauthorized course
     deps_denied, course_id, _ = _make_deps(role="learner", allowed=False)
     server_denied = build_mcp_server(deps_denied)
-    with pytest.raises(Exception):
+    with pytest.raises(ToolError):
         await server_denied.call_tool(
             "search_course_material", {"course_id": str(course_id), "query": "def"}
         )

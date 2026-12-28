@@ -1,19 +1,14 @@
 from uuid import UUID
 
 from app.ai.quiz.cache import EmbeddingCache, QuizMetrics, SemanticVerdictCache
-from app.ai.quiz.state import QuizState
-
-from app.ai.quiz.dependencies import (
-    QuizRetriever,
-    LLMClient,
-    QuizRepository
-)
+from app.ai.quiz.dependencies import LLMClient, QuizRepository, QuizRetriever
 from app.ai.quiz.llm_adapter import QuizLLMAdapter
 from app.ai.quiz.quality import (
     DEFAULT_JUDGE_BATCH_SIZE,
     LLMModuleQuizJudge,
     QuizSemanticJudgeProtocol,
 )
+from app.ai.quiz.state import QuizState
 
 
 async def generate_quiz(

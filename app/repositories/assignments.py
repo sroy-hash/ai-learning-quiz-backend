@@ -135,3 +135,15 @@ async def learner_names(session: AsyncSession, user_ids: list[UUID]) -> dict[UUI
 async def list_submission_scores(session: AsyncSession, submission_id: UUID) -> list[SubmissionScore]:
     stmt = select(SubmissionScore).where(SubmissionScore.submission_id == submission_id)
     return list((await session.execute(stmt)).scalars().all())
+
+
+async def add_submission(session: AsyncSession, **values: Any) -> Submission:
+    """Raises IntegrityError when the learner has already submitted."""
+    submission = Submission(status="submitted", **values)
+    session.add(submission)
+    await session.flush()
+    return submission
+
+
+def add_score(session: AsyncSession, **values: Any) -> None:
+    session.add(SubmissionScore(**values))

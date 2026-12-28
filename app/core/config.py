@@ -34,6 +34,7 @@ class Settings(BaseSettings):
     smtp_password: str | None = None
     smtp_from_email: str | None = None
     smtp_use_tls: bool = True
+    smtp_timeout_seconds: int = 30
 
     @property
     def smtp_configured(self) -> bool:

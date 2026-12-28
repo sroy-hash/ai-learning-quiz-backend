@@ -1,28 +1,35 @@
 """Assignments & rubric grading endpoints (``/api/v1``)."""
 
+import asyncio
 from datetime import UTC, datetime
 from decimal import Decimal
+from pathlib import Path
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, UploadFile, status
+from fastapi.responses import FileResponse
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.ai.ingestion.parsing import ParsingError, parse_document
 from app.core.database import get_session
 from app.core.dependencies import CurrentUser, get_current_user, require_role
 from app.core.errors import Conflict, Forbidden, NotFound, ValidationFailed
 from app.core.rate_limit import rate_limit
-from app.models.assignments import Assignment, Submission, SubmissionScore
+from app.models.assignments import Assignment
 from app.repositories import assignments as repo
 from app.repositories import jobs as job_repo
 from app.repositories.courses import paginate
 from app.schemas.common import Page, PageParams, pagination
+from app.services import storage
 from app.services.courses import require_course, require_topics
 
 router = APIRouter(prefix="", tags=["assignments"])
 router.dependencies.append(Depends(rate_limit()))
 ai_limit = Depends(rate_limit("ai"))
+MAX_ANSWER_CHARS = 10_000
 
 
 class AssignmentGenerateRequest(BaseModel):
@@ -60,7 +67,7 @@ class AssignmentUpdate(BaseModel):
 
 
 class SubmissionCreate(BaseModel):
-    text_answer: str = Field(min_length=1, max_length=10000)
+    text_answer: str = Field(min_length=1, max_length=MAX_ANSWER_CHARS)
 
 
 class CriterionGradeInput(BaseModel):
@@ -158,7 +165,10 @@ async def get_assignment(
         "course_id": str(assignment.course_id),
         "title": assignment.title,
         "instructions": assignment.instructions,
-        "tasks": assignment.tasks,
+        # The tasks also hold the expected solution, which only staff may see.
+        "tasks": assignment.tasks
+        if user.is_staff
+        else [{"title": t.get("title"), "prompt": t.get("prompt")} for t in assignment.tasks],
         "status": assignment.status,
         "due_at": assignment.due_at.isoformat() if assignment.due_at else None,
     }
@@ -246,32 +256,34 @@ async def delete_assignment(
     await session.commit()
 
 
-@router.post("/assignments/{assignment_id}/submissions", status_code=status.HTTP_202_ACCEPTED, dependencies=[ai_limit])
-async def submit_assignment(
-    assignment_id: UUID,
-    body: SubmissionCreate,
-    user: CurrentUser = Depends(require_role("learner")),
-    session: AsyncSession = Depends(get_session),
-) -> dict:
+async def _submittable(session: AsyncSession, user: CurrentUser, assignment_id: UUID) -> Assignment:
+    """The published assignment, if this learner may still submit it."""
     assignment = await repo.get_assignment(session, assignment_id)
     if assignment is None or assignment.status != "published":
         raise NotFound("Published assignment not found")
     await require_course(session, user, assignment.course_id)
-    existing = await repo.get_user_submission(session, assignment_id=assignment_id, user_id=user.user_id)
-    if existing is not None:
+    if await repo.get_user_submission(session, assignment_id=assignment_id, user_id=user.user_id) is not None:
         raise Conflict("You have already submitted this assignment")
+    return assignment
 
-    now = datetime.now(UTC)
-    is_late = bool(assignment.due_at and now > assignment.due_at)
-    sub = Submission(
-        assignment_id=assignment_id,
-        user_id=user.user_id,
-        text_answer=body.text_answer,
-        is_late=is_late,
-        status="submitted",
-    )
-    session.add(sub)
-    await session.flush()
+
+async def _save_submission(
+    session: AsyncSession, user: CurrentUser, assignment: Assignment, text: str, file_path: str | None = None
+) -> dict:
+    """Store the work and queue the AI's suggested marks."""
+    is_late = bool(assignment.due_at and datetime.now(UTC) > assignment.due_at)
+    try:
+        sub = await repo.add_submission(
+            session,
+            assignment_id=assignment.id,
+            user_id=user.user_id,
+            text_answer=text,
+            file_path=file_path,
+            is_late=is_late,
+        )
+    except IntegrityError as exc:  # two submits at the same moment
+        await session.rollback()
+        raise Conflict("You have already submitted this assignment") from exc
     job = await job_repo.enqueue_job(
         session,
         job_type="grading",
@@ -279,13 +291,75 @@ async def submit_assignment(
         created_by=user.user_id,
         payload={
             "course_id": str(assignment.course_id),
-            "assignment_id": str(assignment_id),
+            "assignment_id": str(assignment.id),
             "submission_id": str(sub.id),
-            "submission_text": body.text_answer,
+            "submission_text": text,
         },
     )
     await session.commit()
     return {"submission_id": str(sub.id), "job_id": str(job.id), "is_late": is_late}
+
+
+@router.post("/assignments/{assignment_id}/submissions", status_code=status.HTTP_202_ACCEPTED, dependencies=[ai_limit])
+async def submit_assignment(
+    assignment_id: UUID,
+    body: SubmissionCreate,
+    user: CurrentUser = Depends(require_role("learner")),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    assignment = await _submittable(session, user, assignment_id)
+    return await _save_submission(session, user, assignment, body.text_answer)
+
+
+@router.post(
+    "/assignments/{assignment_id}/submissions/file", status_code=status.HTTP_202_ACCEPTED, dependencies=[ai_limit]
+)
+async def submit_assignment_file(
+    assignment_id: UUID,
+    file: UploadFile,
+    user: CurrentUser = Depends(require_role("learner")),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    """Hand in a PDF, DOCX, TXT or MD file. Its text is what gets graded; the trainer can open the file itself."""
+    assignment = await _submittable(session, user, assignment_id)
+    path, *_ = await storage.save(file, assignment.course_id)
+    try:
+        try:
+            pages = await asyncio.to_thread(parse_document, path)
+        except ParsingError as exc:
+            raise ValidationFailed("No text could be read from this file. Scanned pages are not supported.") from exc
+        text = "\n\n".join(p.text for p in pages).strip()
+        if not text:
+            raise ValidationFailed("No text could be read from this file. Scanned pages are not supported.")
+        if len(text) > MAX_ANSWER_CHARS:
+            raise ValidationFailed(f"The file has {len(text)} characters of text; the limit is {MAX_ANSWER_CHARS}")
+        return await _save_submission(session, user, assignment, text, path)
+    except Exception:
+        storage.delete(path)
+        raise
+
+
+@router.get("/submissions/{submission_id}/file")
+async def download_submission_file(
+    submission_id: UUID,
+    user: CurrentUser = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
+) -> FileResponse:
+    """The handed-in file, for its learner and the staff of its course."""
+    sub = await repo.get_submission(session, submission_id)
+    assignment = await repo.get_assignment(session, sub.assignment_id) if sub else None
+    if sub is None or assignment is None or (not user.is_staff and sub.user_id != user.user_id):
+        raise NotFound("Submission not found")
+    await require_course(session, user, assignment.course_id)
+    if not sub.file_path or not Path(sub.file_path).is_file():
+        raise NotFound("This submission has no file")
+    suffix = Path(sub.file_path).suffix
+    return FileResponse(
+        sub.file_path,
+        media_type=storage.MIME_TYPES[suffix],
+        filename=f"submission-{sub.id}{suffix}",
+        headers={"X-Content-Type-Options": "nosniff"},
+    )
 
 
 @router.get("/assignments/{assignment_id}/my-submission")
@@ -308,6 +382,7 @@ async def get_my_submission(
         "assignment_id": str(assignment_id),
         "status": "graded" if graded else "submitted",
         "text_answer": sub.text_answer,
+        "has_file": sub.file_path is not None,
         "is_late": sub.is_late,
         "submitted_at": sub.submitted_at.isoformat(),
         "graded_at": sub.graded_at.isoformat() if graded and sub.graded_at else None,
@@ -357,6 +432,7 @@ async def list_submissions(
             "is_late": s.is_late,
             "submitted_at": s.submitted_at.isoformat(),
             "text_answer": s.text_answer,
+            "has_file": s.file_path is not None,
             "final_marks": float(s.final_marks) if s.final_marks is not None else None,
             "feedback": s.feedback,
             "ai_grade": s.ai_grade,
@@ -405,14 +481,13 @@ async def grade_submission(
         final[crit.id] = score_val
         row = existing_scores.get(item.criterion_id)
         if row is None:
-            session.add(
-                SubmissionScore(
-                    submission_id=submission_id,
-                    assignment_id=sub.assignment_id,
-                    criterion_id=item.criterion_id,
-                    final_score=score_val,
-                    comment=item.comment,
-                )
+            repo.add_score(
+                session,
+                submission_id=submission_id,
+                assignment_id=sub.assignment_id,
+                criterion_id=item.criterion_id,
+                final_score=score_val,
+                comment=item.comment,
             )
         else:
             row.final_score = score_val

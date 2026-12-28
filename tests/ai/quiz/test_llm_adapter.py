@@ -1,6 +1,6 @@
-from uuid import uuid4
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
+from uuid import uuid4
 
 import pytest
 from pydantic import BaseModel, ValidationError

@@ -1,24 +1,22 @@
-from uuid import uuid4
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
+from uuid import uuid4
 
 import pytest
 
 from app.ai.ingestion.pipeline import ingest_document
 from app.ai.ingestion.repository import (
     DocumentForIngestion,
-    FakeDocumentRepository,
     FakeChunkRepository,
+    FakeDocumentRepository,
 )
 from app.ai.ingestion.types import DocumentStatus
 from app.ai.quiz.pipeline import generate_quiz
-
+from tests.ai.integration.repositories import (
+    InMemoryTopicRetriever,
+)
 from tests.ai.quiz.fakes import (
     FakeLLMClient,
     FakeQuizRepository,
-)
-from tests.ai.integration.repositories import (
-    InMemoryTopicRetriever,
 )
 
 

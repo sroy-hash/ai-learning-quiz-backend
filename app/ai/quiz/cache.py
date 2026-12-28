@@ -147,7 +147,7 @@ class EmbeddingCache:
             new_vecs = await embed_fn(missing_texts)
             if len(new_vecs) != len(missing_texts):
                 raise ValueError("Embedding count does not match requested text count.")
-            for text, vec in zip(missing_texts, new_vecs):
+            for text, vec in zip(missing_texts, new_vecs, strict=True):
                 self._vectors[text] = vec
 
         return [self._vectors[t] for t in texts], called_provider

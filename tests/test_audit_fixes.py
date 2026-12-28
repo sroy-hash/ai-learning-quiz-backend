@@ -387,3 +387,36 @@ def test_logs_name_the_event_and_place_but_never_values() -> None:
     assert "secret" not in json.dumps(line)
     free_text = logging.LogRecord("app.x", 20, "f", 1, "mail to secret@example.com", (), None)
     assert "secret" not in JsonFormatter().format(free_text)
+
+
+def test_a_file_can_be_handed_in(client) -> None:  # noqa: F811
+    a, other = make_org(), make_org()
+    aid, _ = _assignment(make_course(client, a), a)
+    url = f"{V1}/assignments/{aid}/submissions/file"
+
+    def send(data: bytes, name: str = "essay.txt"):
+        return client.post(url, files={"file": (name, data)}, headers=a["learner"])
+
+    assert send(b"MZ", "essay.exe").status_code == 415
+    assert send(b"   \n ").status_code == 422
+    assert send(b"x" * 10_001).status_code == 422
+    sent = send(b"for i in range(3):\n    print(i)\n")
+    assert sent.status_code == 202, sent.text
+    assert send(b"again").status_code == 409
+
+    row = client.get(f"{V1}/assignments/{aid}/submissions", headers=a["trainer"]).json()["items"][0]
+    assert row["has_file"] is True and "range(3)" in row["text_answer"]
+    file_url = f"{V1}/submissions/{sent.json()['submission_id']}/file"
+    for who in ("learner", "trainer"):
+        assert b"range(3)" in client.get(file_url, headers=a[who]).content
+    assert client.get(file_url, headers=other["learner"]).status_code == 404
+    assert client.get(file_url, headers=other["trainer"]).status_code in {403, 404}
+
+
+def test_learners_never_see_the_expected_solution(client) -> None:  # noqa: F811
+    a = make_org()
+    aid, _ = _assignment(make_course(client, a), a)
+    learner = client.get(f"{V1}/assignments/{aid}", headers=a["learner"])
+    assert learner.json()["tasks"] == [{"title": "T", "prompt": "Write a loop."}]
+    assert "Uses for." not in learner.text
+    assert "Uses for." in client.get(f"{V1}/assignments/{aid}", headers=a["trainer"]).text

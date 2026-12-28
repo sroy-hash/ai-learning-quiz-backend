@@ -21,8 +21,8 @@ from app.ai.quiz.prompts import (
 from app.ai.quiz.quality import (
     DEFAULT_JUDGE_BATCH_SIZE,
     QuizSemanticJudgeProtocol,
-    build_question_concept_text,
     balance_answer_positions,
+    build_question_concept_text,
     cosine_similarity,
     detect_conceptual_duplicates,
     make_concept_fingerprint,

@@ -75,8 +75,9 @@ async def get_evaluation_run(session: AsyncSession, run_id: UUID) -> EvaluationR
 async def list_evaluation_results(session: AsyncSession, run_id: UUID) -> list[EvaluationResult]:
     stmt = (
         select(EvaluationResult)
+        .join(EvalCase, EvalCase.id == EvaluationResult.case_id)
         .where(EvaluationResult.run_id == run_id)
-        .order_by(EvaluationResult.created_at.asc())
+        .order_by(EvalCase.created_at.asc())
     )
     return list((await session.execute(stmt)).scalars().all())
 

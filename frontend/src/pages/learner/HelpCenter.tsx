@@ -1,8 +1,32 @@
+import { LIVE } from '@/config';
 import { Link } from 'react-router-dom';
 import { HelpCircle, Sparkles } from 'lucide-react';
 import { useAppData } from '@/context/AppDataContext';
 
-const FAQS = [
+const LIVE_FAQS = [
+  {
+    q: 'Where do the AI Tutor\'s answers come from?',
+    a: 'Only from the material uploaded to your course. Every answer lists its sources, and you can open the passage it used. If the material does not cover your question, the tutor says so.',
+  },
+  {
+    q: 'Can I take a quiz or hand in an assignment twice?',
+    a: 'No, both count once. Your quiz answers are saved while you work, so you can close the page and continue later, as long as there is time left.',
+  },
+  {
+    q: 'Who decides my assignment marks?',
+    a: 'Your trainer. The AI only prepares a suggestion for them, and you see the marks after your trainer has published them.',
+  },
+  {
+    q: 'Why does an AI task take so long?',
+    a: 'Reading documents, writing quizzes and suggesting marks run in the background. You can leave the page and come back; the result will be there.',
+  },
+  {
+    q: 'I forgot my password.',
+    a: 'Use "Forgot password" on the log in page, or ask your admin for a reset link.',
+  },
+];
+
+const DEMO_FAQS = [
   {
     q: 'How do quiz attempts and trainer results stay in sync?',
     a: 'All demo data is stored locally in your browser via localStorage under meridian_app_data_v1. Logging out only clears your active session, so switching from Trainer to Learner lets you test the full end-to-end quiz and assignment workflows.',
@@ -16,6 +40,8 @@ const FAQS = [
     a: 'Log out from the profile menu and click Admin (Sana Tiwari), Trainer (Rohan Mehta), Learner (Asha Kulkarni), or Super Admin on the Login screen.',
   },
 ];
+
+const FAQS = LIVE ? LIVE_FAQS : DEMO_FAQS;
 
 export function HelpCenter() {
   const { orgCourses } = useAppData();

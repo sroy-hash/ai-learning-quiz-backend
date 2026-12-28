@@ -1,4 +1,4 @@
-from typing import Any, TypedDict, NotRequired
+from typing import Any, NotRequired, TypedDict
 from uuid import UUID
 
 from app.ai.quiz.dependencies import SourceChunk

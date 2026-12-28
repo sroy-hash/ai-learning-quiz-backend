@@ -31,7 +31,7 @@ def _send_smtp_sync(to_email: str, subject: str, body: str) -> None:
     msg["Subject"] = subject
     msg.set_content(body)
 
-    with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=15) as server:
+    with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=settings.smtp_timeout_seconds) as server:
         server.ehlo()
         if settings.smtp_use_tls:
             server.starttls(context=ssl.create_default_context())  # verifies the mail server's certificate

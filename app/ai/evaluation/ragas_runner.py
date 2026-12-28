@@ -129,7 +129,7 @@ async def run_ragas_evaluation(
         # Optional dependency imported lazily only when RUN_EVAL_LLM=1 and ragas installed.
         agg_metrics, per_case_metrics = _invoke_installed_ragas(scoring_payload)
 
-    for idx, case_metric in zip(scoring_indices, per_case_metrics):
+    for idx, case_metric in zip(scoring_indices, per_case_metrics, strict=True):
         rows[idx].metrics = dict(case_metric)
 
     return EvaluationRunOutput(

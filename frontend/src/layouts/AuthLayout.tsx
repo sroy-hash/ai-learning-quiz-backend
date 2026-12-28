@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Icon } from '@/components/common/Icon';
+import { LIVE } from '@/config';
 
 interface AuthLayoutProps {
   children: React.ReactNode;
@@ -51,7 +52,9 @@ export function AuthLayout({
       </main>
 
       <footer className="relative z-10 py-4 text-center font-body text-body-sm text-on-surface-variant">
-        Meridian Learn · Frontend Demo Platform (Simulated Auth &amp; Mock Data)
+        {LIVE
+          ? 'Meridian Learn · AI Learning & Quiz Platform'
+          : 'Meridian Learn · Frontend Demo Platform (Simulated Auth & Mock Data)'}
       </footer>
     </div>
   );

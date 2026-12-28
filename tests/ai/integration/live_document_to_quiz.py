@@ -6,15 +6,14 @@ from uuid import uuid4
 from app.ai.ingestion.pipeline import ingest_document
 from app.ai.ingestion.repository import (
     DocumentForIngestion,
-    FakeDocumentRepository,
     FakeChunkRepository,
+    FakeDocumentRepository,
 )
 from app.ai.ingestion.types import DocumentStatus
-from app.ai.quiz.pipeline import generate_quiz
 from app.ai.quiz.llm_adapter import QuizLLMAdapter
-
-from tests.ai.quiz.fakes import FakeQuizRepository
+from app.ai.quiz.pipeline import generate_quiz
 from tests.ai.integration.repositories import InMemoryTopicRetriever
+from tests.ai.quiz.fakes import FakeQuizRepository
 
 
 async def main():

@@ -28,7 +28,6 @@ from app.ai.tutor import (
     run_tutor,
 )
 
-
 # --- Finding 1: Mandatory tutor grounding ------------------------------------
 
 @pytest.mark.asyncio

@@ -1,7 +1,6 @@
 from uuid import uuid4
 
 from app.ai.quiz.state import QuizState
-
 from tests.ai.quiz.test_quality import sample_chunk
 
 

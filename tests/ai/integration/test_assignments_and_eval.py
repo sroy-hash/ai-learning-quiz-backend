@@ -3,9 +3,6 @@ from uuid import uuid4
 import pytest
 
 from app.ai.assignments import (
-    AssignmentEvaluation,
-    CriterionEvaluation,
-    GeneratedAssignment,
     RubricCriterion,
     evaluate_assignment_submission,
     generate_assignment,

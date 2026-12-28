@@ -1,3 +1,4 @@
+import { LIVE } from '@/config';
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Plus, Search } from 'lucide-react';
@@ -47,7 +48,7 @@ export function CourseList() {
           </h1>
           <p className="font-body text-body-md text-on-surface-variant">
             {role === 'learner'
-              ? 'Open any course to check off lessons, track progress, take quizzes, or ask the AI Tutor.'
+              ? LIVE ? 'Open any course to take its quizzes, hand in assignments, or ask the AI Tutor.' : 'Open any course to check off lessons, track progress, take quizzes, or ask the AI Tutor.'
               : 'Browse, create, and manage AI-enabled courses across your workspace.'}
           </p>
         </div>
@@ -151,7 +152,7 @@ export function CourseList() {
               {role === 'learner' && (
                 <div className="flex flex-col gap-1 pt-1">
                   <div className="flex items-center justify-between text-[12px]">
-                    <span className="text-on-surface-variant tabular-nums">{doneLessons}/{totalLessons} lessons</span>
+                    <span className="text-on-surface-variant tabular-nums">{LIVE ? 'Quizzes done' : `${doneLessons}/${totalLessons} lessons`}</span>
                     <span className="font-label text-primary tabular-nums">{course.progress}%</span>
                   </div>
                   <div className="h-2 rounded-full bg-surface-container overflow-hidden">

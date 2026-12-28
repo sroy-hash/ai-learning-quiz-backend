@@ -3,13 +3,13 @@ from uuid import uuid4
 import pytest
 
 from app.ai.tutor import (
+    MAX_RECENT_MESSAGES,
     NOT_FOUND_MESSAGE,
     ChatMessage,
     CitationsEvent,
     ContextChunk,
     DoneEvent,
     GroundingVerdict,
-    MAX_RECENT_MESSAGES,
     TokenEvent,
     run_tutor,
     stream_tutor,

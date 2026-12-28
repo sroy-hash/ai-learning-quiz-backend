@@ -97,3 +97,30 @@ def test_openapi_spec_excludes_organizations_and_exposes_evaluation_detail() -> 
     assert "get" in paths["/api/v1/evaluations/{run_id}"]
     assert "/api/v1/courses/{course_id}/documents" in paths
     assert "/api/v1/tutor/conversations/{conversation_id}/messages" in paths
+
+
+def test_every_json_body_has_a_valid_example():
+    import json
+
+    from pydantic import BaseModel
+
+    from app.core.openapi_examples import EXAMPLES
+    from app.main import app
+
+    used = {
+        content["schema"].get("$ref", "").rsplit("/", 1)[-1]
+        for path in app.openapi()["paths"].values()
+        for operation in path.values()
+        for kind, content in operation.get("requestBody", {}).get("content", {}).items()
+        if kind == "application/json"
+    } - {""}
+    assert used <= set(EXAMPLES), "add an example to app/core/openapi_examples.py"
+
+    def models(base):
+        for model in base.__subclasses__():
+            yield model
+            yield from models(model)
+
+    by_name = {m.__name__: m for m in models(BaseModel) if m.__module__.startswith(("app.schemas", "app.api"))}
+    for name, example in EXAMPLES.items():
+        by_name[name].model_validate_json(json.dumps(example))

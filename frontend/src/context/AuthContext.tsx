@@ -36,11 +36,11 @@ export interface AuthContextValue {
   isAuthenticated: boolean;
   /** User's memberships (for normal users or viewed user). */
   activeMemberships: OrganisationMembership[];
-  login: (email: string, password: string) => AuthResult;
-  signup: (fullName: string, email: string, password: string, role?: UserRole) => AuthResult;
-  acceptInvite: (token: string, fullName: string, password: string) => AuthResult;
+  login: (email: string, password: string) => AuthResult | Promise<AuthResult>;
+  signup: (fullName: string, email: string, password: string, role?: UserRole) => AuthResult | Promise<AuthResult>;
+  acceptInvite: (token: string, fullName: string, password: string) => AuthResult | Promise<AuthResult>;
   logout: () => void;
-  updateCurrentUser: (patch: Partial<UserProfile>) => void;
+  updateCurrentUser: (patch: Partial<UserProfile>) => void | Promise<void>;
   enterOrganization: (orgId: string) => boolean;
   leaveOrganization: () => void;
   startViewAs: (userId: string, membershipId: string) => AuthResult;
@@ -51,6 +51,6 @@ export const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function useAuth() {
   const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth must be used within AppProviders');
+  if (!ctx) throw new Error('useAuth must be used inside the providers');
   return ctx;
 }

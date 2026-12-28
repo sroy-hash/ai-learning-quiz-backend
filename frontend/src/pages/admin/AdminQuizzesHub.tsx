@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Icon } from '@/components/common/Icon';
 import { useAppData } from '@/context/AppDataContext';
+import { questionCount, timeLimit } from '@/services/format';
 
 export function AdminQuizzesHub() {
   const { orgQuizzes, orgCourses, orgAttempts } = useAppData();
@@ -56,14 +57,14 @@ export function AdminQuizzesHub() {
                       <td className="px-5 py-3.5">
                         <p className="font-label text-label-md text-on-surface">{q.title}</p>
                         <p className="font-body text-[11px] text-on-surface-variant">
-                          {q.difficulty} · {q.timeLimitMin} min
+                          {q.difficulty} · {timeLimit(q)}
                         </p>
                       </td>
                       <td className="px-5 py-3.5 font-body text-body-sm text-on-surface-variant">
                         {course?.shortTitle ?? q.courseId}
                       </td>
                       <td className="px-5 py-3.5 font-body text-body-sm tabular-nums">
-                        {q.questions.length}
+                        {questionCount(q)}
                       </td>
                       <td className="px-5 py-3.5 font-body text-body-sm tabular-nums">
                         {attemptCount}

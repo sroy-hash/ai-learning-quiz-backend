@@ -3639,6 +3639,114 @@
         }
       }
     },
+    "/api/v1/assignments/{assignment_id}/submissions/file": {
+      "post": {
+        "tags": [
+          "assignments"
+        ],
+        "summary": "Submit Assignment File",
+        "description": "Hand in a PDF, DOCX, TXT or MD file. Its text is what gets graded; the trainer can open the file itself.",
+        "operationId": "submit_assignment_file_api_v1_assignments__assignment_id__submissions_file_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "assignment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Assignment Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_submit_assignment_file_api_v1_assignments__assignment_id__submissions_file_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Submit Assignment File Api V1 Assignments  Assignment Id  Submissions File Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/submissions/{submission_id}/file": {
+      "get": {
+        "tags": [
+          "assignments"
+        ],
+        "summary": "Download Submission File",
+        "description": "The handed-in file, for its learner and the staff of its course.",
+        "operationId": "download_submission_file_api_v1_submissions__submission_id__file_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "submission_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Submission Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/assignments/{assignment_id}/my-submission": {
       "get": {
         "tags": [
@@ -4414,7 +4522,9 @@
               "schema": {
                 "$ref": "#/components/schemas/EvaluationRunRequest",
                 "default": {
-                  "config": {}
+                  "config": {
+                    "scores": false
+                  }
                 }
               }
             }
@@ -4555,6 +4665,32 @@
           }
         }
       }
+    },
+    "/api/v1/workspace": {
+      "get": {
+        "tags": [
+          "workspace"
+        ],
+        "summary": "Get Workspace",
+        "operationId": "get_workspace_api_v1_workspace_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -4585,7 +4721,12 @@
           "name",
           "password"
         ],
-        "title": "AcceptInviteRequest"
+        "title": "AcceptInviteRequest",
+        "example": {
+          "token": "token-from-the-link",
+          "name": "Asha Kulkarni",
+          "password": "a-long-password"
+        }
       },
       "AnswerItem": {
         "properties": {
@@ -4644,7 +4785,19 @@
         "required": [
           "answers"
         ],
-        "title": "AnswerSave"
+        "title": "AnswerSave",
+        "example": {
+          "answers": [
+            {
+              "question_id": "3f0c6a1e-8a3b-4c57-9f4e-2f5d3a1b7c90",
+              "selected_index": 2
+            },
+            {
+              "question_id": "b7a1c2d3-1111-4222-8333-444455556666",
+              "text": "cosine"
+            }
+          ]
+        }
       },
       "AssignmentGenerateRequest": {
         "properties": {
@@ -4684,7 +4837,17 @@
           "topic_ids",
           "learning_objectives"
         ],
-        "title": "AssignmentGenerateRequest"
+        "title": "AssignmentGenerateRequest",
+        "example": {
+          "topic_ids": [
+            "3f0c6a1e-8a3b-4c57-9f4e-2f5d3a1b7c90"
+          ],
+          "task_count": 1,
+          "difficulty": "medium",
+          "learning_objectives": [
+            "Explain how hybrid search combines two result lists"
+          ]
+        }
       },
       "AssignmentUpdate": {
         "properties": {
@@ -4740,7 +4903,18 @@
         "additionalProperties": false,
         "type": "object",
         "title": "AssignmentUpdate",
-        "description": "Only the fields that are sent change. ``due_at: null`` removes the due date."
+        "description": "Only the fields that are sent change. ``due_at: null`` removes the due date.",
+        "example": {
+          "title": "Design a search",
+          "due_at": "2030-01-31T17:00:00Z",
+          "criteria": [
+            {
+              "name": "Reasoning",
+              "description": "Gives a reason for each choice",
+              "max_marks": 10
+            }
+          ]
+        }
       },
       "AttemptQuestion": {
         "properties": {
@@ -5112,6 +5286,21 @@
         ],
         "title": "AuthUser"
       },
+      "Body_submit_assignment_file_api_v1_assignments__assignment_id__submissions_file_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_submit_assignment_file_api_v1_assignments__assignment_id__submissions_file_post"
+      },
       "Body_upload_api_v1_courses__course_id__documents_post": {
         "properties": {
           "file": {
@@ -5159,7 +5348,11 @@
           "current_password",
           "new_password"
         ],
-        "title": "ChangePasswordRequest"
+        "title": "ChangePasswordRequest",
+        "example": {
+          "current_password": "the-old-password",
+          "new_password": "a-new-long-password"
+        }
       },
       "ChunkOut": {
         "properties": {
@@ -5212,7 +5405,10 @@
           }
         },
         "type": "object",
-        "title": "ConversationCreate"
+        "title": "ConversationCreate",
+        "example": {
+          "title": "Questions about chunking"
+        }
       },
       "CourseCreate": {
         "properties": {
@@ -5240,7 +5436,11 @@
         "required": [
           "title"
         ],
-        "title": "CourseCreate"
+        "title": "CourseCreate",
+        "example": {
+          "title": "Week 3: Retrieval",
+          "description": "How a tutor finds the right passage"
+        }
       },
       "CourseDetail": {
         "properties": {
@@ -5386,7 +5586,10 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "title": "CourseUpdate"
+        "title": "CourseUpdate",
+        "example": {
+          "title": "Week 3: Retrieval-Augmented Generation"
+        }
       },
       "CriterionGradeInput": {
         "properties": {
@@ -5592,7 +5795,12 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "title": "EnrollRequest"
+        "title": "EnrollRequest",
+        "example": {
+          "user_ids": [
+            "3f0c6a1e-8a3b-4c57-9f4e-2f5d3a1b7c90"
+          ]
+        }
       },
       "EnrollmentOut": {
         "properties": {
@@ -5655,18 +5863,52 @@
           "question",
           "reference_answer"
         ],
-        "title": "EvalCaseCreate"
+        "title": "EvalCaseCreate",
+        "example": {
+          "question": "How large is the overlap?",
+          "reference_answer": "120 tokens."
+        }
+      },
+      "EvaluationConfig": {
+        "properties": {
+          "scores": {
+            "type": "boolean",
+            "title": "Scores",
+            "description": "Also let the judge model give the four RAGAS scores",
+            "default": false
+          },
+          "max_cases": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Cases",
+            "description": "Use only the first questions"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "title": "EvaluationConfig"
       },
       "EvaluationRunRequest": {
         "properties": {
           "config": {
-            "additionalProperties": true,
-            "type": "object",
-            "title": "Config"
+            "$ref": "#/components/schemas/EvaluationConfig"
           }
         },
         "type": "object",
-        "title": "EvaluationRunRequest"
+        "title": "EvaluationRunRequest",
+        "example": {
+          "config": {
+            "scores": true,
+            "max_cases": 5
+          }
+        }
       },
       "ForgotPasswordRequest": {
         "properties": {
@@ -5680,7 +5922,10 @@
         "required": [
           "email"
         ],
-        "title": "ForgotPasswordRequest"
+        "title": "ForgotPasswordRequest",
+        "example": {
+          "email": "learner@example.com"
+        }
       },
       "GradeSubmissionRequest": {
         "properties": {
@@ -5709,7 +5954,17 @@
         "required": [
           "scores"
         ],
-        "title": "GradeSubmissionRequest"
+        "title": "GradeSubmissionRequest",
+        "example": {
+          "scores": [
+            {
+              "criterion_id": "3f0c6a1e-8a3b-4c57-9f4e-2f5d3a1b7c90",
+              "final_score": 8,
+              "comment": "Clear and correct."
+            }
+          ],
+          "feedback": "Good work."
+        }
       },
       "HTTPValidationError": {
         "properties": {
@@ -5759,7 +6014,11 @@
         "required": [
           "email"
         ],
-        "title": "InvitationCreate"
+        "title": "InvitationCreate",
+        "example": {
+          "email": "trainer@example.com",
+          "role": "trainer"
+        }
       },
       "InvitationCreateResponse": {
         "properties": {
@@ -6061,7 +6320,11 @@
           "email",
           "password"
         ],
-        "title": "LoginRequest"
+        "title": "LoginRequest",
+        "example": {
+          "email": "trainer@example.com",
+          "password": "a-long-password"
+        }
       },
       "MeResponse": {
         "properties": {
@@ -6099,7 +6362,10 @@
         "required": [
           "content"
         ],
-        "title": "MessageCreate"
+        "title": "MessageCreate",
+        "example": {
+          "content": "Why do neighbouring chunks overlap?"
+        }
       },
       "Page_AttemptSummary_": {
         "properties": {
@@ -6451,7 +6717,10 @@
         "required": [
           "name"
         ],
-        "title": "ProfileUpdate"
+        "title": "ProfileUpdate",
+        "example": {
+          "name": "Asha Kulkarni"
+        }
       },
       "QuestionCounts": {
         "properties": {
@@ -6575,7 +6844,21 @@
           "type",
           "text"
         ],
-        "title": "QuestionCreate"
+        "title": "QuestionCreate",
+        "example": {
+          "type": "mcq",
+          "text": "What does an embedding represent?",
+          "options": [
+            "The length of a text",
+            "The author of a text",
+            "The meaning of a text",
+            "The language of a text"
+          ],
+          "correct_index": 2,
+          "explanation": "An embedding is a list of numbers that represents the meaning of a text.",
+          "topic_id": "3f0c6a1e-8a3b-4c57-9f4e-2f5d3a1b7c90",
+          "points": 1
+        }
       },
       "QuestionOut": {
         "properties": {
@@ -6918,7 +7201,21 @@
           "text"
         ],
         "title": "QuestionUpdate",
-        "description": "PUT replaces the whole question."
+        "description": "PUT replaces the whole question.",
+        "example": {
+          "type": "mcq",
+          "text": "What does an embedding represent?",
+          "options": [
+            "The length of a text",
+            "The author of a text",
+            "The meaning of a text",
+            "The language of a text"
+          ],
+          "correct_index": 2,
+          "explanation": "An embedding is a list of numbers that represents the meaning of a text.",
+          "topic_id": "3f0c6a1e-8a3b-4c57-9f4e-2f5d3a1b7c90",
+          "points": 1
+        }
       },
       "QuizCreate": {
         "properties": {
@@ -6982,7 +7279,13 @@
           "title"
         ],
         "title": "QuizCreate",
-        "description": "A hand-written quiz: starts as an empty draft, questions are added afterwards."
+        "description": "A hand-written quiz: starts as an empty draft, questions are added afterwards.",
+        "example": {
+          "title": "RAG fundamentals",
+          "difficulty": "medium",
+          "time_limit_minutes": 15,
+          "due_at": "2030-01-31T17:00:00Z"
+        }
       },
       "QuizDetail": {
         "properties": {
@@ -7125,7 +7428,17 @@
           "topic_ids",
           "question_counts"
         ],
-        "title": "QuizGenerateRequest"
+        "title": "QuizGenerateRequest",
+        "example": {
+          "topic_ids": [
+            "3f0c6a1e-8a3b-4c57-9f4e-2f5d3a1b7c90"
+          ],
+          "question_counts": {
+            "mcq": 8,
+            "fill_blank": 2
+          },
+          "difficulty": "medium"
+        }
       },
       "QuizOut": {
         "properties": {
@@ -7290,7 +7603,13 @@
           "title"
         ],
         "title": "QuizUpdate",
-        "description": "PUT replaces the editable quiz fields."
+        "description": "PUT replaces the editable quiz fields.",
+        "example": {
+          "title": "RAG fundamentals",
+          "difficulty": "medium",
+          "time_limit_minutes": 15,
+          "due_at": "2030-01-31T17:00:00Z"
+        }
       },
       "RefreshRequest": {
         "properties": {
@@ -7304,7 +7623,10 @@
         "required": [
           "refresh_token"
         ],
-        "title": "RefreshRequest"
+        "title": "RefreshRequest",
+        "example": {
+          "refresh_token": "the-refresh-token-from-login"
+        }
       },
       "RegenerateRequest": {
         "properties": {
@@ -7323,7 +7645,10 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "title": "RegenerateRequest"
+        "title": "RegenerateRequest",
+        "example": {
+          "hint": "Ask about the overlap instead"
+        }
       },
       "ResetPasswordRequest": {
         "properties": {
@@ -7345,7 +7670,11 @@
           "token",
           "password"
         ],
-        "title": "ResetPasswordRequest"
+        "title": "ResetPasswordRequest",
+        "example": {
+          "token": "token-from-the-link",
+          "password": "a-new-long-password"
+        }
       },
       "SearchHit": {
         "properties": {
@@ -7419,7 +7748,12 @@
         "required": [
           "query"
         ],
-        "title": "SearchRequest"
+        "title": "SearchRequest",
+        "example": {
+          "query": "overlap between chunks",
+          "top_k": 5,
+          "mode": "hybrid"
+        }
       },
       "SubmissionCreate": {
         "properties": {
@@ -7434,7 +7768,10 @@
         "required": [
           "text_answer"
         ],
-        "title": "SubmissionCreate"
+        "title": "SubmissionCreate",
+        "example": {
+          "text_answer": "Keyword search finds the exact code because ..."
+        }
       },
       "TopicCreate": {
         "properties": {
@@ -7463,7 +7800,10 @@
         "required": [
           "title"
         ],
-        "title": "TopicCreate"
+        "title": "TopicCreate",
+        "example": {
+          "title": "Hybrid search"
+        }
       },
       "TopicOut": {
         "properties": {
@@ -7526,7 +7866,10 @@
         },
         "additionalProperties": false,
         "type": "object",
-        "title": "TopicUpdate"
+        "title": "TopicUpdate",
+        "example": {
+          "position": 1
+        }
       },
       "UserOut": {
         "properties": {
@@ -7598,7 +7941,10 @@
         "required": [
           "role"
         ],
-        "title": "UserRoleUpdate"
+        "title": "UserRoleUpdate",
+        "example": {
+          "role": "trainer"
+        }
       },
       "ValidationError": {
         "properties": {
@@ -7639,6 +7985,615 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "WorkspaceAssignment": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "course_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Course Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "instructions": {
+            "type": "string",
+            "title": "Instructions"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "due_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due At"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "total_marks": {
+            "type": "number",
+            "title": "Total Marks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "course_id",
+          "title",
+          "instructions",
+          "status",
+          "due_at",
+          "created_at",
+          "total_marks"
+        ],
+        "title": "WorkspaceAssignment"
+      },
+      "WorkspaceAttempt": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "quiz_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Quiz Id"
+          },
+          "quiz_title": {
+            "type": "string",
+            "title": "Quiz Title"
+          },
+          "course_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Course Id"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id"
+          },
+          "user_name": {
+            "type": "string",
+            "title": "User Name"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "submitted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted At"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "max_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Score"
+          },
+          "question_count": {
+            "type": "integer",
+            "title": "Question Count"
+          },
+          "answered_count": {
+            "type": "integer",
+            "title": "Answered Count"
+          },
+          "correct_count": {
+            "type": "integer",
+            "title": "Correct Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "quiz_id",
+          "quiz_title",
+          "course_id",
+          "user_id",
+          "user_name",
+          "status",
+          "started_at",
+          "submitted_at",
+          "score",
+          "max_score",
+          "question_count",
+          "answered_count",
+          "correct_count"
+        ],
+        "title": "WorkspaceAttempt"
+      },
+      "WorkspaceCourse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "creator_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Creator Name"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "ready_document_count": {
+            "type": "integer",
+            "title": "Ready Document Count"
+          },
+          "enrollment_count": {
+            "type": "integer",
+            "title": "Enrollment Count"
+          },
+          "enrolled_user_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Enrolled User Ids",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "description",
+          "creator_name",
+          "created_at",
+          "ready_document_count",
+          "enrollment_count"
+        ],
+        "title": "WorkspaceCourse"
+      },
+      "WorkspaceDocument": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "course_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Course Id"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "title": "Size Bytes"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Message"
+          },
+          "page_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Count"
+          },
+          "chunk_count": {
+            "type": "integer",
+            "title": "Chunk Count"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "uploaded_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uploaded By Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "course_id",
+          "filename",
+          "size_bytes",
+          "status",
+          "error_message",
+          "page_count",
+          "chunk_count",
+          "created_at",
+          "uploaded_by_name"
+        ],
+        "title": "WorkspaceDocument"
+      },
+      "WorkspaceOut": {
+        "properties": {
+          "courses": {
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceCourse"
+            },
+            "type": "array",
+            "title": "Courses"
+          },
+          "topics": {
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceTopic"
+            },
+            "type": "array",
+            "title": "Topics"
+          },
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceDocument"
+            },
+            "type": "array",
+            "title": "Documents"
+          },
+          "quizzes": {
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceQuiz"
+            },
+            "type": "array",
+            "title": "Quizzes"
+          },
+          "attempts": {
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceAttempt"
+            },
+            "type": "array",
+            "title": "Attempts"
+          },
+          "assignments": {
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceAssignment"
+            },
+            "type": "array",
+            "title": "Assignments"
+          },
+          "submissions": {
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceSubmission"
+            },
+            "type": "array",
+            "title": "Submissions"
+          },
+          "topic_accuracy": {
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceTopicAccuracy"
+            },
+            "type": "array",
+            "title": "Topic Accuracy"
+          }
+        },
+        "type": "object",
+        "required": [
+          "courses",
+          "topics",
+          "documents",
+          "quizzes",
+          "attempts",
+          "assignments",
+          "submissions",
+          "topic_accuracy"
+        ],
+        "title": "WorkspaceOut"
+      },
+      "WorkspaceQuiz": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "course_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Course Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "difficulty": {
+            "type": "string",
+            "title": "Difficulty"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "time_limit_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Limit Minutes"
+          },
+          "due_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due At"
+          },
+          "question_count": {
+            "type": "integer",
+            "title": "Question Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "course_id",
+          "title",
+          "description",
+          "difficulty",
+          "status",
+          "time_limit_minutes",
+          "due_at",
+          "question_count"
+        ],
+        "title": "WorkspaceQuiz"
+      },
+      "WorkspaceSubmission": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "assignment_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Assignment Id"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id"
+          },
+          "user_name": {
+            "type": "string",
+            "title": "User Name"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "is_late": {
+            "type": "boolean",
+            "title": "Is Late"
+          },
+          "submitted_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Submitted At"
+          },
+          "final_marks": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Final Marks"
+          },
+          "ai_marks": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Marks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "assignment_id",
+          "user_id",
+          "user_name",
+          "status",
+          "is_late",
+          "submitted_at",
+          "final_marks",
+          "ai_marks"
+        ],
+        "title": "WorkspaceSubmission"
+      },
+      "WorkspaceTopic": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "course_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Course Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "position": {
+            "type": "integer",
+            "title": "Position"
+          },
+          "question_count": {
+            "type": "integer",
+            "title": "Question Count"
+          },
+          "document_count": {
+            "type": "integer",
+            "title": "Document Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "course_id",
+          "title",
+          "position",
+          "question_count",
+          "document_count"
+        ],
+        "title": "WorkspaceTopic"
+      },
+      "WorkspaceTopicAccuracy": {
+        "properties": {
+          "topic_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Topic Id"
+          },
+          "course_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Course Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "answered": {
+            "type": "integer",
+            "title": "Answered"
+          },
+          "correct": {
+            "type": "integer",
+            "title": "Correct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "topic_id",
+          "course_id",
+          "title",
+          "answered",
+          "correct"
+        ],
+        "title": "WorkspaceTopicAccuracy"
       }
     },
     "securitySchemes": {

@@ -3,7 +3,7 @@
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_session
@@ -24,8 +24,15 @@ class EvalCaseCreate(BaseModel):
     reference_context: str | None = None
 
 
+class EvaluationConfig(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    scores: bool = Field(False, description="Also let the judge model give the four RAGAS scores")
+    max_cases: int | None = Field(None, ge=1, description="Use only the first questions")
+
+
 class EvaluationRunRequest(BaseModel):
-    config: dict = Field(default_factory=dict)
+    config: EvaluationConfig = Field(default_factory=EvaluationConfig)
 
 
 @router.get("/courses/{course_id}/eval-cases")
@@ -85,13 +92,13 @@ async def trigger_evaluation_run(
         job_type="evaluation",
         course_id=course_id,
         created_by=user.user_id,
-        payload={"course_id": str(course_id), "config": body.config},
+        payload={"course_id": str(course_id), "config": body.config.model_dump(exclude_defaults=True)},
     )
     run = await repo.create_evaluation_run(
         session,
         course_id=course_id,
         job_id=job.id,
-        config=body.config,
+        config=body.config.model_dump(exclude_defaults=True),
         created_by=user.user_id,
     )
     await session.commit()
@@ -139,7 +146,6 @@ async def get_evaluation_run(
         "created_at": run.created_at.isoformat() if run.created_at else None,
         "results": [
             {
-                "id": str(res.id),
                 "case_id": str(res.case_id),
                 "answer": res.answer,
                 "contexts": res.contexts,
