@@ -5,28 +5,16 @@ test.describe('Login Mode Navigation', () => {
     await page.goto('/login');
   });
 
-  test('should hide demo sign-in buttons in password reset mode and restore them when returning to login', async ({
-    page,
-  }) => {
-    await expect(
-      page.getByRole('button', { name: /^Admin Sana$/ })
-    ).toBeVisible();
-
+  test('should switch to password reset mode and back to login', async ({ page }) => {
     await page.getByRole('button', { name: 'Forgot password?' }).click();
 
-    await expect(
-      page.getByRole('heading', { name: 'Reset your password' })
-    ).toBeVisible();
-
-    await expect(
-      page.getByRole('button', { name: /^Admin Sana$/ })
-    ).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Reset your password' })).toBeVisible();
+    await expect(page.locator('#login-password')).toHaveCount(0);
 
     await page.getByRole('button', { name: 'Back to log in' }).click();
 
-    await expect(
-      page.getByRole('button', { name: /^Admin Sana$/ })
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
+    await expect(page.locator('#login-password')).toBeVisible();
   });
 
   test('should preserve email and password when switching between login and password reset modes', async ({

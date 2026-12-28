@@ -75,46 +75,25 @@ test.describe('Signup Validation', () => {
     await page.locator('#signup-email').fill('newlearner@example.com');
     await page.locator('#signup-password').fill('password123');
 
-    await expect(page.locator('#signup-role')).toHaveValue('learner');
-
     await page.getByRole('button', { name: 'Create account' }).click();
 
     await expect(page).toHaveURL('/');
+    await expect(page.getByText('Learner Portal').first()).toBeAttached();
     await expect(
       page.getByRole('button', { name: 'Open profile menu' })
     ).toBeVisible();
   });
 
-  test('should create a new Trainer account successfully', async ({ page }) => {
-    await page.locator('#signup-name').fill('New Trainer');
-    await page.locator('#signup-email').fill('newtrainer@example.com');
+  test('should not give a self-registered user access to Admin pages', async ({ page }) => {
+    await page.locator('#signup-name').fill('New User');
+    await page.locator('#signup-email').fill('newuser@example.com');
     await page.locator('#signup-password').fill('password123');
-    await page.locator('#signup-role').selectOption('trainer');
-
-    await expect(page.locator('#signup-role')).toHaveValue('trainer');
-
     await page.getByRole('button', { name: 'Create account' }).click();
-
     await expect(page).toHaveURL('/');
-    await expect(
-      page.getByRole('button', { name: 'Open profile menu' })
-    ).toBeVisible();
-  });
 
-  test('should create a new Admin account successfully', async ({ page }) => {
-    await page.locator('#signup-name').fill('New Admin');
-    await page.locator('#signup-email').fill('newadmin@example.com');
-    await page.locator('#signup-password').fill('password123');
-    await page.locator('#signup-role').selectOption('admin');
+    await page.goto('/settings/team');
 
-    await expect(page.locator('#signup-role')).toHaveValue('admin');
-
-    await page.getByRole('button', { name: 'Create account' }).click();
-
-    await expect(page).toHaveURL('/');
-    await expect(
-      page.getByRole('button', { name: 'Open profile menu' })
-    ).toBeVisible();
+    await expect(page).toHaveURL('/unauthorized');
   });
 
   test('should keep the password hidden by default', async ({ page }) => {
@@ -122,21 +101,6 @@ test.describe('Signup Validation', () => {
       'type',
       'password'
     );
-  });
-
-  test('should allow the user to change the workspace role', async ({ page }) => {
-    const roleSelect = page.locator('#signup-role');
-
-    await expect(roleSelect).toHaveValue('learner');
-
-    await roleSelect.selectOption('trainer');
-    await expect(roleSelect).toHaveValue('trainer');
-
-    await roleSelect.selectOption('admin');
-    await expect(roleSelect).toHaveValue('admin');
-
-    await roleSelect.selectOption('learner');
-    await expect(roleSelect).toHaveValue('learner');
   });
 
   test('should trim the full name and normalize the email address', async ({ page }) => {

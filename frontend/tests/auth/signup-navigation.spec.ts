@@ -20,20 +20,9 @@ test.describe('Signup Navigation and Error Recovery', () => {
     await expect(page).toHaveURL('/welcome');
     await expect(
       page.getByRole('heading', {
-        name: /Train faster, assess deeper/i,
+        name: /Smarter Learning/i,
       })
     ).toBeVisible();
-  });
-
-  test('should display all available workspace roles', async ({ page }) => {
-    const role = page.getByLabel('Workspace role');
-
-    await expect(role.locator('option')).toHaveCount(3);
-    await expect(role.locator('option')).toHaveText([
-      'Learner',
-      'Trainer',
-      'Admin',
-    ]);
   });
 
   test('should allow signup after correcting a duplicate email error', async ({

@@ -9,39 +9,37 @@ test.describe('Welcome Page', () => {
   test('should display the welcome page heading', async ({ page }) => {
     await expect(
       page.getByRole('heading', {
-        name: /Train faster, assess deeper, and guide every learner/i,
+        level: 1,
+        name: /Smarter Learning\. Better Assessments\. Real Progress\./i,
       })
     ).toBeVisible();
   });
 
   test('should display the main platform features', async ({ page }) => {
-    await expect(page.getByText('AI Quiz Studio')).toBeVisible();
-    await expect(page.getByText('Grounded AI Tutor')).toBeVisible();
-    await expect(page.getByText('Assignments & Grading')).toBeVisible();
-    await expect(page.getByText('Role-Based Analytics')).toBeVisible();
+    for (const name of ['AI Quiz Studio', 'Grounded AI Tutor', 'Assignments & Grading', 'Learning Analytics']) {
+      await expect(page.getByRole('heading', { name })).toBeVisible();
+    }
   });
 
-  test('should display the three user roles', async ({ page }) => {
-  await expect(page.getByRole('heading', { name: 'Admin Portal' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Trainer Portal' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Learner Portal' })).toBeVisible();
-});
+  test('should display the three learning journey steps', async ({ page }) => {
+    for (const name of ['Access Your Workspace', 'Learn and Assess', 'Track Your Progress']) {
+      await expect(page.getByRole('heading', { name })).toBeVisible();
+    }
+  });
 
   test('should navigate to the login page', async ({ page }) => {
-    await page.getByRole('link', { name: 'Sign in to workspace' }).click();
+    await page.locator('#platform').getByRole('link', { name: 'Sign In' }).click();
 
     await expect(page).toHaveURL(/\/login$/);
   });
 
   test('should navigate to the signup page', async ({ page }) => {
-    await page.getByRole('link', { name: 'Create workspace account' }).click();
+    await page.locator('#platform').getByRole('link', { name: 'Get Started' }).click();
 
     await expect(page).toHaveURL(/\/signup$/);
   });
 
   test('should display the platform description', async ({ page }) => {
-    await expect(
-      page.getByText('AI-Powered Learning & Quiz Platform')
-    ).toBeVisible();
+    await expect(page.getByText('AI-Powered Learning & Assessment Platform')).toBeVisible();
   });
 });

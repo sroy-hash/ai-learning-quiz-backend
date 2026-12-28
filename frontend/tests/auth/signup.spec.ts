@@ -13,7 +13,6 @@ test.describe('Signup Page', () => {
 
     await expect(page.getByLabel('Full name')).toBeVisible();
     await expect(page.getByLabel('Work email')).toBeVisible();
-    await expect(page.getByLabel('Workspace role')).toBeVisible();
     await expect(page.locator('#signup-password')).toBeVisible();
 
     await expect(
@@ -25,7 +24,6 @@ test.describe('Signup Page', () => {
     await page.getByLabel('Full name').fill('Test Learner');
     await page.getByLabel('Work email').fill('testlearner@example.com');
     await page.locator('#signup-password').fill('testpass123');
-    await page.getByLabel('Workspace role').selectOption('learner');
 
     await page.getByRole('button', { name: 'Create account' }).click();
 
@@ -68,17 +66,9 @@ test.describe('Signup Page', () => {
     );
   });
 
-  test('should allow selecting different workspace roles', async ({ page }) => {
-    const role = page.getByLabel('Workspace role');
-
-    await role.selectOption('learner');
-    await expect(role).toHaveValue('learner');
-
-    await role.selectOption('trainer');
-    await expect(role).toHaveValue('trainer');
-
-    await role.selectOption('admin');
-    await expect(role).toHaveValue('admin');
+  test('should not let a new user choose their own role', async ({ page }) => {
+    await expect(page.getByLabel('Full name')).toBeVisible();
+    await expect(page.getByLabel('Workspace role')).toHaveCount(0);
   });
 
   test('should navigate to login page', async ({ page }) => {

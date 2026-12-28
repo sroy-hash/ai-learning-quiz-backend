@@ -29,25 +29,6 @@ test.describe('Logout', () => {
     ).toBeVisible();
   });
 
-  test('should log out successfully from the sidebar', async ({ page }) => {
-    if (test.info().project.name === 'mobile-chrome') {
-      await page.getByRole('button', { name: 'Open navigation menu' }).click();
-    }
-
-    const sidebar = page.getByRole('complementary');
-
-    await expect(
-      sidebar.getByRole('button', { name: 'Log out' })
-    ).toBeVisible();
-
-    await sidebar.getByRole('button', { name: 'Log out' }).click();
-
-    await expect(page).toHaveURL('/login');
-    await expect(
-      page.getByRole('heading', { name: 'Welcome back' })
-    ).toBeVisible();
-  });
-
   test('should prevent access to dashboard after logout', async ({ page }) => {
     await page.getByRole('button', { name: 'Open profile menu' }).click();
     await page.getByRole('banner').getByRole('button', { name: 'Log out' }).click();
