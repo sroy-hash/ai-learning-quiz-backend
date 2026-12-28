@@ -78,6 +78,7 @@ async def delete_course(session: AsyncSession, user: CurrentUser, course_id: UUI
 
     course = await require_course(session, user, course_id)
     paths = await storage_paths(session, course_id)
+    await repo.detach_topics(session, course_id)
     await session.delete(course)
     await session.commit()
     return paths
@@ -97,15 +98,16 @@ async def create_topic(session: AsyncSession, user: CurrentUser, course_id: UUID
     return topic
 
 
-async def _require_topic(session: AsyncSession, topic_id: UUID) -> Topic:
+async def _require_topic(session: AsyncSession, user: CurrentUser, topic_id: UUID) -> Topic:
     topic = await repo.get_topic(session, topic_id)
     if topic is None:
         raise NotFound("Topic not found")
+    await require_course(session, user, topic.course_id)
     return topic
 
 
 async def update_topic(session: AsyncSession, user: CurrentUser, topic_id: UUID, body: TopicUpdate) -> Topic:
-    topic = await _require_topic(session, topic_id)
+    topic = await _require_topic(session, user, topic_id)
     for key, value in body.model_dump(exclude_unset=True, exclude_none=True).items():
         setattr(topic, key, value)
     await session.commit()
@@ -113,7 +115,10 @@ async def update_topic(session: AsyncSession, user: CurrentUser, topic_id: UUID,
 
 
 async def delete_topic(session: AsyncSession, user: CurrentUser, topic_id: UUID) -> None:
-    await session.delete(await _require_topic(session, topic_id))
+    """Keeps the topic's documents and questions; they simply no longer belong to a topic."""
+    topic = await _require_topic(session, user, topic_id)
+    await repo.detach_topics(session, topic.course_id, topic_id)
+    await session.delete(topic)
     await session.commit()
 
 

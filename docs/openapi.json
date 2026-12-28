@@ -3010,6 +3010,57 @@
         }
       }
     },
+    "/api/v1/assignments/{assignment_id}/my-submission": {
+      "get": {
+        "tags": [
+          "assignments"
+        ],
+        "summary": "Get My Submission",
+        "description": "The learner's own submission. Marks and feedback appear only once the trainer has finalised them.",
+        "operationId": "get_my_submission_api_v1_assignments__assignment_id__my_submission_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "assignment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Assignment Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get My Submission Api V1 Assignments  Assignment Id  My Submission Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/submissions/{submission_id}/grade": {
       "patch": {
         "tags": [

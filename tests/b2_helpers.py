@@ -68,7 +68,16 @@ def client(tmp_path, monkeypatch):
     # Delete courses first so ON DELETE CASCADE removes enrollments/attempts/quizzes
     # before deleting users (which have ON DELETE RESTRICT FKs).
     if _created_courses:
-        course_stmts = [("DELETE FROM courses WHERE id = :i", {"i": cid}) for cid in _created_courses]
+        # Topic links block a raw course delete (the API clears them itself), so clear them first.
+        course_stmts = [
+            (sql, {"i": cid})
+            for cid in _created_courses
+            for sql in (
+                "UPDATE questions SET topic_id = NULL WHERE course_id = :i",
+                "UPDATE documents SET topic_id = NULL WHERE course_id = :i",
+                "DELETE FROM courses WHERE id = :i",
+            )
+        ]
         _created_courses.clear()
         _run(course_stmts)
     if _created_users:

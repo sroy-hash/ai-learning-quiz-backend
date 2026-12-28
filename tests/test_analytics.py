@@ -1,6 +1,6 @@
 """Tests for analytics (router and service). Owner: B3. Every router needs at least one test."""
 
-from tests.b2_helpers import _run, client, make_course, make_org, make_quiz  # noqa: E402,F401
+from tests.b2_helpers import client, make_course, make_org, make_quiz  # noqa: E402,F401
 
 
 def test_quiz_analytics_and_weak_topics_use_real_answers(client) -> None:  # noqa: F811
@@ -33,12 +33,3 @@ def test_quiz_analytics_and_weak_topics_use_real_answers(client) -> None:  # noq
     other = make_org()["trainer"]
     assert client.get(stats_url, headers=other).status_code == 403
     assert client.get(weak_url, headers=other).status_code == 403
-
-    # ON DELETE rules block removing a course while its questions reference a topic, so clear the quiz first.
-    params = {"c": cid}
-    _run(
-        [
-            ("DELETE FROM attempts WHERE quiz_id IN (SELECT id FROM quizzes WHERE course_id = :c)", params),
-            ("DELETE FROM quizzes WHERE course_id = :c", params),
-        ]
-    )

@@ -186,6 +186,51 @@ async def submit_assignment(
     return {"submission_id": str(sub.id), "job_id": str(job.id), "is_late": is_late}
 
 
+@router.get("/assignments/{assignment_id}/my-submission")
+async def get_my_submission(
+    assignment_id: UUID,
+    user: CurrentUser = Depends(require_role("learner")),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    """The learner's own submission. Marks and feedback appear only once the trainer has finalised them."""
+    assignment = await repo.get_assignment(session, assignment_id)
+    if assignment is None:
+        raise NotFound("Assignment not found")
+    await require_course(session, user, assignment.course_id)
+    sub = await repo.get_user_submission(session, assignment_id=assignment_id, user_id=user.user_id)
+    if sub is None:
+        raise NotFound("You have not submitted this assignment")
+    graded = sub.status == "graded"
+    data: dict = {
+        "id": str(sub.id),
+        "assignment_id": str(assignment_id),
+        "status": "graded" if graded else "submitted",
+        "text_answer": sub.text_answer,
+        "is_late": sub.is_late,
+        "submitted_at": sub.submitted_at.isoformat(),
+        "graded_at": sub.graded_at.isoformat() if graded and sub.graded_at else None,
+        "final_marks": float(sub.final_marks) if graded and sub.final_marks is not None else None,
+        "max_marks": None,
+        "feedback": sub.feedback if graded else None,
+        "criteria": [],
+    }
+    if graded:
+        criteria = await repo.list_criteria(session, assignment_id)
+        scores = {s.criterion_id: s for s in await repo.list_submission_scores(session, sub.id)}
+        data["max_marks"] = float(sum(c.max_marks for c in criteria))
+        data["criteria"] = [
+            {
+                "name": c.name,
+                "max_marks": float(c.max_marks),
+                "final_score": float(s.final_score) if s and s.final_score is not None else None,
+                "comment": s.comment if s else None,
+            }
+            for c in criteria
+            for s in [scores.get(c.id)]
+        ]
+    return data
+
+
 @router.get("/assignments/{assignment_id}/submissions")
 async def list_submissions(
     assignment_id: UUID,

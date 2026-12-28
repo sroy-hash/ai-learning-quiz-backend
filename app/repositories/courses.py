@@ -3,12 +3,12 @@
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Select, func, select
+from sqlalchemy import Select, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.accounts import User
 from app.models.content import Course, Document, Enrollment, Topic
-from app.models.quizzes import Quiz
+from app.models.quizzes import Question, Quiz
 
 
 async def paginate(session: AsyncSession, stmt: Select, offset: int, limit: int) -> tuple[list[Any], int]:
@@ -51,6 +51,15 @@ async def list_topics(session: AsyncSession, course_id: UUID) -> list[Topic]:
 
 async def get_topic(session: AsyncSession, topic_id: UUID) -> Topic | None:
     return await session.scalar(select(Topic).where(Topic.id == topic_id))
+
+
+async def detach_topics(session: AsyncSession, course_id: UUID, topic_id: UUID | None = None) -> None:
+    """Clear topic links first: their foreign keys block deleting the topic or its course."""
+    for model in (Question, Document):
+        stmt = update(model).where(model.course_id == course_id, model.topic_id.is_not(None))
+        if topic_id is not None:
+            stmt = stmt.where(model.topic_id == topic_id)
+        await session.execute(stmt.values(topic_id=None))
 
 
 async def next_topic_position(session: AsyncSession, course_id: UUID) -> int:

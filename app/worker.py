@@ -7,8 +7,10 @@ import socket
 from uuid import UUID
 
 from app.core.database import SessionFactory
+from app.core.usage_context import usage_job_id, usage_user_id
 from app.repositories import jobs as job_repo
 from app.services.job_handlers import JobHandler, dispatch_job
+from app.services.usage import flush_usage, install_usage_sink
 
 logger = logging.getLogger(__name__)
 
@@ -26,6 +28,8 @@ async def process_job(
     handlers: dict[str, JobHandler] | None = None,
 ) -> None:
     """Execute one claimed job WITHOUT holding an open DB transaction during LLM calls."""
+    usage_job_id.set(job_id)
+    usage_user_id.set(created_by)
     try:
         result = await dispatch_job(
             job_type=job_type,
@@ -49,6 +53,7 @@ async def process_job(
 async def run_worker(worker_id: str | None = None) -> None:
     wid = worker_id or f"{socket.gethostname()}-{os.getpid()}"
     logger.info("worker_started worker_id=%s", wid)
+    install_usage_sink()
     last_recovery = 0.0
 
     while True:
@@ -76,6 +81,7 @@ async def run_worker(worker_id: str | None = None) -> None:
                 continue
 
             await process_job(*job_tuple)
+            await flush_usage()
         except asyncio.CancelledError:
             logger.info("worker_shutdown worker_id=%s", wid)
             raise

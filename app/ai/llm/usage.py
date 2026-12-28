@@ -8,14 +8,12 @@ from .schemas import UsageRecord
 
 logger = logging.getLogger("ai.llm.usage")
 
-# The backend (B3) will eventually hand us a repository function that writes
-# to a usage_events table. Until that's wired up, every usage record is
-# logged as structured JSON so nothing is lost. Swap the sink in one place —
-# nobody else should need to change how they call record_usage().
+# app.services.usage installs a sink that writes to usage_events at API and
+# worker startup. Without a sink (scripts, tests) records are only logged.
 _sink: Callable[[UsageRecord], None] | None = None
 
 
-def set_usage_sink(sink: Callable[[UsageRecord], None]) -> None:
+def set_usage_sink(sink: Callable[[UsageRecord], None] | None) -> None:
     """
     Call this once at API/worker startup to redirect usage records to the
     real database-backed repository instead of the default logger.

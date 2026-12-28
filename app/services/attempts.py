@@ -24,7 +24,7 @@ from app.schemas.attempts import (
 )
 from app.schemas.common import Page, PageParams
 from app.services.courses import require_course
-from app.services.quizzes import require_quiz
+from app.services.quizzes import require_quiz, require_quiz_access
 
 
 def _public(q: Question) -> dict:
@@ -162,6 +162,8 @@ async def result(session: AsyncSession, user: CurrentUser, attempt_id: UUID) -> 
     if attempt is None or (user.role == "learner" and attempt.user_id != user.user_id):
         raise NotFound("Attempt not found")
     quiz = await require_quiz(session, attempt.quiz_id)
+    if user.role != "learner":  # learners were matched to their own attempt above
+        await require_course(session, user, quiz.course_id)
     saved = await repo.answers(session, attempt_id)
     submitted = attempt.status == "submitted"
     items = []
@@ -188,7 +190,7 @@ async def _page(session: AsyncSession, stmt, p: PageParams) -> Page[AttemptSumma
 
 
 async def for_quiz(session: AsyncSession, user: CurrentUser, quiz_id: UUID, p: PageParams) -> Page[AttemptSummary]:
-    await require_quiz(session, quiz_id)
+    await require_quiz_access(session, user, quiz_id)
     return await _page(session, repo.summaries_query(quiz_id=quiz_id), p)
 
 

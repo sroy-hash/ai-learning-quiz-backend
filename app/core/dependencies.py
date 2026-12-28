@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_session
 from app.core.errors import Forbidden, Unauthorized
 from app.core.security import decode_access_token
+from app.core.usage_context import usage_user_id
 from app.models.accounts import User
 
 ROLES = {"super_admin", "admin", "trainer", "learner"}
@@ -54,6 +55,7 @@ async def get_current_user(
     # a deactivated or re-roled user must lose the old access immediately, not when the token expires.
     if not await account_is_active(db, user.user_id, user.role):
         raise Unauthorized("Account is inactive or its role changed; sign in again")
+    usage_user_id.set(user.user_id)
     return user
 
 

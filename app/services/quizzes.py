@@ -34,8 +34,17 @@ async def require_quiz(session: AsyncSession, quiz_id: UUID, lock: str | None = 
     return quiz
 
 
-async def _require_draft(session: AsyncSession, quiz_id: UUID) -> Quiz:
-    quiz = await require_quiz(session, quiz_id, lock="update")
+async def require_quiz_access(
+    session: AsyncSession, user: CurrentUser, quiz_id: UUID, lock: str | None = None
+) -> Quiz:
+    """The quiz, if this user may work with its course (a trainer only sees their own courses)."""
+    quiz = await require_quiz(session, quiz_id, lock)
+    await require_course(session, user, quiz.course_id)
+    return quiz
+
+
+async def _require_draft(session: AsyncSession, user: CurrentUser, quiz_id: UUID) -> Quiz:
+    quiz = await require_quiz_access(session, user, quiz_id, lock="update")
     if quiz.status != "draft":
         raise Conflict("Only a draft quiz can be edited; unpublish it first")
     return quiz
@@ -71,7 +80,7 @@ async def generate(session: AsyncSession, user: CurrentUser, course_id: UUID, bo
 async def regenerate(
     session: AsyncSession, user: CurrentUser, quiz_id: UUID, question_id: UUID, hint: str | None
 ) -> AiJob:
-    quiz = await _require_draft(session, quiz_id)
+    quiz = await _require_draft(session, user, quiz_id)
     await _require_question(session, quiz_id, question_id)
     payload = {"quiz_id": str(quiz_id), "question_id": str(question_id), "hint": hint}
     job = await enqueue(session, user.user_id, "quiz_generation", payload, course_id=quiz.course_id)
@@ -80,14 +89,14 @@ async def regenerate(
 
 
 async def get_quiz(session: AsyncSession, user: CurrentUser, quiz_id: UUID) -> QuizDetail:
-    quiz = await require_quiz(session, quiz_id)
+    quiz = await require_quiz_access(session, user, quiz_id)
     if user.role == "learner" and quiz.status != "published":
         raise NotFound("Quiz not found")
     return await _detail(session, quiz)
 
 
 async def update_quiz(session: AsyncSession, user: CurrentUser, quiz_id: UUID, body: QuizUpdate) -> QuizDetail:
-    quiz = await _require_draft(session, quiz_id)
+    quiz = await _require_draft(session, user, quiz_id)
     for key, value in body.model_dump().items():
         setattr(quiz, key, value)
     await session.commit()
@@ -95,7 +104,7 @@ async def update_quiz(session: AsyncSession, user: CurrentUser, quiz_id: UUID, b
 
 
 async def delete_quiz(session: AsyncSession, user: CurrentUser, quiz_id: UUID) -> None:
-    await session.delete(await require_quiz(session, quiz_id, lock="update"))
+    await session.delete(await require_quiz_access(session, user, quiz_id, lock="update"))
     await session.commit()
 
 
@@ -107,7 +116,7 @@ async def _require_question(session: AsyncSession, quiz_id: UUID, question_id: U
 
 
 async def add_question(session: AsyncSession, user: CurrentUser, quiz_id: UUID, body: QuestionCreate) -> Question:
-    quiz = await _require_draft(session, quiz_id)
+    quiz = await _require_draft(session, user, quiz_id)
     if body.topic_id:
         await require_topics(session, quiz.course_id, [body.topic_id])
     position = await repo.next_position(session, quiz_id)
@@ -121,7 +130,7 @@ async def add_question(session: AsyncSession, user: CurrentUser, quiz_id: UUID, 
 async def update_question(
     session: AsyncSession, user: CurrentUser, quiz_id: UUID, question_id: UUID, body: QuestionCreate
 ) -> Question:
-    quiz = await _require_draft(session, quiz_id)
+    quiz = await _require_draft(session, user, quiz_id)
     question = await _require_question(session, quiz_id, question_id)
     if body.topic_id:
         await require_topics(session, quiz.course_id, [body.topic_id])
@@ -133,14 +142,14 @@ async def update_question(
 
 
 async def delete_question(session: AsyncSession, user: CurrentUser, quiz_id: UUID, question_id: UUID) -> None:
-    await _require_draft(session, quiz_id)
+    await _require_draft(session, user, quiz_id)
     await session.delete(await _require_question(session, quiz_id, question_id))
     await session.commit()
 
 
 async def publish(session: AsyncSession, user: CurrentUser, quiz_id: UUID) -> QuizDetail:
     """Validates every question again, because AI-generated drafts do not pass through request models."""
-    quiz = await _require_draft(session, quiz_id)
+    quiz = await _require_draft(session, user, quiz_id)
     questions = await repo.list_questions(session, quiz_id)
     if not questions:
         raise ValidationFailed("A quiz needs at least one question")
@@ -160,7 +169,7 @@ async def publish(session: AsyncSession, user: CurrentUser, quiz_id: UUID) -> Qu
 
 
 async def unpublish(session: AsyncSession, user: CurrentUser, quiz_id: UUID) -> QuizDetail:
-    quiz = await require_quiz(session, quiz_id, lock="update")
+    quiz = await require_quiz_access(session, user, quiz_id, lock="update")
     if quiz.status != "published":
         raise Conflict("Quiz is not published")
     if await repo.has_attempts(session, quiz_id):
@@ -177,7 +186,7 @@ def _safe_cell(value: object) -> str:
 
 
 async def export_csv(session: AsyncSession, user: CurrentUser, quiz_id: UUID) -> str:
-    quiz = await require_quiz(session, quiz_id)
+    quiz = await require_quiz_access(session, user, quiz_id)
     out = io.StringIO()
     writer = csv.writer(out)
     writer.writerow(["question", "type", "option_1", "option_2", "option_3", "option_4", "answer", "points"])

@@ -104,6 +104,7 @@ from app.core.logging import (
     reset_request_id,
     set_request_id,
 )
+from app.services.usage import close_usage_sink, install_usage_sink
 
 
 class RequestIdMiddleware:
@@ -146,13 +147,9 @@ class RequestIdMiddleware:
 async def lifespan(app: FastAPI):
     """Manage application startup and shutdown resources."""
 
-    # Startup
-    # Initialize shared resources here when required.
-
+    install_usage_sink()
     yield
-
-    # Shutdown
-    # Close shared resources here when initialized.
+    await close_usage_sink()
 
 
 def create_app() -> FastAPI:
