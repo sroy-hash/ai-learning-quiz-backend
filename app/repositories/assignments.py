@@ -4,9 +4,10 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import delete, select
+from sqlalchemy import Select, delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.accounts import User
 from app.models.assignments import (
     Assignment,
     AssignmentCriterion,
@@ -75,16 +76,11 @@ async def has_submissions(session: AsyncSession, assignment_id: UUID) -> bool:
     return (await session.execute(stmt)).first() is not None
 
 
-async def list_assignments(
-    session: AsyncSession,
-    *,
-    course_id: UUID,
-    published_only: bool = False,
-) -> list[Assignment]:
+def assignments_query(course_id: UUID, status: str | None = None) -> Select:
     stmt = select(Assignment).where(Assignment.course_id == course_id)
-    if published_only:
-        stmt = stmt.where(Assignment.status == "published")
-    return list((await session.execute(stmt.order_by(Assignment.created_at.desc()))).scalars().all())
+    if status:
+        stmt = stmt.where(Assignment.status == status)
+    return stmt.order_by(Assignment.created_at.desc(), Assignment.id)
 
 
 async def list_criteria(session: AsyncSession, assignment_id: UUID) -> list[AssignmentCriterion]:
@@ -96,8 +92,11 @@ async def list_criteria(session: AsyncSession, assignment_id: UUID) -> list[Assi
     return list((await session.execute(stmt)).scalars().all())
 
 
-async def get_submission(session: AsyncSession, submission_id: UUID) -> Submission | None:
-    return (await session.execute(select(Submission).where(Submission.id == submission_id))).scalar_one_or_none()
+async def get_submission(session: AsyncSession, submission_id: UUID, *, lock: bool = False) -> Submission | None:
+    stmt = select(Submission).where(Submission.id == submission_id)
+    if lock:
+        stmt = stmt.with_for_update()
+    return (await session.execute(stmt)).scalar_one_or_none()
 
 
 async def get_user_submission(
@@ -113,13 +112,24 @@ async def get_user_submission(
     return (await session.execute(stmt)).scalar_one_or_none()
 
 
-async def list_submissions(session: AsyncSession, assignment_id: UUID) -> list[Submission]:
-    stmt = (
+def submissions_query(assignment_id: UUID) -> Select:
+    return (
         select(Submission)
         .where(Submission.assignment_id == assignment_id)
-        .order_by(Submission.submitted_at.desc())
+        .order_by(Submission.submitted_at.desc(), Submission.id)
     )
-    return list((await session.execute(stmt)).scalars().all())
+
+
+async def scores_by_submission(session: AsyncSession, submission_ids: list[UUID]) -> dict[UUID, list[SubmissionScore]]:
+    grouped: dict[UUID, list[SubmissionScore]] = {}
+    for score in await session.scalars(select(SubmissionScore).where(SubmissionScore.submission_id.in_(submission_ids))):
+        grouped.setdefault(score.submission_id, []).append(score)
+    return grouped
+
+
+async def learner_names(session: AsyncSession, user_ids: list[UUID]) -> dict[UUID, str]:
+    rows = await session.execute(select(User.id, User.full_name).where(User.id.in_(user_ids)))
+    return {user_id: name for user_id, name in rows}
 
 
 async def list_submission_scores(session: AsyncSession, submission_id: UUID) -> list[SubmissionScore]:

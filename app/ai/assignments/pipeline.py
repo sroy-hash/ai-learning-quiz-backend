@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import time
 from typing import TypeVar
 from uuid import UUID
@@ -35,6 +36,7 @@ from app.ai.assignments.validation import (
 from app.ai.guardrails.text import (
     detect_prompt_injection,
     mask_pii,
+    sanitize_submission,
     sanitize_user_input,
 )
 from app.ai.llm.schemas import StructuredOutputError
@@ -44,6 +46,11 @@ from app.ai.quiz.quality import normalize_language
 logger = logging.getLogger(__name__)
 T = TypeVar("T", bound=BaseModel)
 MAX_REPAIR_ATTEMPTS = 2
+_SUBMISSION_MARKER_RE = re.compile(r"\b(BEGIN|END)(\s+)LEARNER(\s+)SUBMISSION\b", re.IGNORECASE)
+
+
+class SubmissionFlagged(ValueError):
+    """The submission tries to steer the grader. It never reaches the model; the trainer marks it by hand."""
 
 
 class AssignmentLLMAdapter:
@@ -273,11 +280,14 @@ async def evaluate_assignment_submission(
     Does NOT finalize grades — stores AI feedback separately via
     ``repository.save_evaluation_feedback()`` when a repository is supplied.
     """
-    cleaned_submission = mask_pii(sanitize_user_input(submission_text, max_length=10000))
+    cleaned_submission = mask_pii(sanitize_submission(submission_text, max_length=10000))
     if not cleaned_submission:
         raise ValueError("Submission text must not be empty.")
-    if detect_prompt_injection(cleaned_submission):
-        raise ValueError("Submission text failed prompt-injection guardrail check.")
+    if detect_prompt_injection(" ".join(cleaned_submission.split())):
+        raise SubmissionFlagged("Submission text failed prompt-injection guardrail check.")
+
+    # Learner text must not be able to close its own delimiter.
+    cleaned_submission = _SUBMISSION_MARKER_RE.sub(r"\1-\2learner\3submission", cleaned_submission)
 
     rubric = assignment.rubric
     if not rubric:

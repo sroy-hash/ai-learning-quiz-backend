@@ -108,6 +108,14 @@ async def recover_stuck_jobs(session: AsyncSession, *, timeout_minutes: int = 10
     return res.rowcount or 0
 
 
+async def worker_is_silent(session: AsyncSession, *, minutes: int = 2) -> bool:
+    """A ready job has waited this long while nothing is running: no worker is picking up work."""
+    cutoff = datetime.now(UTC) - timedelta(minutes=minutes)
+    waiting = select(AiJob.id).where(AiJob.status == "queued", AiJob.run_after < cutoff).exists()
+    alive = select(AiJob.id).where(AiJob.status == "running", AiJob.locked_at >= cutoff).exists()
+    return bool(await session.scalar(select(waiting & ~alive)))
+
+
 async def touch_job(session: AsyncSession, job_id: UUID, *, worker_id: str) -> None:
     """Renew the lock of a job that is still being worked on, so recovery leaves it alone."""
     await session.execute(

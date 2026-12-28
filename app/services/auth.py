@@ -110,6 +110,10 @@ class AuthService:
                 self.db, hash_token(raw_refresh_token)
             )
             now = datetime.now(UTC)
+            if stored_token is not None and stored_token.revoked_at is not None:
+                # A used token came back, so it was probably stolen: end the whole sign-in, on both sides.
+                await auth_repository.revoke_family(self.db, stored_token.family_id)
+                await self.db.commit()
             if (
                 stored_token is None
                 or stored_token.revoked_at is not None

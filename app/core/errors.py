@@ -106,12 +106,14 @@ from typing import Any
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import DBAPIError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.config import settings
 from app.core.logging import reset_request_id, set_request_id
 
 logger = logging.getLogger(__name__)
+_TEXT_ERRORS = {"22021", "22P05"}  # a NUL character in a text or JSON column
 
 
 class AppError(Exception):
@@ -226,8 +228,19 @@ async def _unhandled_exception_handler(request: Request, exc: Exception) -> JSON
     )
 
 
+async def _database_error_handler(request: Request, exc: DBAPIError) -> JSONResponse:
+    """Bad input that only the database can spot is the caller's mistake (4xx), not a server crash."""
+    sqlstate = getattr(exc.orig, "sqlstate", None) or ""
+    if sqlstate in _TEXT_ERRORS:
+        return JSONResponse(status_code=422, content=error_body("validation_error", "The text contains a character that cannot be saved"))
+    if sqlstate.startswith("23"):
+        return JSONResponse(status_code=409, content=error_body("conflict", "This conflicts with data that already exists"))
+    return await _unhandled_exception_handler(request, exc)
+
+
 def register_exception_handlers(app: FastAPI) -> None:
     app.add_exception_handler(AppError, _app_error_handler)  # type: ignore[arg-type]
+    app.add_exception_handler(DBAPIError, _database_error_handler)  # type: ignore[arg-type]
     app.add_exception_handler(RequestValidationError, _validation_handler)  # type: ignore[arg-type]
     app.add_exception_handler(StarletteHTTPException, _http_exception_handler)  # type: ignore[arg-type]
     app.add_exception_handler(Exception, _unhandled_exception_handler)

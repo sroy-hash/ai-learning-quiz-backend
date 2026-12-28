@@ -58,7 +58,7 @@ class SQLIngestionDocumentRepository:
             if doc is None:
                 raise ValueError(f"Document {document_id} not found.")
             doc.status = status_val
-            doc.error_message = error_message if status_val == "failed" else None
+            doc.error_message = error_message  # on a ready document: a warning for the trainer
             await session.commit()
 
 
@@ -88,6 +88,8 @@ class SQLIngestionChunkRepository:
             rows: list[DocumentChunk] = []
             max_page = 0
             for chunk in chunks:
+                if "prompt_injection_detected" in chunk.guardrail_flags:
+                    continue  # nothing downstream (quiz, assignment, tutor) may ever read it
                 if len(chunk.embedding) != EMBEDDING_DIM:
                     raise ValueError(
                         f"Embedding dimension mismatch: database requires {EMBEDDING_DIM}, "

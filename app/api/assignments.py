@@ -2,21 +2,27 @@
 
 from datetime import UTC, datetime
 from decimal import Decimal
+from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_session
 from app.core.dependencies import CurrentUser, get_current_user, require_role
-from app.core.errors import Conflict, Forbidden, NotFound
+from app.core.errors import Conflict, Forbidden, NotFound, ValidationFailed
+from app.core.rate_limit import rate_limit
 from app.models.assignments import Assignment, Submission, SubmissionScore
 from app.repositories import assignments as repo
 from app.repositories import jobs as job_repo
+from app.repositories.courses import paginate
+from app.schemas.common import Page, PageParams, pagination
 from app.services.courses import require_course, require_topics
 
 router = APIRouter(prefix="", tags=["assignments"])
+router.dependencies.append(Depends(rate_limit()))
+ai_limit = Depends(rate_limit("ai"))
 
 
 class AssignmentGenerateRequest(BaseModel):
@@ -64,8 +70,15 @@ class CriterionGradeInput(BaseModel):
 
 
 class GradeSubmissionRequest(BaseModel):
-    scores: list[CriterionGradeInput] = Field(min_length=1)
+    scores: list[CriterionGradeInput] = Field(min_length=1, max_length=20)
     feedback: str | None = None
+
+    @field_validator("scores")
+    @classmethod
+    def one_score_per_criterion(cls, value: list[CriterionGradeInput]) -> list[CriterionGradeInput]:
+        if len({s.criterion_id for s in value}) != len(value):
+            raise ValueError("Each criterion can be scored only once")
+        return value
 
 
 async def _own_assignment(session: AsyncSession, user: CurrentUser, assignment_id: UUID) -> Assignment:
@@ -77,7 +90,7 @@ async def _own_assignment(session: AsyncSession, user: CurrentUser, assignment_i
     return assignment
 
 
-@router.post("/courses/{course_id}/assignments/generate", status_code=status.HTTP_202_ACCEPTED)
+@router.post("/courses/{course_id}/assignments/generate", status_code=status.HTTP_202_ACCEPTED, dependencies=[ai_limit])
 async def enqueue_assignment_generation(
     course_id: UUID,
     body: AssignmentGenerateRequest,
@@ -106,16 +119,16 @@ async def enqueue_assignment_generation(
 @router.get("/courses/{course_id}/assignments")
 async def list_assignments(
     course_id: UUID,
+    assignment_status: Literal["draft", "published", "archived"] | None = Query(None, alias="status"),
+    p: PageParams = Depends(pagination),
     user: CurrentUser = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
-) -> list[dict]:
+) -> Page[dict]:
+    """Learners always get published assignments only, whatever ``status`` they ask for."""
     await require_course(session, user, course_id)
-    rows = await repo.list_assignments(
-        session,
-        course_id=course_id,
-        published_only=not user.is_staff,
-    )
-    return [
+    query = repo.assignments_query(course_id, assignment_status if user.is_staff else "published")
+    rows, total = await paginate(session, query, p.offset, p.page_size)
+    items = [
         {
             "id": str(a.id),
             "course_id": str(a.course_id),
@@ -125,6 +138,7 @@ async def list_assignments(
         }
         for a in rows
     ]
+    return Page(items=items, total=total, page=p.page, page_size=p.page_size)
 
 
 @router.get("/assignments/{assignment_id}")
@@ -180,6 +194,7 @@ async def publish_assignment(
     return {"id": str(assignment.id), "status": assignment.status}
 
 
+@router.put("/assignments/{assignment_id}")
 @router.patch("/assignments/{assignment_id}")
 async def update_assignment(
     assignment_id: UUID,
@@ -231,7 +246,7 @@ async def delete_assignment(
     await session.commit()
 
 
-@router.post("/assignments/{assignment_id}/submissions", status_code=status.HTTP_202_ACCEPTED)
+@router.post("/assignments/{assignment_id}/submissions", status_code=status.HTTP_202_ACCEPTED, dependencies=[ai_limit])
 async def submit_assignment(
     assignment_id: UUID,
     body: SubmissionCreate,
@@ -321,25 +336,44 @@ async def get_my_submission(
 @router.get("/assignments/{assignment_id}/submissions")
 async def list_submissions(
     assignment_id: UUID,
+    p: PageParams = Depends(pagination),
     user: CurrentUser = Depends(require_role("trainer")),
     session: AsyncSession = Depends(get_session),
-) -> list[dict]:
+) -> Page[dict]:
+    """Everything the grading page needs: the learner's text, the AI's suggestion and the trainer's marks."""
     assignment = await repo.get_assignment(session, assignment_id)
     if assignment is None:
         raise NotFound("Assignment not found")
     await require_course(session, user, assignment.course_id)
-    rows = await repo.list_submissions(session, assignment_id)
-    return [
+    rows, total = await paginate(session, repo.submissions_query(assignment_id), p.offset, p.page_size)
+    scores = await repo.scores_by_submission(session, [s.id for s in rows])
+    names = await repo.learner_names(session, [s.user_id for s in rows])
+    items = [
         {
             "id": str(s.id),
             "user_id": str(s.user_id),
+            "learner_name": names.get(s.user_id),
             "status": s.status,
             "is_late": s.is_late,
+            "submitted_at": s.submitted_at.isoformat(),
+            "text_answer": s.text_answer,
             "final_marks": float(s.final_marks) if s.final_marks is not None else None,
+            "feedback": s.feedback,
             "ai_grade": s.ai_grade,
+            "scores": [
+                {
+                    "criterion_id": str(c.criterion_id),
+                    "ai_score": float(c.ai_score) if c.ai_score is not None else None,
+                    "ai_justification": c.ai_justification,
+                    "final_score": float(c.final_score) if c.final_score is not None else None,
+                    "comment": c.comment,
+                }
+                for c in scores.get(s.id, [])
+            ],
         }
         for s in rows
     ]
+    return Page(items=items, total=total, page=p.page, page_size=p.page_size)
 
 
 @router.patch("/submissions/{submission_id}/grade")
@@ -349,7 +383,8 @@ async def grade_submission(
     user: CurrentUser = Depends(require_role("trainer")),
     session: AsyncSession = Depends(get_session),
 ) -> dict:
-    sub = await repo.get_submission(session, submission_id)
+    """Every criterion needs a mark. Changing an existing grade may send only the marks that change."""
+    sub = await repo.get_submission(session, submission_id, lock=True)
     if sub is None:
         raise NotFound("Submission not found")
     assignment = await repo.get_assignment(session, sub.assignment_id)
@@ -359,15 +394,15 @@ async def grade_submission(
     criteria = {c.id: c for c in await repo.list_criteria(session, sub.assignment_id)}
     existing_scores = {sc.criterion_id: sc for sc in await repo.list_submission_scores(session, submission_id)}
 
-    total = Decimal("0")
+    final = {cid: sc.final_score for cid, sc in existing_scores.items() if sc.final_score is not None}
     for item in body.scores:
         crit = criteria.get(item.criterion_id)
         if crit is None:
             raise Conflict(f"Criterion {item.criterion_id} does not belong to this assignment")
-        score_val = Decimal(str(item.final_score))
+        score_val = Decimal(str(item.final_score)).quantize(Decimal("0.01"))
         if score_val > crit.max_marks:
             raise Conflict(f"Score {score_val} exceeds max_marks {crit.max_marks} for {crit.name}")
-        total += score_val
+        final[crit.id] = score_val
         row = existing_scores.get(item.criterion_id)
         if row is None:
             session.add(
@@ -383,6 +418,10 @@ async def grade_submission(
             row.final_score = score_val
             row.comment = item.comment
 
+    unmarked = [c.name for c in criteria.values() if c.id not in final]
+    if unmarked:
+        raise ValidationFailed(f"Every criterion needs a mark. Missing: {', '.join(unmarked)}")
+    total = sum(final.values(), Decimal("0"))
     sub.final_marks = total
     sub.feedback = body.feedback
     sub.status = "graded"

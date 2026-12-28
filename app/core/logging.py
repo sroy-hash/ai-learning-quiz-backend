@@ -1,15 +1,19 @@
 
 """Structured JSON logging with request IDs.
 
-Sensitive values and free-form log messages are deliberately excluded.
+Log arguments and exception texts can hold personal data, so they are never written.
+What is written: the fixed message template of our own code, and the file and line of an error.
 """
 
 import json
 import logging
+import re
+import traceback
 from contextvars import ContextVar, Token
 from datetime import UTC, datetime
 from typing import Any
 
+_EVENT_NAME = re.compile(r"[A-Za-z_ ]{1,80}")
 request_id_var: ContextVar[str] = ContextVar("request_id", default="system")
 
 
@@ -22,7 +26,7 @@ class RequestIdFilter(logging.Filter):
 
 
 class JsonFormatter(logging.Formatter):
-    """Format log records as structured JSON without message contents."""
+    """Format log records as structured JSON without argument values."""
 
     def format(self, record: logging.LogRecord) -> str:
         payload: dict[str, Any] = {
@@ -32,8 +36,18 @@ class JsonFormatter(logging.Formatter):
             "request_id": getattr(record, "request_id", "system"),
         }
 
-        if record.exc_info:
+        # Only templates such as "job_failed id=%s": text without placeholders may already contain values.
+        if isinstance(record.msg, str) and record.name.startswith("app.") and (
+            record.args or _EVENT_NAME.fullmatch(record.msg)
+        ):
+            payload["event"] = record.msg
+
+        if record.exc_info and record.exc_info[0]:
             payload["exception_type"] = record.exc_info[0].__name__
+            frames = traceback.extract_tb(record.exc_info[2])
+            ours = [f for f in frames if "/app/" in f.filename and "site-packages" not in f.filename] or frames
+            if ours:
+                payload["exception_at"] = f"{ours[-1].filename.rsplit('/app/', 1)[-1]}:{ours[-1].lineno}"
 
         return json.dumps(payload)
 

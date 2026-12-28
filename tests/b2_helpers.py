@@ -60,10 +60,11 @@ def make_org() -> dict:
 def client(tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "upload_dir", str(tmp_path))
     rate_limit._requests.clear()
-    with TestClient(app) as c:
-        yield c
     from app.core.database import engine
 
+    asyncio.run(engine.dispose(close=False))  # an earlier test may have left connections of its own event loop
+    with TestClient(app) as c:
+        yield c
     asyncio.run(engine.dispose(close=False))  # each TestClient has its own event loop
     # Delete courses first so ON DELETE CASCADE removes enrollments/attempts/quizzes
     # before deleting users (which have ON DELETE RESTRICT FKs).

@@ -1,5 +1,6 @@
 """Real DB-backed analytics & usage queries matching ``01_schema.sql`` v2."""
 
+from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -100,26 +101,34 @@ async def learner_progress(session: AsyncSession, user_id: UUID) -> list[dict]:
     ]
 
 
-async def usage_summary(session: AsyncSession) -> list[dict]:
-    stmt = (
-        select(
-            UsageEvent.kind,
-            func.count(UsageEvent.id),
-            func.sum(UsageEvent.input_tokens),
-            func.sum(UsageEvent.output_tokens),
-            func.sum(UsageEvent.cost_usd),
-        )
-        .group_by(UsageEvent.kind)
-        .order_by(UsageEvent.kind.asc())
+async def usage_summary(session: AsyncSession, start: datetime, end: datetime) -> dict:
+    """Tokens and cost of one period, by kind and by day (UTC)."""
+    period = (UsageEvent.created_at >= start, UsageEvent.created_at < end)
+    totals = (
+        func.count(UsageEvent.id).label("calls"),
+        func.coalesce(func.sum(UsageEvent.input_tokens), 0).label("input_tokens"),
+        func.coalesce(func.sum(UsageEvent.output_tokens), 0).label("output_tokens"),
+        func.coalesce(func.sum(UsageEvent.cost_usd), 0).label("cost_usd"),
     )
-    rows = (await session.execute(stmt)).all()
-    return [
-        {
-            "kind": kind,
-            "calls": int(calls or 0),
-            "input_tokens": int(inp or 0),
-            "output_tokens": int(out or 0),
-            "cost_usd": float(cost or 0),
+
+    def numbers(row) -> dict:
+        return {
+            "calls": int(row.calls),
+            "input_tokens": int(row.input_tokens),
+            "output_tokens": int(row.output_tokens),
+            "cost_usd": float(row.cost_usd),
         }
-        for kind, calls, inp, out, cost in rows
-    ]
+
+    day = func.date(func.timezone("UTC", UsageEvent.created_at)).label("day")
+    by_kind = (
+        await session.execute(
+            select(UsageEvent.kind, *totals).where(*period).group_by(UsageEvent.kind).order_by(UsageEvent.kind)
+        )
+    ).all()
+    by_day = (await session.execute(select(day, *totals).where(*period).group_by(day).order_by(day))).all()
+    total = (await session.execute(select(*totals).where(*period))).one()
+    return {
+        "total": numbers(total),
+        "by_kind": [{"kind": r.kind, **numbers(r)} for r in by_kind],
+        "by_day": [{"day": r.day.isoformat(), **numbers(r)} for r in by_day],
+    }

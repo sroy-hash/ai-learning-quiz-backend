@@ -3,9 +3,10 @@
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import Select, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.content import Document, DocumentChunk
 from app.models.tutor import TutorConversation, TutorMessage, TutorMessageCitation
 
 
@@ -23,18 +24,12 @@ async def create_conversation(
     return convo
 
 
-async def list_conversations(
-    session: AsyncSession,
-    *,
-    course_id: UUID,
-    user_id: UUID,
-) -> list[TutorConversation]:
-    stmt = (
+def conversations_query(course_id: UUID, user_id: UUID) -> Select:
+    return (
         select(TutorConversation)
         .where(TutorConversation.course_id == course_id, TutorConversation.user_id == user_id)
-        .order_by(TutorConversation.updated_at.desc())
+        .order_by(TutorConversation.updated_at.desc(), TutorConversation.id)
     )
-    return list((await session.execute(stmt)).scalars().all())
 
 
 async def get_conversation(session: AsyncSession, conversation_id: UUID) -> TutorConversation | None:
@@ -47,26 +42,33 @@ async def list_messages(session: AsyncSession, conversation_id: UUID) -> list[Tu
     stmt = (
         select(TutorMessage)
         .where(TutorMessage.conversation_id == conversation_id)
-        .order_by(TutorMessage.created_at.asc())
+        .order_by(TutorMessage.created_at.asc(), TutorMessage.role.desc())  # one turn shares a timestamp: user first
     )
     return list((await session.execute(stmt)).scalars().all())
 
 
-async def list_citations_for_messages(
-    session: AsyncSession,
-    message_ids: list[UUID],
-) -> dict[UUID, list[TutorMessageCitation]]:
+async def list_citations_for_messages(session: AsyncSession, message_ids: list[UUID]) -> dict[UUID, list[dict]]:
+    """Document and page come from the live chunk; both are None once the document is deleted."""
     if not message_ids:
         return {}
     stmt = (
-        select(TutorMessageCitation)
+        select(TutorMessageCitation, Document.filename, DocumentChunk.page_number)
+        .outerjoin(DocumentChunk, DocumentChunk.id == TutorMessageCitation.chunk_id)
+        .outerjoin(Document, Document.id == DocumentChunk.document_id)
         .where(TutorMessageCitation.message_id.in_(message_ids))
         .order_by(TutorMessageCitation.rank.asc())
     )
-    rows = (await session.execute(stmt)).scalars().all()
-    grouped: dict[UUID, list[TutorMessageCitation]] = {}
-    for row in rows:
-        grouped.setdefault(row.message_id, []).append(row)
+    grouped: dict[UUID, list[dict]] = {}
+    for row, filename, page in (await session.execute(stmt)).all():
+        grouped.setdefault(row.message_id, []).append(
+            {
+                "rank": row.rank,
+                "chunk_id": str(row.chunk_id) if row.chunk_id else None,
+                "document": filename,
+                "page": page,
+                "snippet": row.snippet,
+            }
+        )
     return grouped
 
 
@@ -112,5 +114,8 @@ async def save_turn(
                 snippet=snippet,
             )
         )
+    await session.execute(
+        update(TutorConversation).where(TutorConversation.id == conversation_id).values(updated_at=func.now())
+    )
     await session.flush()
     return user_msg, assistant_msg

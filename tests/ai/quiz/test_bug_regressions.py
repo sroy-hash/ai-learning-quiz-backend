@@ -151,7 +151,7 @@ async def test_bug1_semantic_judge_rejects_and_repairs_wrong_mcq_before_save():
         semantic_judge=_Judge(),
     )
     saved = repo.quizzes[qid]["quiz"].questions[0]
-    assert saved.correct_index == 3
+    # Saving may move the answer to another position, never change which option is correct.
     assert saved.options[saved.correct_index] == "import"
 
 

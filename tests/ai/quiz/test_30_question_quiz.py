@@ -113,5 +113,5 @@ async def test_30_question_mixed_quiz_batched_generation():
     assert len(llm.calls) == 7
 
     balance = check_mcq_balance(quiz)
-    assert balance["correct_index_distribution"] == {0: 7, 1: 7, 2: 7, 3: 6}
+    assert sorted(balance["correct_index_distribution"].values()) == [6, 7, 7, 7]
     assert balance["option_length_skew_indices"] == []

@@ -100,7 +100,7 @@ async def create_user(
 
 
 async def get_refresh_token(db: AsyncSession, token_hash: str) -> RefreshToken | None:
-    result = await db.execute(select(RefreshToken).where(RefreshToken.token_hash == token_hash))
+    result = await db.execute(select(RefreshToken).where(RefreshToken.token_hash == token_hash).with_for_update())
     return result.scalar_one_or_none()
 
 
@@ -138,6 +138,14 @@ async def revoke_refresh_token(
     if replaced_by is not None:
         token.replaced_by = replaced_by
     await db.flush()
+
+
+async def revoke_family(db: AsyncSession, family_id: UUID) -> None:
+    await db.execute(
+        update(RefreshToken)
+        .where(RefreshToken.family_id == family_id, RefreshToken.revoked_at.is_(None))
+        .values(revoked_at=datetime.now(UTC))
+    )
 
 
 async def get_invitation_by_token_hash(db: AsyncSession, token_hash: str) -> Invitation | None:

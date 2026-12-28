@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from typing import Protocol
 
 from app.ai.guardrails.text import detect_prompt_injection
@@ -31,11 +32,14 @@ async def _scan_chunks_for_injection(
     flagged_count = 0
     warnings: list[str] = []
 
-    for chunk in chunks:
+    async def check(chunk: Chunk) -> bool:
+        if detect_prompt_injection(chunk.text):
+            return True
+        return classifier is not None and await classifier.is_suspicious(chunk.text, course_id=course_id)
+
+    verdicts = await asyncio.gather(*(check(chunk) for chunk in chunks))
+    for chunk, suspicious in zip(chunks, verdicts, strict=True):
         flags = list(chunk.guardrail_flags)
-        suspicious = detect_prompt_injection(chunk.text)
-        if not suspicious and classifier is not None:
-            suspicious = await classifier.is_suspicious(chunk.text, course_id=course_id)
         if suspicious:
             if "prompt_injection_detected" not in flags:
                 flags.append("prompt_injection_detected")
@@ -44,8 +48,8 @@ async def _scan_chunks_for_injection(
 
     if flagged_count:
         warnings.append(
-            f"Detected potential prompt injection in {flagged_count} chunk(s); "
-            "flagged chunks must be excluded from trusted retrieval context."
+            f"Warning: {flagged_count} of {len(chunks)} parts of this file contain text that tries to give the AI "
+            "instructions. Those parts are not used. Please check the file."
         )
     return scanned, flagged_count, warnings
 
@@ -95,7 +99,9 @@ async def ingest_document(
         await chunk_repo.delete_chunks_for_document(document_id)
         await chunk_repo.insert_chunks(embedded)
 
-        await doc_repo.set_document_status(document_id, DocumentStatus.READY)
+        await doc_repo.set_document_status(
+            document_id, DocumentStatus.READY, error_message=" ".join(warnings) or None
+        )
         return IngestResult(
             document_id=document_id,
             status=DocumentStatus.READY,

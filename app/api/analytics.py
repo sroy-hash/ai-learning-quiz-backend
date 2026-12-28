@@ -1,18 +1,21 @@
 """Analytics & AI usage endpoints (``/api/v1``)."""
 
+from datetime import UTC, datetime
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_session
 from app.core.dependencies import CurrentUser, require_role
 from app.core.errors import NotFound
+from app.core.rate_limit import rate_limit
 from app.models.quizzes import Quiz
 from app.repositories import analytics as repo
 from app.services.courses import require_course
 
 router = APIRouter(prefix="", tags=["analytics"])
+router.dependencies.append(Depends(rate_limit()))
 
 
 @router.get("/analytics/quizzes/{quiz_id}")
@@ -48,7 +51,13 @@ async def get_my_progress(
 
 @router.get("/analytics/usage")
 async def get_usage_summary(
+    month: str | None = Query(None, pattern=r"^20\d\d-(0[1-9]|1[0-2])$", description="YYYY-MM; default: this month"),
     user: CurrentUser = Depends(require_role("admin")),
     session: AsyncSession = Depends(get_session),
-) -> list[dict]:
-    return await repo.usage_summary(session)
+) -> dict:
+    """AI tokens and cost of one month, by kind and by day (UTC)."""
+    now = datetime.now(UTC)
+    year, number = map(int, month.split("-")) if month else (now.year, now.month)
+    start = datetime(year, number, 1, tzinfo=UTC)
+    end = datetime(year + number // 12, number % 12 + 1, 1, tzinfo=UTC)
+    return {"month": f"{year}-{number:02d}", **await repo.usage_summary(session, start, end)}

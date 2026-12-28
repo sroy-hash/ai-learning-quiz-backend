@@ -172,7 +172,7 @@ def test_api_ai_calls_are_saved_with_user_and_course(client, monkeypatch) -> Non
         time.sleep(0.05)
     assert [tuple(r) for r in rows] == [("embedding", 7, uuid.UUID(course), None)]
     usage = client.get("/api/v1/analytics/usage", headers=_admin()).json()
-    assert next(u for u in usage if u["kind"] == "embedding")["input_tokens"] >= 7
+    assert next(u for u in usage["by_kind"] if u["kind"] == "embedding")["input_tokens"] >= 7
 
 
 def test_worker_ai_calls_are_saved_with_job_and_failures_do_not_break_it() -> None:

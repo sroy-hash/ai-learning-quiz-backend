@@ -1,6 +1,8 @@
-"""Tutor conversation endpoints & buffered-validated SSE streaming (``/api/v1``)."""
+"""Tutor conversations (private to their owner, admins included) and streamed, checked answers (``/api/v1``)."""
 
+import asyncio
 import json
+import logging
 from collections.abc import AsyncIterator
 from uuid import UUID
 
@@ -15,6 +17,7 @@ from app.ai.retrieval.adapters import LLMModuleEmbeddingAdapter
 from app.ai.retrieval.repository import ChunkRepository
 from app.ai.tutor import (
     ChatMessage,
+    LLMUnavailableError,
     make_grounding_checker,
     make_llm,
     run_tutor,
@@ -22,10 +25,17 @@ from app.ai.tutor import (
 from app.core.database import get_session
 from app.core.dependencies import CurrentUser, get_current_user
 from app.core.errors import Forbidden, NotFound
+from app.core.rate_limit import rate_limit
 from app.repositories import tutor as repo
+from app.repositories.courses import paginate
+from app.schemas.common import Page, PageParams, pagination
 from app.services.courses import require_course
 
 router = APIRouter(prefix="", tags=["tutor"])
+router.dependencies.append(Depends(rate_limit()))
+logger = logging.getLogger(__name__)
+HISTORY_MESSAGES = 30
+KEEP_ALIVE_SECONDS = 10
 
 
 class ConversationCreate(BaseModel):
@@ -66,12 +76,13 @@ async def create_conversation(
 @router.get("/courses/{course_id}/tutor/conversations")
 async def list_conversations(
     course_id: UUID,
+    p: PageParams = Depends(pagination),
     user: CurrentUser = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
-) -> list[dict]:
+) -> Page[dict]:
     await require_course(session, user, course_id)
-    rows = await repo.list_conversations(session, course_id=course_id, user_id=user.user_id)
-    return [
+    rows, total = await paginate(session, repo.conversations_query(course_id, user.user_id), p.offset, p.page_size)
+    items = [
         {
             "id": str(r.id),
             "course_id": str(r.course_id),
@@ -80,6 +91,7 @@ async def list_conversations(
         }
         for r in rows
     ]
+    return Page(items=items, total=total, page=p.page, page_size=p.page_size)
 
 
 @router.get("/tutor/conversations/{conversation_id}")
@@ -91,7 +103,7 @@ async def get_conversation(
     convo = await repo.get_conversation(session, conversation_id)
     if convo is None:
         raise NotFound("Conversation not found")
-    if convo.user_id != user.user_id and not user.is_admin:
+    if convo.user_id != user.user_id:
         raise Forbidden("Not allowed to access this conversation")
     await require_course(session, user, convo.course_id)
     messages = await repo.list_messages(session, conversation_id)
@@ -107,10 +119,7 @@ async def get_conversation(
                 "content": m.content,
                 "grounded": m.grounded,
                 "guardrail_flags": m.guardrail_flags or [],
-                "citations": [
-                    {"rank": c.rank, "chunk_id": str(c.chunk_id) if c.chunk_id else None, "snippet": c.snippet}
-                    for c in cits.get(m.id, [])
-                ],
+                "citations": cits.get(m.id, []),
                 "created_at": m.created_at.isoformat() if m.created_at else None,
             }
             for m in messages
@@ -127,7 +136,7 @@ async def delete_conversation(
     convo = await repo.get_conversation(session, conversation_id)
     if convo is None:
         raise NotFound("Conversation not found")
-    if convo.user_id != user.user_id and not user.is_admin:
+    if convo.user_id != user.user_id:
         raise Forbidden("Not allowed to delete this conversation")
     await require_course(session, user, convo.course_id)
     await session.delete(convo)
@@ -135,63 +144,84 @@ async def delete_conversation(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-@router.post("/tutor/conversations/{conversation_id}/messages")
+@router.post("/tutor/conversations/{conversation_id}/messages", dependencies=[Depends(rate_limit("ai"))])
 async def send_message(
     conversation_id: UUID,
     body: MessageCreate,
     user: CurrentUser = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ) -> StreamingResponse:
-    """Stream validated ``token``, ``citations``, and ``done`` SSE events and persist real verdicts."""
+    """Server-sent events: ``status`` right away, then ``token``, ``citations`` and ``done`` once the answer is checked.
+
+    The answer is sent only after its citations and grounding pass, so a learner never reads an unchecked one.
+    If the AI fails, one ``error`` event is sent and nothing is saved.
+    """
     convo = await repo.get_conversation(session, conversation_id)
     if convo is None:
         raise NotFound("Conversation not found")
-    if convo.user_id != user.user_id and not user.is_admin:
+    if convo.user_id != user.user_id:
         raise Forbidden("Not allowed to post to this conversation")
     await require_course(session, user, convo.course_id)
+    course_id = str(convo.course_id)
 
-    prior_msgs = await repo.list_messages(session, conversation_id)
-    history = [ChatMessage(role=m.role, content=m.content) for m in prior_msgs]
+    prior = (await repo.list_messages(session, conversation_id))[-HISTORY_MESSAGES:]
+    history = [ChatMessage(role="assistant" if m.role == "assistant" else "user", content=m.content) for m in prior]
+    question = mask_pii(sanitize_user_input(body.content))
 
-    from app.ai.llm import embed
+    async def answer() -> list[str]:
+        from app.ai.llm import embed
+        from app.ai.llm.config import settings as ai_settings
 
-    hybrid = HybridRetriever(
-        ChunkRepository(session),
-        LLMModuleEmbeddingAdapter(embed, caller="retrieval"),
-    )
-    tutor_retriever = HybridTutorRetrieverAdapter(hybrid)
-
-    sanitized_user_content = mask_pii(sanitize_user_input(body.content))
-
-    result = await run_tutor(
-        course_id=str(convo.course_id),
-        question=body.content,
-        history=history,
-        retriever=tutor_retriever,
-        llm=make_llm(str(convo.course_id), caller="tutor"),
-        grounding_checker=make_grounding_checker(str(convo.course_id), caller="tutor_grounding"),
-        require_grounding=True,
-    )
-
-    citations_payload = [c.model_dump() for c in result.citations]
-    await repo.save_turn(
-        session,
-        conversation_id=conversation_id,
-        user_content=sanitized_user_content,
-        assistant_content=result.answer,
-        citations=citations_payload,
-        grounded=bool(result.grounding_ok and not result.refused),
-        guardrail_flags=list(result.guardrail_flags),
-    )
-    await session.commit()
+        hybrid = HybridRetriever(ChunkRepository(session), LLMModuleEmbeddingAdapter(embed, caller="retrieval"))
+        result = await run_tutor(
+            course_id=course_id,
+            question=body.content,
+            history=history,
+            retriever=HybridTutorRetrieverAdapter(hybrid),
+            llm=make_llm(course_id, caller="tutor"),
+            grounding_checker=make_grounding_checker(course_id, caller="tutor_grounding"),
+            require_grounding=True,
+            summarize_overflow=ai_settings.tutor_summarize_history,
+        )
+        texts = dict(zip(result.retrieved_chunk_ids, result.contexts, strict=True))
+        citations = [{**c.model_dump(), "snippet": texts.get(c.chunk_id, "")[:500]} for c in result.citations]
+        grounded = bool(result.grounding_ok and not result.refused)
+        await repo.save_turn(
+            session,
+            conversation_id=conversation_id,
+            user_content=question,
+            assistant_content=result.answer,
+            citations=citations,
+            grounded=grounded,
+            guardrail_flags=list(result.guardrail_flags),
+        )
+        await session.commit()
+        events = [_format_sse("token", {"text": ev.text}) for ev in result.events if ev.type == "token"]
+        return [
+            *events,
+            _format_sse("citations", {"citations": citations}),
+            _format_sse("done", {"grounded": grounded}),
+        ]
 
     async def event_stream() -> AsyncIterator[str]:
-        for ev in result.events:
-            if ev.type == "token":
-                yield _format_sse("token", {"text": ev.text})
-            elif ev.type == "citations":
-                yield _format_sse("citations", {"citations": citations_payload})
-            elif ev.type == "done":
-                yield _format_sse("done", {})
+        yield _format_sse("status", {"state": "thinking"})
+        task = asyncio.create_task(answer())
+        try:
+            while not (await asyncio.wait({task}, timeout=KEEP_ALIVE_SECONDS))[0]:
+                yield ": still working\n\n"  # keeps proxies from closing a quiet connection
+            events = task.result()
+        except Exception as exc:
+            logger.exception("tutor_answer_failed")
+            unavailable = isinstance(exc, LLMUnavailableError)
+            code = "llm_unavailable" if unavailable else "internal_error"
+            yield _format_sse("error", {"code": code, "message": "The tutor could not answer. Please try again."})
+            return
+        finally:
+            if not task.done():  # the learner closed the page
+                task.cancel()
+                await asyncio.gather(task, return_exceptions=True)
+        for event in events:
+            yield event
 
-    return StreamingResponse(event_stream(), media_type="text/event-stream")
+    headers = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
+    return StreamingResponse(event_stream(), media_type="text/event-stream", headers=headers)

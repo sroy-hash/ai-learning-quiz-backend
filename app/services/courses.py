@@ -3,10 +3,11 @@
 from uuid import UUID
 
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.dependencies import CurrentUser
-from app.core.errors import Forbidden, NotFound, ValidationFailed
+from app.core.errors import Conflict, Forbidden, NotFound, ValidationFailed
 from app.models.content import Course, Enrollment, Topic
 from app.repositories import courses as repo
 from app.repositories.admin_users import list_users
@@ -45,8 +46,11 @@ async def require_topics(session: AsyncSession, course_id: UUID, topic_ids: list
 
 
 async def list_courses(session: AsyncSession, user: CurrentUser, p: PageParams) -> Page[CourseOut]:
-    learner = user.user_id if user.role == "learner" else None
-    rows, total = await repo.paginate(session, repo.courses_query(learner), p.offset, p.page_size)
+    query = repo.courses_query(
+        learner_id=user.user_id if user.role == "learner" else None,
+        owner_id=user.user_id if user.role == "trainer" else None,
+    )
+    rows, total = await repo.paginate(session, query, p.offset, p.page_size)
     items = [CourseOut.model_validate(r) for r in rows]
     return Page(items=items, total=total, page=p.page, page_size=p.page_size)
 
@@ -54,8 +58,18 @@ async def list_courses(session: AsyncSession, user: CurrentUser, p: PageParams) 
 async def create_course(session: AsyncSession, user: CurrentUser, body: CourseCreate) -> Course:
     course = Course(created_by=user.user_id, **body.model_dump())
     session.add(course)
-    await session.commit()
+    await _commit_course(session)
     return course
+
+
+async def _commit_course(session: AsyncSession) -> None:
+    try:
+        await session.commit()
+    except IntegrityError as exc:
+        await session.rollback()
+        if "courses_title_key" in str(exc.orig):
+            raise Conflict("A course with this title already exists") from exc
+        raise
 
 
 async def course_detail(session: AsyncSession, user: CurrentUser, course_id: UUID) -> CourseDetail:
@@ -70,7 +84,7 @@ async def update_course(session: AsyncSession, user: CurrentUser, course_id: UUI
     course = await require_course(session, user, course_id)
     for key, value in body.model_dump(exclude_unset=True).items():
         setattr(course, key, value)
-    await session.commit()
+    await _commit_course(session)
     return course
 
 
@@ -93,11 +107,19 @@ async def list_topics(session: AsyncSession, user: CurrentUser, course_id: UUID)
 
 async def create_topic(session: AsyncSession, user: CurrentUser, course_id: UUID, body: TopicCreate) -> Topic:
     await require_course(session, user, course_id)
-    position = body.position or await repo.next_topic_position(session, course_id)
-    topic = Topic(course_id=course_id, title=body.title, position=position)
+    topics = await repo.lock_topics(session, course_id)
+    topic = Topic(course_id=course_id, title=body.title)
+    _place_topic(topics, topic, body.position)
     session.add(topic)
     await session.commit()
     return topic
+
+
+def _place_topic(others: list[Topic], topic: Topic, position: int | None) -> None:
+    """Put the topic at ``position`` (default: last) and number the list 1, 2, 3..., so two never collide."""
+    index = len(others) if position is None else min(position - 1, len(others))
+    for number, item in enumerate([*others[:index], topic, *others[index:]], start=1):
+        item.position = number
 
 
 async def _require_topic(session: AsyncSession, user: CurrentUser, topic_id: UUID) -> Topic:
@@ -110,8 +132,11 @@ async def _require_topic(session: AsyncSession, user: CurrentUser, topic_id: UUI
 
 async def update_topic(session: AsyncSession, user: CurrentUser, topic_id: UUID, body: TopicUpdate) -> Topic:
     topic = await _require_topic(session, user, topic_id)
-    for key, value in body.model_dump(exclude_unset=True, exclude_none=True).items():
-        setattr(topic, key, value)
+    if body.title is not None:
+        topic.title = body.title
+    if body.position is not None:
+        others = [t for t in await repo.lock_topics(session, topic.course_id) if t.id != topic.id]
+        _place_topic(others, topic, body.position)
     await session.commit()
     return topic
 

@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_session
 from app.core.dependencies import CurrentUser, require_role
+from app.core.rate_limit import rate_limit
 from app.schemas.admin_users import (
     InvitationCreate,
     InvitationCreateResponse,
@@ -29,6 +30,7 @@ from app.schemas.common import Page, PageParams, pagination
 from app.services import admin_users as service
 
 router = APIRouter(tags=["Admin"])
+router.dependencies.append(Depends(rate_limit()))
 
 
 @router.get("/users", response_model=Page[UserOut])

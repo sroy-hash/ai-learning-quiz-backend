@@ -125,6 +125,7 @@ class TutorResult(BaseModel):
     events: List[TutorEvent] = Field(default_factory=list)
     rewritten_query: str = ""
     retrieved_chunk_ids: List[str] = Field(default_factory=list)
+    contexts: List[str] = Field(default_factory=list)  # the text the answer was written from
     summary: Optional[str] = None
     refused: bool = False
     blocked_reason: Optional[str] = None

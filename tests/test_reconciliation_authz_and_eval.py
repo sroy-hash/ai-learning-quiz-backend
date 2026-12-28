@@ -22,6 +22,7 @@ def _make_client():
     rate_limit._requests.clear()
     session = MagicMock()
     session.commit = AsyncMock()
+    session.scalar = AsyncMock(return_value=0)
     session.flush = AsyncMock()
     session.delete = AsyncMock()
     session.add = MagicMock()
@@ -56,6 +57,8 @@ def test_assignment_endpoints_block_unauthorized_trainer_and_allow_owner(
         user_id=uuid4(),
         status="ai_graded",
         is_late=False,
+        text_answer="My answer",
+        submitted_at=datetime.now(UTC),
         final_marks=None,
         ai_grade=None,
         feedback=None,
@@ -70,7 +73,9 @@ def test_assignment_endpoints_block_unauthorized_trainer_and_allow_owner(
 
     monkeypatch.setattr("app.services.courses.repo.get_course", AsyncMock(return_value=course))
     monkeypatch.setattr("app.api.assignments.repo.get_assignment", AsyncMock(return_value=assignment))
-    monkeypatch.setattr("app.api.assignments.repo.list_submissions", AsyncMock(return_value=[submission]))
+    monkeypatch.setattr("app.api.assignments.paginate", AsyncMock(return_value=([submission], 1)))
+    monkeypatch.setattr("app.api.assignments.repo.scores_by_submission", AsyncMock(return_value={}))
+    monkeypatch.setattr("app.api.assignments.repo.learner_names", AsyncMock(return_value={}))
     monkeypatch.setattr("app.api.assignments.repo.get_submission", AsyncMock(return_value=submission))
     monkeypatch.setattr("app.api.assignments.repo.list_criteria", AsyncMock(return_value=[criterion]))
     monkeypatch.setattr("app.api.assignments.repo.list_submission_scores", AsyncMock(return_value=[]))
@@ -98,7 +103,7 @@ def test_assignment_endpoints_block_unauthorized_trainer_and_allow_owner(
 
             subs = client.get(f"/api/v1/assignments/{assignment_id}/submissions", headers=owner)
             assert subs.status_code == 200
-            assert len(subs.json()) == 1
+            assert subs.json()["total"] == 1
 
             graded = client.patch(
                 f"/api/v1/submissions/{submission_id}/grade",

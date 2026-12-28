@@ -52,6 +52,7 @@ def _make_isolated_session(*, fail_on_commit: bool = False):
 
     session.add = _add
     session.flush = AsyncMock(side_effect=_flush)
+    session.scalar = AsyncMock(return_value=0)
     session.refresh = AsyncMock(side_effect=_refresh)
     session.commit = AsyncMock(side_effect=_commit)
     return session, added

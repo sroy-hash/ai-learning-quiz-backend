@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     max_upload_bytes: int = 25 * 1024 * 1024
     rate_limit_per_minute: int = 60
     ai_rate_limit_per_minute: int = 10
+    ai_daily_tokens_per_user: int = 2_000_000  # 0 = no daily limit
+    llm_prices: dict[str, tuple[float, float]] = {}  # model -> USD per 1M input and output tokens
     cors_origin: str | None = None
     cors_origins: str | None = None
     frontend_url: str = "http://localhost:5173"

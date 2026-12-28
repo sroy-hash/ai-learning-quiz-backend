@@ -126,6 +126,14 @@ def sanitize_user_input(text: str, *, max_length: int = 2000) -> str:
     return cleaned
 
 
+def sanitize_submission(text: str, *, max_length: int = 10000) -> str:
+    """Like ``sanitize_user_input`` but keeps line breaks and indentation, which carry meaning in code."""
+    cleaned = _CONTROL_CHARS_RE.sub("", (text or "").replace("\r\n", "\n")).strip("\n").rstrip()
+    if len(cleaned) > max_length:
+        raise ValueError(f"Input exceeds maximum length of {max_length} characters.")
+    return cleaned
+
+
 class PIIMaskingSanitizer:
     """Adapter compatible with retrieval's ``QuerySanitizerProtocol``."""
 

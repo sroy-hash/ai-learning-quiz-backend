@@ -9,11 +9,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_session
 from app.core.dependencies import CurrentUser, require_role
 from app.core.errors import NotFound
+from app.core.rate_limit import rate_limit
 from app.repositories import evaluation as repo
 from app.repositories import jobs as job_repo
 from app.services.courses import require_course
 
 router = APIRouter(prefix="", tags=["evaluation"])
+router.dependencies.append(Depends(rate_limit()))
 
 
 class EvalCaseCreate(BaseModel):
@@ -66,7 +68,11 @@ async def create_eval_case(
     return {"id": str(row.id), "course_id": str(row.course_id), "question": row.question}
 
 
-@router.post("/courses/{course_id}/evaluations", status_code=status.HTTP_202_ACCEPTED)
+@router.post(
+    "/courses/{course_id}/evaluations",
+    status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[Depends(rate_limit("ai"))],
+)
 async def trigger_evaluation_run(
     course_id: UUID,
     body: EvaluationRunRequest = EvaluationRunRequest(),

@@ -12,11 +12,12 @@ Endpoints:
   POST /auth/accept-invite (Public)
 """
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_session
 from app.core.dependencies import CurrentUser, get_current_user
+from app.core.rate_limit import check_password_guesses, record_wrong_password
 from app.schemas.auth import (
     AcceptInviteRequest,
     AuthResponse,
@@ -47,7 +48,13 @@ async def login(
     db: AsyncSession = Depends(get_session),
 ):
     ua, ip = _client_meta(request)
-    return await AuthService(db).login(body, user_agent=ua, ip_address=ip)
+    check_password_guesses(body.email, ip)
+    try:
+        return await AuthService(db).login(body, user_agent=ua, ip_address=ip)
+    except HTTPException as exc:
+        if exc.status_code == status.HTTP_401_UNAUTHORIZED:
+            record_wrong_password(body.email, ip)
+        raise
 
 
 @router.post("/refresh", response_model=AuthResponse)
@@ -95,7 +102,13 @@ async def change_password(
     db: AsyncSession = Depends(get_session),
 ):
     ua, ip = _client_meta(request)
-    return await AuthService(db).change_password(user.user_id, body, user_agent=ua, ip_address=ip)
+    check_password_guesses(str(user.user_id), ip)
+    try:
+        return await AuthService(db).change_password(user.user_id, body, user_agent=ua, ip_address=ip)
+    except HTTPException as exc:
+        if exc.status_code == status.HTTP_400_BAD_REQUEST:
+            record_wrong_password(str(user.user_id), ip)
+        raise
 
 
 @router.post("/forgot-password", status_code=status.HTTP_202_ACCEPTED)

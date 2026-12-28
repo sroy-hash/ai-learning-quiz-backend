@@ -3,6 +3,7 @@ import logging
 import math
 import re
 import time
+import zlib
 from typing import Protocol
 from uuid import UUID
 
@@ -856,6 +857,44 @@ class LLMModuleQuizJudge:
         return clean
 
 
+def options_differ_in_length(options: list[str], max_length_ratio: float = 1.15) -> bool:
+    lengths = [len(opt.strip()) for opt in options]
+    return min(lengths) > 0 and max(lengths) / min(lengths) > max_length_ratio
+
+
+# "All of the above" or "Option B" only make sense while the options keep their order.
+_ORDER_MATTERS_RE = re.compile(
+    r"\b(above|below|both|(option|answer|choice)s?\s+\(?[a-d1-4]\b|(first|second|third|fourth|last)\s+(option|answer|choice))",
+    re.IGNORECASE,
+)
+
+
+def balance_answer_positions(questions: list[MCQQuestion | FillBlankQuestion]) -> list[MCQQuestion | FillBlankQuestion]:
+    """Spread the correct answers evenly over A-D. AI models tend to put most of them in the same place."""
+    result = list(questions)
+    counts = [0, 0, 0, 0]
+    movable: list[int] = []
+    for index, question in enumerate(questions):
+        if not isinstance(question, MCQQuestion):
+            continue
+        if any(_ORDER_MATTERS_RE.search(part) for part in (*question.options, question.explanation)):
+            counts[question.correct_index] += 1
+        else:
+            movable.append(index)
+    for index in movable:
+        question = questions[index]
+        fewest = min(counts)
+        # Any of the least-used places, picked from the question text so there is no visible A, B, C, D pattern.
+        free = [place for place in range(4) if counts[place] == fewest]
+        target = free[zlib.crc32(question.text.encode()) % len(free)]
+        options = list(question.options)
+        old = question.correct_index
+        options[old], options[target] = options[target], options[old]
+        result[index] = question.model_copy(update={"options": options, "correct_index": target})
+        counts[target] += 1
+    return result
+
+
 def check_mcq_balance(
     quiz: GeneratedQuiz,
     *,
@@ -873,10 +912,7 @@ def check_mcq_balance(
         if not isinstance(question, MCQQuestion):
             continue
         position_counts[question.correct_index] += 1
-        lengths = [len(opt.strip()) for opt in question.options]
-        min_len = min(lengths)
-        max_len = max(lengths)
-        if min_len > 0 and (max_len / min_len) > max_length_ratio:
+        if options_differ_in_length(question.options, max_length_ratio):
             length_skew_indices.append(idx)
 
     return {

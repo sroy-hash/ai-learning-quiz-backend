@@ -22,6 +22,7 @@ from app.ai.quiz.quality import (
     DEFAULT_JUDGE_BATCH_SIZE,
     QuizSemanticJudgeProtocol,
     build_question_concept_text,
+    balance_answer_positions,
     cosine_similarity,
     detect_conceptual_duplicates,
     make_concept_fingerprint,
@@ -842,6 +843,8 @@ async def save_node(
 
     if state["accepted_indices"] != list(range(len(quiz.questions))):
         raise ValueError("Not all questions have passed validation.")
+
+    quiz = quiz.model_copy(update={"questions": balance_answer_positions(quiz.questions)})
 
     # Defense-in-depth: never persist a question with structural/answer mismatches.
     for index, question in enumerate(quiz.questions):

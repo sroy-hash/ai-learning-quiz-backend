@@ -28,6 +28,11 @@ class LLMSettings(BaseSettings):
    retrieve_top_k: int = 20
    context_top_n: int = 5
    rrf_k: int = 60
+   # One small AI call per part of an uploaded file. None = on, except for a local Ollama
+   # model, where it would add many minutes to every upload.
+   upload_ai_injection_check: bool | None = None
+   # The tutor sums up messages older than the last 6 (one extra AI call per question).
+   tutor_summarize_history: bool = True
    # --- Azure OpenAI specifics ----------------------------------------------
    # Azure routes by "deployment name", which you choose when you deploy a
    # model in Azure AI Studio — it may or may not match the model name above.
@@ -55,6 +60,11 @@ class LLMSettings(BaseSettings):
    ollama_embedding_dimensions: PositiveInt | None = None
    # --- Request timeouts ------------------------------------------------
    request_timeout_seconds: float = 120.0
+   @property
+   def upload_check_enabled(self) -> bool:
+       if self.upload_ai_injection_check is None:
+           return self.llm_provider != "ollama"
+       return self.upload_ai_injection_check
    @property
    def effective_judge_model(self) -> str:
        return self.judge_model or self.chat_model

@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.ai.assignments.schemas import AssignmentTask, GeneratedAssignment, RubricCriterion
 from app.ai.mcp_server.backend_adapters import SQLTopicChunkRepository
+from app.ai.quiz.quality import options_differ_in_length
 from app.ai.quiz.schemas import FillBlankQuestion, MCQQuestion
 from app.ai.retrieval.topic_adapter import TopicRetrieverAdapter
 from app.models.assignments import Assignment, AssignmentCriterion, Submission
@@ -103,6 +104,17 @@ def _orm_question_to_schema(q: Question, source_chunk_ids: list[UUID]) -> MCQQue
     )
 
 
+async def _uneven_options(sf: async_sessionmaker[AsyncSession], quiz_id: UUID) -> list[str]:
+    """Tells the trainer when an option's length may give the answer away."""
+    async with sf() as session:
+        stmt = select(Question.position, Question.options).where(Question.quiz_id == quiz_id, Question.type == "mcq")
+        rows = (await session.execute(stmt.order_by(Question.position))).all()
+    uneven = [str(position) for position, options in rows if options_differ_in_length(options)]
+    if not uneven:
+        return []
+    return [f"Answer options differ a lot in length in question(s) {', '.join(uneven)}. Please review them."]
+
+
 def _require_created_by(created_by: UUID | None, job_type: str) -> UUID:
     if created_by is None:
         raise ValueError(f"{job_type} job requires a valid created_by user UUID.")
@@ -138,6 +150,7 @@ def build_default_handlers(
         created_by: UUID | None,
         job_id: UUID | None = None,
     ) -> dict[str, Any]:
+        from app.ai.guardrails.classifier import LLMInjectionClassifier
         from app.ai.ingestion.pipeline import ingest_document
         from app.ai.llm.config import settings as ai_settings
 
@@ -152,6 +165,9 @@ def build_default_handlers(
             chunk_repo=chunk_repo,
             chunk_tokens=ai_settings.chunk_tokens,
             chunk_overlap=ai_settings.chunk_overlap,
+            injection_classifier=(
+                LLMInjectionClassifier() if embedding_fn is None and ai_settings.upload_check_enabled else None
+            ),
         )
         return result.model_dump(mode="json")
 
@@ -299,7 +315,7 @@ def build_default_handlers(
             repository=repository,
             semantic_judge=judge,
         )
-        return {"quiz_id": str(quiz_id)}
+        return {"quiz_id": str(quiz_id), "warnings": await _uneven_options(sf, quiz_id)}
 
     async def handle_assignment_generation(
         payload: dict[str, Any],
@@ -340,7 +356,11 @@ def build_default_handlers(
         created_by: UUID | None,
         job_id: UUID | None = None,
     ) -> dict[str, Any]:
-        from app.ai.assignments.pipeline import AssignmentLLMAdapter, evaluate_assignment_submission
+        from app.ai.assignments.pipeline import (
+            AssignmentLLMAdapter,
+            SubmissionFlagged,
+            evaluate_assignment_submission,
+        )
 
         sf = _sf()
         assignment_id = UUID(str(payload["assignment_id"]))
@@ -397,15 +417,27 @@ def build_default_handlers(
         )
         repository = SQLAssignmentRepository(sf)
 
-        evaluation, feedback_id = await evaluate_assignment_submission(
-            course_id=course_id,
-            assignment_id=assignment_id,
-            submission_id=submission_id,
-            assignment=assignment_schema,
-            submission_text=submission_text,
-            llm=llm,
-            repository=repository,
-        )
+        try:
+            evaluation, feedback_id = await evaluate_assignment_submission(
+                course_id=course_id,
+                assignment_id=assignment_id,
+                submission_id=submission_id,
+                assignment=assignment_schema,
+                submission_text=submission_text,
+                llm=llm,
+                repository=repository,
+            )
+        except SubmissionFlagged:
+            # Retrying cannot help. Tell the trainer why there is no AI suggestion.
+            async with sf() as session:
+                flagged = await session.get(Submission, submission_id)
+                if flagged is not None:
+                    flagged.ai_grade = {
+                        "flagged": "prompt_injection",
+                        "message": "This submission contains text aimed at the AI grader. Please mark it by hand.",
+                    }
+                    await session.commit()
+            return {"feedback_id": None, "flagged": "prompt_injection"}
         return {
             "feedback_id": str(feedback_id) if feedback_id else None,
             "total_points": evaluation.total_points,
@@ -499,7 +531,7 @@ def build_default_handlers(
                     require_grounding=True,
                 )
                 answer = tutor_res.answer
-                contexts = [c.document for c in tutor_res.citations]
+                contexts = list(tutor_res.contexts)
                 case_metrics = {
                     "grounding_ok": tutor_res.grounding_ok,
                     "refused": tutor_res.refused,

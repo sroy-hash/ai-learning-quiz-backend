@@ -26,7 +26,7 @@ class PageParams:
         return (self.page - 1) * self.page_size
 
 
-def pagination(page: int = Query(1, ge=1), page_size: int = Query(20, ge=1, le=100)) -> PageParams:
+def pagination(page: int = Query(1, ge=1, le=1_000_000), page_size: int = Query(20, ge=1, le=100)) -> PageParams:
     return PageParams(page=page, page_size=page_size)
 
 

@@ -18,10 +18,12 @@ async def paginate(session: AsyncSession, stmt: Select, offset: int, limit: int)
     return list(rows), total or 0
 
 
-def courses_query(learner_id: UUID | None) -> Select:
+def courses_query(learner_id: UUID | None = None, owner_id: UUID | None = None) -> Select:
     stmt = select(Course).order_by(Course.created_at.desc(), Course.id)
     if learner_id:
         stmt = stmt.join(Enrollment, Enrollment.course_id == Course.id).where(Enrollment.user_id == learner_id)
+    if owner_id:
+        stmt = stmt.where(Course.created_by == owner_id)
     return stmt
 
 
@@ -62,9 +64,11 @@ async def detach_topics(session: AsyncSession, course_id: UUID, topic_id: UUID |
         await session.execute(stmt.values(topic_id=None))
 
 
-async def next_topic_position(session: AsyncSession, course_id: UUID) -> int:
-    stmt = select(func.coalesce(func.max(Topic.position), 0)).where(Topic.course_id == course_id)
-    return (await session.scalar(stmt) or 0) + 1
+async def lock_topics(session: AsyncSession, course_id: UUID) -> list[Topic]:
+    """The course's topics in order. Locks the course, so two people reordering at once wait for each other."""
+    await session.execute(select(Course.id).where(Course.id == course_id).with_for_update())
+    stmt = select(Topic).where(Topic.course_id == course_id).order_by(Topic.position, Topic.created_at)
+    return list(await session.scalars(stmt.execution_options(populate_existing=True)))
 
 
 def enrollments_query(course_id: UUID) -> Select:

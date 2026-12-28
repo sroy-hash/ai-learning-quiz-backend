@@ -67,6 +67,7 @@ async def run_tutor(
         events=final_state.get("events", []),
         rewritten_query=final_state.get("rewritten_query", ""),
         retrieved_chunk_ids=[c.chunk_id for c in final_state.get("chunks", [])],
+        contexts=[c.content for c in final_state.get("chunks", [])],
         summary=final_state.get("memory_summary"),
         refused=bool(final_state.get("refused", False)),
         blocked_reason=final_state.get("blocked_reason"),

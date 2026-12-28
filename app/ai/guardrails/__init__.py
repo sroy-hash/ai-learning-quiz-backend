@@ -7,6 +7,7 @@ from app.ai.guardrails.text import (
     detect_quiz_manipulation,
     detect_role_impersonation,
     mask_pii,
+    sanitize_submission,
     sanitize_user_input,
 )
 
@@ -19,5 +20,6 @@ __all__ = [
     "detect_quiz_manipulation",
     "detect_role_impersonation",
     "mask_pii",
+    "sanitize_submission",
     "sanitize_user_input",
 ]
