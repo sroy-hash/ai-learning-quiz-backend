@@ -121,10 +121,21 @@ class OpenAIAdapter(LLMAdapter):
     )
     async def embed(self, texts: list[str], *, model: str) -> EmbeddingResult:
         start = time.perf_counter()
-        resp = await self._client.embeddings.create(model=model, input=texts)
+        kwargs: dict[str, Any] = {"model": model, "input": texts}
+        dimensions = settings.openai_embedding_dimensions
+        if dimensions is not None:
+            kwargs["dimensions"] = dimensions
+        resp = await self._client.embeddings.create(**kwargs)
         duration_ms = int((time.perf_counter() - start) * 1000)
+        vectors = [d.embedding for d in resp.data]
+        if dimensions is not None:
+            for idx, vec in enumerate(vectors):
+                if len(vec) != dimensions:
+                    raise ValueError(
+                        f"Embedding {idx}: expected {dimensions} dimensions, got {len(vec)}."
+                    )
         return EmbeddingResult(
-            vectors=[d.embedding for d in resp.data],
+            vectors=vectors,
             model=model,
             prompt_tokens=resp.usage.prompt_tokens if resp.usage else 0,
             duration_ms=duration_ms,

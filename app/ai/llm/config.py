@@ -46,6 +46,7 @@ class LLMSettings(BaseSettings):
    # --- OpenAI specifics ----------------------------------------------------
    openai_api_key: str = ""
    openai_base_url: str = ""
+   openai_embedding_dimensions: PositiveInt | None = None
    # --- Anthropic specifics -------------------------------------------------
    anthropic_api_key: str = ""
    anthropic_base_url: str = "https://api.anthropic.com"
