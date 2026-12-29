@@ -161,8 +161,11 @@ def test_an_invitation_can_be_sent_again(client) -> None:  # noqa: F811
         body = {"token": token, "name": "New Person", "password": "A-good-Password-1"}
         return client.post("/api/v1/auth/accept-invite", json=body).status_code
 
-    assert accept(made["invite_token"]) != 201
-    client.delete(f"/api/v1/invitations/{made['id']}", headers=admin)
-    assert client.post(f"/api/v1/invitations/{made['id']}/resend", headers=admin).status_code == 409
+    assert accept(made["invite_token"]) in (400, 401, 404, 409, 410)  # the first link is dead
+    assert accept(again.json()["invite_token"]) in (200, 201)  # the new one works
+    assert client.post(f"/api/v1/invitations/{made['id']}/resend", headers=admin).status_code == 409  # already used
+    gone = client.post("/api/v1/invitations", json={"email": _email(), "role": "learner"}, headers=admin).json()
+    client.delete(f"/api/v1/invitations/{gone['id']}", headers=admin)
+    assert client.post(f"/api/v1/invitations/{gone['id']}/resend", headers=admin).status_code == 409
     boss_invite = client.post("/api/v1/invitations", json={"email": _email(), "role": "admin"}, headers=boss).json()
     assert client.post(f"/api/v1/invitations/{boss_invite['id']}/resend", headers=admin).status_code == 403

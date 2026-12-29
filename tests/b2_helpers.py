@@ -63,7 +63,7 @@ def client(tmp_path, monkeypatch):
     from app.core.database import engine
 
     asyncio.run(engine.dispose(close=False))  # an earlier test may have left connections of its own event loop
-    with TestClient(app) as c:
+    with TestClient(app, client=("127.0.0.1", 50000)) as c:  # sign-ins store the address
         yield c
     asyncio.run(engine.dispose(close=False))  # each TestClient has its own event loop
     # Delete courses first so ON DELETE CASCADE removes enrollments/attempts/quizzes

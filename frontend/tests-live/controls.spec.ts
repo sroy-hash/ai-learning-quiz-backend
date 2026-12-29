@@ -266,10 +266,16 @@ test('several people are invited at once and an invitation is sent again', async
   const fresh = await page.getByLabel('Link', { exact: true }).inputValue();
   expect(fresh).not.toBe(old);
   const guest = await (await browser.newContext()).newPage();
-  await guest.goto(new URL(old).pathname);
-  await expect(guest.getByLabel('Full name')).toHaveCount(0);
-  await guest.goto(new URL(fresh).pathname);
-  await expect(guest.getByLabel('Full name')).toBeVisible();
+  const accept = async (link: string) => {
+    await guest.goto(new URL(link).pathname);
+    await guest.getByLabel('Full name').fill('Invited Person');
+    await guest.getByLabel(/Create password/).fill('Controls-Password-1');
+    await guest.getByRole('button', { name: /Accept invitation/ }).click();
+  };
+  await accept(old); // the first link no longer works
+  await expect(guest.getByText('Invalid or expired invitation.')).toBeVisible();
+  await accept(fresh);
+  await expect(guest.getByRole('heading', { name: /Welcome back/ })).toBeVisible();
 });
 
 test('test questions can be changed and deleted, and a run shows its answers', async ({ browser }) => {

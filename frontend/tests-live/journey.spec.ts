@@ -171,8 +171,8 @@ test('an assignment goes from AI draft to a published grade', async ({ browser }
   learner.on('dialog', (d) => d.accept());
   await openCourse(learner, course, 'assignments');
   await learner.getByRole('button', { name: 'Open', exact: true }).click();
-  await expect(learner.getByText('Model answer')).toHaveCount(0);
   await learner.getByLabel(/Your answer/).fill('Roots need oxygen.\nStanding water keeps the oxygen away, so they rot.');
+  await expect(learner.getByText('Model answer')).toHaveCount(0); // the assignment is on the screen by now
   await learner.getByRole('button', { name: 'Hand in' }).click();
   await expect(learner.getByText('Submitted, waiting for the grade')).toBeVisible();
 
