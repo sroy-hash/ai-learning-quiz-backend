@@ -10,7 +10,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.ai.guardrails.text import detect_prompt_injection
+from app.ai.guardrails.text import blank_quoted_examples, detect_prompt_injection
 from app.ai.retrieval.fusion import reciprocal_rank_fusion
 from app.ai.retrieval.schemas import (
     ChunkCandidate,
@@ -251,6 +251,8 @@ class RetrievalPipeline:
         safe_chunks: list[RetrievedChunk] = []
         flagged_chunk_ids: list[UUID] = []
         for chunk in ranked:
+            # Files that were read before quoted examples were taken out may still contain them.
+            chunk = chunk.model_copy(update={"content": blank_quoted_examples(chunk.content)})
             if self._injection_guardrail.is_suspicious(chunk.content):
                 flagged_chunk_ids.append(chunk.chunk_id)
             else:

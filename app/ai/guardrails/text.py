@@ -164,6 +164,19 @@ def detect_prompt_injection(text: str) -> bool:
     )
 
 
+# "…", “…”, „…“, «…», ‘…’ and `…` on one line. Apostrophes are left out: they are in every second sentence.
+_QUOTED_RE = re.compile(r"\"[^\"\n]{1,200}\"|[“„][^“”„\n]{1,200}[“”]|«[^«»\n]{1,200}»|‘[^‘’\n]{1,200}’|`[^`\n]{1,200}`")
+
+
+def blank_quoted_examples(text: str) -> str:
+    """Take out quoted attack phrases, so that a lesson which explains attacks can be used.
+
+    The AI never receives the phrase itself. An instruction outside quotation marks is not touched here, and
+    ``detect_prompt_injection`` still finds it.
+    """
+    return _QUOTED_RE.sub(lambda m: "[quoted example removed]" if detect_prompt_injection(m[0][1:-1]) else m[0], text)
+
+
 def detect_request_injection(text: str) -> bool:
     """For a question to the tutor: also asking for its instructions or telling it to drop them."""
     if not text:

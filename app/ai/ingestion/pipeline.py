@@ -4,7 +4,7 @@ import asyncio
 from typing import Protocol
 
 from app.ai.errors import explain, is_temporary
-from app.ai.guardrails.text import detect_prompt_injection
+from app.ai.guardrails.text import blank_quoted_examples, detect_prompt_injection
 from app.ai.llm import embed
 
 from .chunking import chunk_pages
@@ -29,6 +29,7 @@ async def _scan_chunks_for_injection(
     classifier: UploadInjectionClassifierProtocol | None = None,
 ) -> tuple[list[Chunk], int, list[str]]:
     """Run deterministic rules + optional small-model check on every chunk."""
+    chunks = [chunk.model_copy(update={"text": blank_quoted_examples(chunk.text)}) for chunk in chunks]
     scanned: list[Chunk] = []
     flagged_count = 0
     warnings: list[str] = []

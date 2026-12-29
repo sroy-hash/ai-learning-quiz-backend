@@ -1,6 +1,7 @@
 from app.ai.guardrails.text import (
     PROMPT_INJECTION_PATTERNS,
     PIIMaskingSanitizer,
+    blank_quoted_examples,
     detect_abusive_input,
     detect_grading_manipulation,
     detect_prompt_injection,
@@ -15,6 +16,7 @@ from app.ai.guardrails.text import (
 __all__ = [
     "PIIMaskingSanitizer",
     "PROMPT_INJECTION_PATTERNS",
+    "blank_quoted_examples",
     "detect_abusive_input",
     "detect_grading_manipulation",
     "detect_prompt_injection",
