@@ -10,10 +10,12 @@ from app.core.database import get_session
 from app.core.dependencies import CurrentUser, require_role
 from app.core.errors import NotFound
 from app.core.rate_limit import rate_limit
+from app.models.quizzes import Attempt
 from app.repositories import analytics as repo
 from app.repositories import courses as course_repo
 from app.repositories import quizzes as quiz_repo
 from app.repositories import workspace as workspace_repo
+from app.services.attempts import close_expired
 from app.services.courses import require_course
 
 router = APIRouter(prefix="", tags=["analytics"])
@@ -30,6 +32,7 @@ async def get_quiz_analytics(
     if quiz is None:
         raise NotFound("Quiz not found")
     await require_course(session, user, quiz.course_id)
+    await close_expired(session, Attempt.quiz_id == quiz_id)
     return await repo.quiz_analytics(session, quiz_id)
 
 

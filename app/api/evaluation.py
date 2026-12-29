@@ -10,6 +10,7 @@ from app.core.database import get_session
 from app.core.dependencies import CurrentUser, require_role
 from app.core.errors import NotFound
 from app.core.rate_limit import rate_limit
+from app.models.platform import EvalCase
 from app.repositories import evaluation as repo
 from app.repositories import jobs as job_repo
 from app.services.courses import require_course
@@ -22,6 +23,14 @@ class EvalCaseCreate(BaseModel):
     question: str = Field(min_length=1)
     reference_answer: str = Field(min_length=1)
     reference_context: str | None = None
+
+
+async def _own_case(session: AsyncSession, user: CurrentUser, case_id: UUID) -> EvalCase:
+    case = await session.get(EvalCase, case_id)
+    if case is None:
+        raise NotFound("Test question not found")
+    await require_course(session, user, case.course_id)
+    return case
 
 
 class EvaluationConfig(BaseModel):
@@ -73,6 +82,31 @@ async def create_eval_case(
     )
     await session.commit()
     return {"id": str(row.id), "course_id": str(row.course_id), "question": row.question}
+
+
+@router.put("/eval-cases/{case_id}")
+async def update_eval_case(
+    case_id: UUID,
+    body: EvalCaseCreate,
+    user: CurrentUser = Depends(require_role("trainer")),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    case = await _own_case(session, user, case_id)
+    for key, value in body.model_dump(exclude_unset=True).items():
+        setattr(case, key, value)
+    await session.commit()
+    return {"id": str(case.id), "question": case.question, "reference_answer": case.reference_answer}
+
+
+@router.delete("/eval-cases/{case_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_eval_case(
+    case_id: UUID,
+    user: CurrentUser = Depends(require_role("trainer")),
+    session: AsyncSession = Depends(get_session),
+) -> None:
+    """Also removes its answers in earlier runs; the totals of those runs stay."""
+    await session.delete(await _own_case(session, user, case_id))
+    await session.commit()
 
 
 @router.post(

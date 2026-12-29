@@ -17,6 +17,7 @@ from app.core.config import settings
 from app.core.dependencies import CurrentUser
 from app.core.errors import Conflict, Forbidden, NotFound
 from app.core.security import create_password_reset_token, generate_opaque_token, hash_token
+from app.models.accounts import Invitation
 from app.repositories import admin_users as repo
 from app.repositories import auth as auth_repo
 from app.schemas.admin_users import (
@@ -87,12 +88,16 @@ async def create_invitation(db: AsyncSession, actor: CurrentUser, data: Invitati
         await db.rollback()
         raise Conflict("An active invitation already exists for this email.") from error
 
+    return await _send(invitation, raw_token, data.expires_in_days or settings.invitation_expire_days, now)
+
+
+async def _send(invitation: Invitation, raw_token: str, days: int, now: datetime) -> InvitationCreateResponse:
     invite_path = f"/invite/{raw_token}"
     email_sent, email_error = await send_invitation_email(
-        to_email=email,
-        role=data.role,
+        to_email=invitation.email,
+        role=invitation.role,
         invite_url=settings.frontend_url.rstrip("/") + invite_path,
-        expires_in_days=data.expires_in_days or settings.invitation_expire_days,
+        expires_in_days=days,
     )
     return InvitationCreateResponse(
         **_to_out(invitation, now).model_dump(),
@@ -101,6 +106,22 @@ async def create_invitation(db: AsyncSession, actor: CurrentUser, data: Invitati
         email_sent=email_sent,
         email_error=email_error,
     )
+
+
+async def resend_invitation(db: AsyncSession, actor: CurrentUser, invitation_id: UUID) -> InvitationCreateResponse:
+    """A new link with a new end date. The old link stops working: only its hash is stored, so it cannot be sent again."""
+    invitation = await repo.get_invitation_by_id(db, invitation_id)
+    if invitation is None:
+        raise NotFound("Invitation not found.")
+    if invitation.role == "admin" and actor.role != "super_admin":
+        raise Forbidden("Only super_admin can invite admin users.")
+    if invitation.accepted_at is not None or invitation.revoked_at is not None:
+        raise Conflict("Only an open invitation can be sent again.")
+    now, raw_token = datetime.now(UTC), generate_opaque_token()
+    invitation.token_hash = hash_token(raw_token)
+    invitation.expires_at = now + timedelta(days=settings.invitation_expire_days)
+    await db.commit()
+    return await _send(invitation, raw_token, settings.invitation_expire_days, now)
 
 
 async def list_invitations(

@@ -5,6 +5,7 @@
   DELETE /users/{user_id}            (admin, super_admin) - deactivate
   POST   /users/{user_id}/password-reset (admin, super_admin) - admin accounts: super_admin only
   POST   /invitations                (admin, super_admin) - admin role: super_admin only
+  POST   /invitations/{invitation_id}/resend (admin, super_admin) - admin role: super_admin only
   GET    /invitations                (admin, super_admin)
   DELETE /invitations/{invitation_id} (admin, super_admin) - admin role: super_admin only
 """
@@ -83,6 +84,15 @@ async def create_invitation(
     actor: CurrentUser = Depends(require_role("admin")),
 ) -> InvitationCreateResponse:
     return await service.create_invitation(db, actor, body)
+
+
+@router.post("/invitations/{invitation_id}/resend", response_model=InvitationCreateResponse)
+async def resend_invitation(
+    invitation_id: UUID,
+    db: AsyncSession = Depends(get_session),
+    actor: CurrentUser = Depends(require_role("admin")),
+) -> InvitationCreateResponse:
+    return await service.resend_invitation(db, actor, invitation_id)
 
 
 @router.get("/invitations", response_model=Page[InvitationOut])

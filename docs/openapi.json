@@ -790,6 +790,54 @@
         }
       }
     },
+    "/api/v1/invitations/{invitation_id}/resend": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Resend Invitation",
+        "operationId": "resend_invitation_api_v1_invitations__invitation_id__resend_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "invitation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Invitation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationCreateResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/invitations/{invitation_id}": {
       "delete": {
         "tags": [
@@ -2566,6 +2614,112 @@
         }
       }
     },
+    "/api/v1/quizzes/{quiz_id}/questions/reorder": {
+      "post": {
+        "tags": [
+          "quizzes"
+        ],
+        "summary": "Reorder",
+        "operationId": "reorder_api_v1_quizzes__quiz_id__questions_reorder_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "quiz_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Quiz Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuestionOrder"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuizDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quizzes/{quiz_id}/duplicate": {
+      "post": {
+        "tags": [
+          "quizzes"
+        ],
+        "summary": "Duplicate",
+        "operationId": "duplicate_api_v1_quizzes__quiz_id__duplicate_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "quiz_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Quiz Id"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuizDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/quizzes/{quiz_id}/publish": {
       "post": {
         "tags": [
@@ -2690,7 +2844,10 @@
             "in": "query",
             "required": false,
             "schema": {
-              "const": "csv",
+              "enum": [
+                "csv",
+                "json"
+              ],
               "type": "string",
               "default": "csv",
               "title": "Format"
@@ -2982,6 +3139,45 @@
             }
           }
         }
+      },
+      "delete": {
+        "tags": [
+          "attempts"
+        ],
+        "summary": "Allow Retake",
+        "operationId": "allow_retake_api_v1_attempts__attempt_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "attempt_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Attempt Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/me/attempts": {
@@ -3107,6 +3303,64 @@
       }
     },
     "/api/v1/courses/{course_id}/assignments": {
+      "post": {
+        "tags": [
+          "assignments"
+        ],
+        "summary": "Create Assignment",
+        "operationId": "create_assignment_api_v1_courses__course_id__assignments_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "course_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Course Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignmentCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Create Assignment Api V1 Courses  Course Id  Assignments Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
       "get": {
         "tags": [
           "assignments"
@@ -3441,6 +3695,83 @@
                   "type": "object",
                   "additionalProperties": true,
                   "title": "Response Publish Assignment Api V1 Assignments  Assignment Id  Publish Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/assignments/{assignment_id}/tasks/{number}/regenerate": {
+      "post": {
+        "tags": [
+          "assignments"
+        ],
+        "summary": "Regenerate Task",
+        "description": "The AI writes one task of a draft again. ``number`` counts from 1.",
+        "operationId": "regenerate_task_api_v1_assignments__assignment_id__tasks__number__regenerate_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "assignment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Assignment Id"
+            }
+          },
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Number"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/TaskRewriteRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Regenerate Task Api V1 Assignments  Assignment Id  Tasks  Number  Regenerate Post"
                 }
               }
             }
@@ -4553,6 +4884,106 @@
         }
       }
     },
+    "/api/v1/eval-cases/{case_id}": {
+      "put": {
+        "tags": [
+          "evaluation"
+        ],
+        "summary": "Update Eval Case",
+        "operationId": "update_eval_case_api_v1_eval_cases__case_id__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Case Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvalCaseCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Update Eval Case Api V1 Eval Cases  Case Id  Put"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "evaluation"
+        ],
+        "summary": "Delete Eval Case",
+        "description": "Also removes its answers in earlier runs; the totals of those runs stay.",
+        "operationId": "delete_eval_case_api_v1_eval_cases__case_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Case Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/courses/{course_id}/evaluations": {
       "post": {
         "tags": [
@@ -4860,6 +5291,90 @@
           ]
         }
       },
+      "AssignmentCreate": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "instructions": {
+            "type": "string",
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Instructions"
+          },
+          "model_answer": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Answer"
+          },
+          "due_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due At"
+          },
+          "tasks": {
+            "items": {
+              "$ref": "#/components/schemas/TaskInput"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Tasks",
+            "default": []
+          },
+          "criteria": {
+            "items": {
+              "$ref": "#/components/schemas/CriterionInput"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Criteria"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title",
+          "instructions",
+          "criteria"
+        ],
+        "title": "AssignmentCreate",
+        "description": "An assignment written by hand. It starts as a draft.",
+        "example": {
+          "title": "Lists in practice",
+          "instructions": "Answer each task in a few sentences.",
+          "tasks": [
+            {
+              "title": "Slicing",
+              "prompt": "Explain what a[1:3] returns and why."
+            }
+          ],
+          "criteria": [
+            {
+              "name": "Correctness",
+              "description": "The explanation is right",
+              "max_marks": 10
+            }
+          ]
+        }
+      },
       "AssignmentGenerateRequest": {
         "properties": {
           "topic_ids": {
@@ -4868,8 +5383,9 @@
               "format": "uuid"
             },
             "type": "array",
-            "minItems": 1,
-            "title": "Topic Ids"
+            "maxItems": 50,
+            "title": "Topic Ids",
+            "default": []
           },
           "task_count": {
             "type": "integer",
@@ -4895,7 +5411,6 @@
         },
         "type": "object",
         "required": [
-          "topic_ids",
           "learning_objectives"
         ],
         "title": "AssignmentGenerateRequest",
@@ -4949,6 +5464,15 @@
               }
             ],
             "title": "Due At"
+          },
+          "tasks": {
+            "items": {
+              "$ref": "#/components/schemas/TaskInput"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Tasks",
+            "default": []
           },
           "criteria": {
             "items": {
@@ -5098,6 +5622,17 @@
             "type": "boolean",
             "title": "Is Late"
           },
+          "seconds_left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seconds Left"
+          },
           "questions": {
             "items": {
               "$ref": "#/components/schemas/QuestionResult"
@@ -5161,6 +5696,17 @@
               }
             ],
             "title": "Due At"
+          },
+          "seconds_left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seconds Left"
           },
           "questions": {
             "items": {
@@ -5252,6 +5798,17 @@
           "is_late": {
             "type": "boolean",
             "title": "Is Late"
+          },
+          "seconds_left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seconds Left"
           }
         },
         "type": "object",
@@ -6787,14 +7344,14 @@
         "properties": {
           "mcq": {
             "type": "integer",
-            "maximum": 30.0,
+            "maximum": 50.0,
             "minimum": 0.0,
             "title": "Mcq",
             "default": 0
           },
           "fill_blank": {
             "type": "integer",
-            "maximum": 30.0,
+            "maximum": 50.0,
             "minimum": 0.0,
             "title": "Fill Blank",
             "default": 0
@@ -6921,6 +7478,31 @@
           "points": 1
         }
       },
+      "QuestionOrder": {
+        "properties": {
+          "question_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Question Ids"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "question_ids"
+        ],
+        "title": "QuestionOrder",
+        "example": {
+          "question_ids": [
+            "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+          ]
+        }
+      },
       "QuestionOut": {
         "properties": {
           "id": {
@@ -7014,6 +7596,14 @@
           "points": {
             "type": "number",
             "title": "Points"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourcePassage"
+            },
+            "type": "array",
+            "title": "Sources",
+            "default": []
           }
         },
         "type": "object",
@@ -7147,6 +7737,14 @@
               }
             ],
             "title": "Explanation"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourcePassage"
+            },
+            "type": "array",
+            "title": "Sources",
+            "default": []
           }
         },
         "type": "object",
@@ -7433,6 +8031,11 @@
             "format": "date-time",
             "title": "Created At"
           },
+          "locked": {
+            "type": "boolean",
+            "title": "Locked",
+            "default": false
+          },
           "questions": {
             "items": {
               "$ref": "#/components/schemas/QuestionOut"
@@ -7466,8 +8069,24 @@
             },
             "type": "array",
             "maxItems": 50,
-            "minItems": 1,
-            "title": "Topic Ids"
+            "title": "Topic Ids",
+            "default": []
+          },
+          "document_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Document Ids",
+            "default": []
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Title",
+            "default": ""
           },
           "question_counts": {
             "$ref": "#/components/schemas/QuestionCounts"
@@ -7486,7 +8105,6 @@
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "topic_ids",
           "question_counts"
         ],
         "title": "QuizGenerateRequest",
@@ -7816,6 +8434,43 @@
           "mode": "hybrid"
         }
       },
+      "SourcePassage": {
+        "properties": {
+          "chunk_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Chunk Id"
+          },
+          "document": {
+            "type": "string",
+            "title": "Document"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          },
+          "content": {
+            "type": "string",
+            "title": "Content"
+          }
+        },
+        "type": "object",
+        "required": [
+          "chunk_id",
+          "document",
+          "page",
+          "content"
+        ],
+        "title": "SourcePassage",
+        "description": "The course material a question was written from."
+      },
       "SubmissionCreate": {
         "properties": {
           "text_answer": {
@@ -7832,6 +8487,96 @@
         "title": "SubmissionCreate",
         "example": {
           "text_answer": "Keyword search finds the exact code because ..."
+        }
+      },
+      "TaskInput": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "prompt": {
+            "type": "string",
+            "maxLength": 10000,
+            "minLength": 1,
+            "title": "Prompt"
+          },
+          "expected_solution_points": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Expected Solution Points",
+            "default": []
+          },
+          "max_marks": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Marks"
+          },
+          "topic_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic Id"
+          },
+          "source_chunk_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Source Chunk Ids",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title",
+          "prompt"
+        ],
+        "title": "TaskInput",
+        "description": "``topic_id`` and ``source_chunk_ids`` name the material of an AI-written task; send them back unchanged."
+      },
+      "TaskRewriteRequest": {
+        "properties": {
+          "hint": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hint"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "TaskRewriteRequest",
+        "example": {
+          "hint": "Let the learner write a small example"
         }
       },
       "TopicCreate": {

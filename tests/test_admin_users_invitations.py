@@ -149,3 +149,20 @@ def test_role_change_rules_and_stale_token(client) -> None:  # noqa: F811
     # The old token still claims "trainer" and must stop working at once.
     assert client.get("/api/v1/auth/me", headers=trainer["headers"]).status_code == 401
     assert change(boss, trainer, "admin") == 200
+
+
+def test_an_invitation_can_be_sent_again(client) -> None:  # noqa: F811
+    admin, boss = _user("admin")["headers"], _user("super_admin")["headers"]
+    made = client.post("/api/v1/invitations", json={"email": _email(), "role": "learner"}, headers=admin).json()
+    again = client.post(f"/api/v1/invitations/{made['id']}/resend", headers=admin)
+    assert again.status_code == 200 and again.json()["invite_token"] != made["invite_token"]
+
+    def accept(token: str) -> int:
+        body = {"token": token, "name": "New Person", "password": "A-good-Password-1"}
+        return client.post("/api/v1/auth/accept-invite", json=body).status_code
+
+    assert accept(made["invite_token"]) != 201
+    client.delete(f"/api/v1/invitations/{made['id']}", headers=admin)
+    assert client.post(f"/api/v1/invitations/{made['id']}/resend", headers=admin).status_code == 409
+    boss_invite = client.post("/api/v1/invitations", json={"email": _email(), "role": "admin"}, headers=boss).json()
+    assert client.post(f"/api/v1/invitations/{boss_invite['id']}/resend", headers=admin).status_code == 403
