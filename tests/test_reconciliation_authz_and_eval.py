@@ -50,7 +50,7 @@ def test_assignment_endpoints_block_unauthorized_trainer_and_allow_owner(
     criterion_id = uuid4()
 
     course = SimpleNamespace(id=course_id, created_by=owner_id)
-    assignment = SimpleNamespace(id=assignment_id, course_id=course_id, status="draft")
+    assignment = SimpleNamespace(id=assignment_id, course_id=course_id, status="draft", instructions="Do it.", tasks=[], due_at=None)
     submission = SimpleNamespace(
         id=submission_id,
         assignment_id=assignment_id,

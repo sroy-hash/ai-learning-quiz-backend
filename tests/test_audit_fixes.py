@@ -402,7 +402,8 @@ def test_a_file_can_be_handed_in(client) -> None:  # noqa: F811
     assert send(b"x" * 10_001).status_code == 422
     sent = send(b"for i in range(3):\n    print(i)\n")
     assert sent.status_code == 202, sent.text
-    assert send(b"again").status_code == 409
+    again = send(b"for i in range(3):\n    print(i + 1)\n")  # replaces the first one
+    assert again.json()["submission_id"] == sent.json()["submission_id"]
 
     row = client.get(f"{V1}/assignments/{aid}/submissions", headers=a["trainer"]).json()["items"][0]
     assert row["has_file"] is True and "range(3)" in row["text_answer"]

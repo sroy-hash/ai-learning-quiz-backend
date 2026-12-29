@@ -64,6 +64,13 @@ EXAMPLES: dict[str, dict[str, Any]] = {
     },
     "QuizUpdate": _QUIZ,
     "RefreshRequest": {"refresh_token": "the-refresh-token-from-login"},
+    "TaskRewriteRequest": {"hint": "Let the learner write a small example"},
+    "AssignmentCreate": {
+        "title": "Lists in practice",
+        "instructions": "Answer each task in a few sentences.",
+        "tasks": [{"title": "Slicing", "prompt": "Explain what a[1:3] returns and why."}],
+        "criteria": [{"name": "Correctness", "description": "The explanation is right", "max_marks": 10}],
+    },
     "QuestionOrder": {"question_ids": ["3fa85f64-5717-4562-b3fc-2c963f66afa6"]},
     "RegenerateRequest": {"hint": "Ask about the overlap instead"},
     "ResetPasswordRequest": {"token": "token-from-the-link", "password": "a-new-long-password"},

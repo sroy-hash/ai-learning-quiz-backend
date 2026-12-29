@@ -6,6 +6,7 @@ import re
 
 from app.ai.assignments.schemas import (
     AssignmentEvaluation,
+    AssignmentTask,
     GeneratedAssignment,
     RubricCriterion,
 )
@@ -97,6 +98,18 @@ def validate_objective_coverage(assignment: GeneratedAssignment) -> list[str]:
                 f"(missing concepts: {', '.join(missing[:4])})."
             )
     return errors
+
+
+def validate_task(task: AssignmentTask, chunks: list[SourceChunk], *, language: str = "en") -> list[str]:
+    """One rewritten task: its sources exist, belong to its topic, and the language is right."""
+    topics = {c.chunk_id: c.topic_id for c in chunks}
+    errors = [
+        f"Unknown chunk_id {cid} or a chunk of another topic."
+        for cid in task.source_chunk_ids
+        if topics.get(cid) != task.topic_id
+    ]
+    text = " ".join([task.title, task.prompt, *task.expected_solution_points])
+    return errors + validate_language_script(text, language=language, source_text="\n".join(c.content for c in chunks))
 
 
 def validate_assignment(

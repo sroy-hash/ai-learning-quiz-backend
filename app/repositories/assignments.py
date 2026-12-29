@@ -1,5 +1,6 @@
 """Assignments, criteria, submissions, and scores repository (``01_schema.sql`` v2)."""
 
+from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -104,11 +105,14 @@ async def get_user_submission(
     *,
     assignment_id: UUID,
     user_id: UUID,
+    lock: bool = False,
 ) -> Submission | None:
     stmt = select(Submission).where(
         Submission.assignment_id == assignment_id,
         Submission.user_id == user_id,
     )
+    if lock:
+        stmt = stmt.with_for_update()
     return (await session.execute(stmt)).scalar_one_or_none()
 
 
@@ -143,6 +147,14 @@ async def add_submission(session: AsyncSession, **values: Any) -> Submission:
     session.add(submission)
     await session.flush()
     return submission
+
+
+async def replace_submission(session: AsyncSession, submission: Submission, **values: Any) -> None:
+    """New work in place of the old; the AI's marks belonged to the old work."""
+    await session.execute(delete(SubmissionScore).where(SubmissionScore.submission_id == submission.id))
+    for key, value in values.items():
+        setattr(submission, key, value)
+    submission.status, submission.ai_grade, submission.submitted_at = "submitted", None, datetime.now(UTC)
 
 
 def add_score(session: AsyncSession, **values: Any) -> None:

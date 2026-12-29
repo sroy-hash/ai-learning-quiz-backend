@@ -22,6 +22,8 @@ from app.ai.tutor import (
     make_llm,
     run_tutor,
 )
+from app.ai.tutor.nodes import number_in_order
+from app.ai.tutor.prompts import NOT_FOUND_MESSAGE
 from app.core.database import get_session
 from app.core.dependencies import CurrentUser, get_current_user
 from app.core.errors import Forbidden, NotFound
@@ -36,6 +38,7 @@ router.dependencies.append(Depends(rate_limit()))
 logger = logging.getLogger(__name__)
 HISTORY_MESSAGES = 30
 KEEP_ALIVE_SECONDS = 10
+REFUSED_FLAGS = {"prompt_injection", "abusive_input", "input_too_long", "empty_question"}
 
 
 class ConversationCreate(BaseModel):
@@ -44,6 +47,13 @@ class ConversationCreate(BaseModel):
 
 class MessageCreate(BaseModel):
     content: str = Field(min_length=1, max_length=2000)
+
+
+def _reply_kind(content: str, flags: list[str]) -> str:
+    """Lets the website tell an answer from "not in the material" and from a refused question."""
+    if REFUSED_FLAGS & set(flags):
+        return "refused"
+    return "not_found" if content == NOT_FOUND_MESSAGE else "answer"
 
 
 def _format_sse(event_type: str, data: dict) -> str:
@@ -118,6 +128,7 @@ async def get_conversation(
                 "role": m.role,
                 "content": m.content,
                 "grounded": m.grounded,
+                "kind": _reply_kind(m.content, m.guardrail_flags or []) if m.role == "assistant" else None,
                 "guardrail_flags": m.guardrail_flags or [],
                 "citations": cits.get(m.id, []),
                 "created_at": m.created_at.isoformat() if m.created_at else None,
@@ -165,7 +176,11 @@ async def send_message(
     course_id = str(convo.course_id)
 
     prior = (await repo.list_messages(session, conversation_id))[-HISTORY_MESSAGES:]
-    history = [ChatMessage(role="assistant" if m.role == "assistant" else "user", content=m.content) for m in prior]
+    history: list[ChatMessage] = []
+    for m in prior:
+        if REFUSED_FLAGS & set(m.guardrail_flags or []):
+            continue  # a refused question (and its reply) must not reach the model through the history either
+        history.append(ChatMessage(role="assistant" if m.role == "assistant" else "user", content=m.content))
     question = mask_pii(sanitize_user_input(body.content))
 
     async def answer() -> list[str]:
@@ -185,22 +200,23 @@ async def send_message(
         )
         texts = dict(zip(result.retrieved_chunk_ids, result.contexts, strict=True))
         citations = [{**c.model_dump(), "snippet": texts.get(c.chunk_id, "")[:500]} for c in result.citations]
-        grounded = bool(result.grounding_ok and not result.refused)
+        kind = _reply_kind(result.answer, result.guardrail_flags)
+        grounded = bool(result.grounding_ok and not result.refused and kind == "answer")
+        text = number_in_order(result.answer)
         await repo.save_turn(
             session,
             conversation_id=conversation_id,
             user_content=question,
-            assistant_content=result.answer,
+            assistant_content=text,
             citations=citations,
             grounded=grounded,
             guardrail_flags=list(result.guardrail_flags),
         )
         await session.commit()
-        events = [_format_sse("token", {"text": ev.text}) for ev in result.events if ev.type == "token"]
         return [
-            *events,
+            _format_sse("token", {"text": text}),
             _format_sse("citations", {"citations": citations}),
-            _format_sse("done", {"grounded": grounded}),
+            _format_sse("done", {"grounded": grounded, "kind": kind}),
         ]
 
     async def event_stream() -> AsyncIterator[str]:

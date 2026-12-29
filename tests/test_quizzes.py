@@ -146,8 +146,8 @@ def test_all_material_includes_files_without_a_topic(client) -> None:  # noqa: F
             [
                 (
                     "INSERT INTO documents (id, course_id, filename, mime_type, size_bytes, storage_path, content_hash, "
-                    "status) VALUES (:i, :c, :n, 'text/plain', 9, :n, :n, 'ready')",
-                    {"i": document, "c": course, "n": f"{number}.txt"},
+                    "status) VALUES (:i, :c, :n, 'text/plain', 9, :s, :n, 'ready')",
+                    {"i": document, "c": course, "n": f"{number}.txt", "s": document.hex},
                 ),
                 (
                     "INSERT INTO document_chunks (document_id, course_id, chunk_index, content, token_count, embedding) "

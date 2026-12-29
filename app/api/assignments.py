@@ -19,7 +19,7 @@ from app.core.database import get_session
 from app.core.dependencies import CurrentUser, get_current_user, require_role
 from app.core.errors import Conflict, Forbidden, NotFound, ValidationFailed
 from app.core.rate_limit import rate_limit
-from app.models.assignments import Assignment
+from app.models.assignments import Assignment, Submission
 from app.repositories import assignments as repo
 from app.repositories import jobs as job_repo
 from app.repositories.courses import paginate
@@ -48,6 +48,40 @@ class CriterionInput(BaseModel):
     max_marks: Decimal = Field(gt=0, le=1000, decimal_places=2)
 
 
+class TaskInput(BaseModel):
+    """``topic_id`` and ``source_chunk_ids`` name the material of an AI-written task; send them back unchanged."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    title: str = Field(min_length=1, max_length=200)
+    prompt: str = Field(min_length=1, max_length=10000)
+    expected_solution_points: list[str] = Field([], max_length=30)
+    max_marks: float | None = Field(None, gt=0, le=1000)
+    topic_id: UUID | None = None
+    source_chunk_ids: list[UUID] = Field([], max_length=50)
+
+
+def _different_names(value: list[CriterionInput]) -> list[CriterionInput]:
+    if len({c.name.casefold() for c in value}) != len(value):
+        raise ValueError("Criterion names must be different")
+    return value
+
+
+class AssignmentCreate(BaseModel):
+    """An assignment written by hand. It starts as a draft."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    title: str = Field(min_length=1, max_length=200)
+    instructions: str = Field(min_length=1, max_length=20000)
+    model_answer: str | None = Field(None, max_length=20000)
+    due_at: AwareDatetime | None = None
+    tasks: list[TaskInput] = Field([], max_length=20)
+    criteria: list[CriterionInput] = Field(min_length=1, max_length=20)
+
+    names_differ = field_validator("criteria")(_different_names)
+
+
 class AssignmentUpdate(BaseModel):
     """Only the fields that are sent change. ``due_at: null`` removes the due date."""
 
@@ -57,14 +91,16 @@ class AssignmentUpdate(BaseModel):
     instructions: str = Field("", min_length=1, max_length=20000)
     model_answer: str | None = Field(None, max_length=20000)
     due_at: AwareDatetime | None = None
+    tasks: list[TaskInput] = Field([], max_length=20)
     criteria: list[CriterionInput] = Field([], min_length=1, max_length=20)
 
-    @field_validator("criteria")
-    @classmethod
-    def names_differ(cls, value: list[CriterionInput]) -> list[CriterionInput]:
-        if len({c.name.casefold() for c in value}) != len(value):
-            raise ValueError("Criterion names must be different")
-        return value
+    names_differ = field_validator("criteria")(_different_names)
+
+
+class TaskRewriteRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    hint: str | None = Field(None, max_length=500)
 
 
 class SubmissionCreate(BaseModel):
@@ -122,6 +158,25 @@ async def enqueue_assignment_generation(
     )
     await session.commit()
     return {"job_id": str(job.id), "status": job.status}
+
+
+@router.post("/courses/{course_id}/assignments", status_code=status.HTTP_201_CREATED)
+async def create_assignment(
+    course_id: UUID,
+    body: AssignmentCreate,
+    user: CurrentUser = Depends(require_role("trainer")),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    await require_course(session, user, course_id)
+    values = body.model_dump()
+    values["tasks"] = _stored_tasks(body.tasks)
+    assignment = await repo.create_assignment(session, course_id=course_id, created_by=user.user_id, **values)
+    await session.commit()
+    return await get_assignment(assignment.id, user, session)
+
+
+def _stored_tasks(tasks: list[TaskInput]) -> list[dict]:
+    return [t.model_dump(mode="json", exclude_none=True) for t in tasks]
 
 
 @router.get("/courses/{course_id}/assignments")
@@ -200,10 +255,20 @@ async def publish_assignment(
     user: CurrentUser = Depends(require_role("trainer")),
     session: AsyncSession = Depends(get_session),
 ) -> dict:
-    assignment = await repo.get_assignment(session, assignment_id)
-    if assignment is None:
-        raise NotFound("Assignment not found")
-    await require_course(session, user, assignment.course_id)
+    assignment = await _own_assignment(session, user, assignment_id)
+    if assignment.status != "published":
+        problems = []
+        if not assignment.instructions.strip():
+            problems.append("Write the instructions.")
+        if not await repo.list_criteria(session, assignment_id):
+            problems.append("Add at least one marking criterion.")
+        for number, raw in enumerate(assignment.tasks or [], start=1):
+            if not task_text(raw, number)[1].strip():
+                problems.append(f"Task {number} has no text.")
+        if assignment.due_at and assignment.due_at <= datetime.now(UTC):
+            problems.append("The due date has already passed. Choose a later one or remove it.")
+        if problems:
+            raise Conflict(" ".join(problems))
     assignment.status = "published"
     await session.commit()
     return {"id": str(assignment.id), "status": assignment.status}
@@ -222,6 +287,8 @@ async def update_assignment(
     changes = body.model_dump(exclude_unset=True)
     if set(changes) - {"due_at"} and assignment.status != "draft":
         raise Conflict("Only the due date of a published assignment can change; unpublish it first")
+    if "tasks" in changes:
+        changes["tasks"] = _stored_tasks(body.tasks)
     criteria = changes.pop("criteria", None)
     if criteria is not None:
         await repo.replace_criteria(session, assignment_id, criteria)
@@ -229,6 +296,35 @@ async def update_assignment(
         setattr(assignment, key, value)
     await session.commit()
     return await get_assignment(assignment_id, user, session)
+
+
+@router.post(
+    "/assignments/{assignment_id}/tasks/{number}/regenerate",
+    status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[ai_limit],
+)
+async def regenerate_task(
+    assignment_id: UUID,
+    number: int,
+    body: TaskRewriteRequest | None = None,
+    user: CurrentUser = Depends(require_role("trainer")),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    """The AI writes one task of a draft again. ``number`` counts from 1."""
+    assignment = await _own_assignment(session, user, assignment_id)
+    if assignment.status != "draft":
+        raise Conflict("Only a draft can be edited; unpublish it first")
+    if not 1 <= number <= len(assignment.tasks or []):
+        raise NotFound("Task not found")
+    job = await job_repo.enqueue_job(
+        session,
+        job_type="assignment_generation",
+        course_id=assignment.course_id,
+        created_by=user.user_id,
+        payload={"assignment_id": str(assignment_id), "task_number": number, "hint": body.hint if body else None},
+    )
+    await session.commit()
+    return {"job_id": str(job.id), "status": job.status}
 
 
 @router.post("/assignments/{assignment_id}/unpublish")
@@ -261,34 +357,49 @@ async def delete_assignment(
     await session.commit()
 
 
-async def _submittable(session: AsyncSession, user: CurrentUser, assignment_id: UUID) -> Assignment:
-    """The published assignment, if this learner may still submit it."""
+async def _submittable(
+    session: AsyncSession, user: CurrentUser, assignment_id: UUID
+) -> tuple[Assignment, Submission | None]:
+    """The published assignment, if this learner may still hand in, and the work it would replace."""
     assignment = await repo.get_assignment(session, assignment_id)
     if assignment is None or assignment.status != "published":
         raise NotFound("Published assignment not found")
     await require_course(session, user, assignment.course_id)
-    if await repo.get_user_submission(session, assignment_id=assignment_id, user_id=user.user_id) is not None:
-        raise Conflict("You have already submitted this assignment")
-    return assignment
+    earlier = await repo.get_user_submission(session, assignment_id=assignment_id, user_id=user.user_id, lock=True)
+    if earlier is not None and earlier.status == "graded":
+        raise Conflict("This assignment has already been graded")
+    if earlier is not None and assignment.due_at and datetime.now(UTC) > assignment.due_at:
+        raise Conflict("You have already submitted this assignment, and the due date has passed")
+    return assignment, earlier
 
 
 async def _save_submission(
-    session: AsyncSession, user: CurrentUser, assignment: Assignment, text: str, file_path: str | None = None
+    session: AsyncSession,
+    user: CurrentUser,
+    assignment: Assignment,
+    earlier: Submission | None,
+    text: str,
+    file_path: str | None = None,
 ) -> dict:
-    """Store the work and queue the AI's suggested marks."""
+    """Store the work, in place of what was handed in before, and queue the AI's suggested marks."""
     is_late = bool(assignment.due_at and datetime.now(UTC) > assignment.due_at)
-    try:
-        sub = await repo.add_submission(
-            session,
-            assignment_id=assignment.id,
-            user_id=user.user_id,
-            text_answer=text,
-            file_path=file_path,
-            is_late=is_late,
-        )
-    except IntegrityError as exc:  # two submits at the same moment
-        await session.rollback()
-        raise Conflict("You have already submitted this assignment") from exc
+    old_file = earlier.file_path if earlier else None
+    if earlier:
+        await repo.replace_submission(session, earlier, text_answer=text, file_path=file_path)
+        sub = earlier
+    else:
+        try:
+            sub = await repo.add_submission(
+                session,
+                assignment_id=assignment.id,
+                user_id=user.user_id,
+                text_answer=text,
+                file_path=file_path,
+                is_late=is_late,
+            )
+        except IntegrityError as exc:  # two submits at the same moment
+            await session.rollback()
+            raise Conflict("You have already submitted this assignment") from exc
     job = await job_repo.enqueue_job(
         session,
         job_type="grading",
@@ -302,6 +413,8 @@ async def _save_submission(
         },
     )
     await session.commit()
+    if old_file:
+        storage.delete(old_file)
     return {"submission_id": str(sub.id), "job_id": str(job.id), "is_late": is_late}
 
 
@@ -312,8 +425,8 @@ async def submit_assignment(
     user: CurrentUser = Depends(require_role("learner")),
     session: AsyncSession = Depends(get_session),
 ) -> dict:
-    assignment = await _submittable(session, user, assignment_id)
-    return await _save_submission(session, user, assignment, body.text_answer)
+    assignment, earlier = await _submittable(session, user, assignment_id)
+    return await _save_submission(session, user, assignment, earlier, body.text_answer)
 
 
 @router.post(
@@ -326,7 +439,7 @@ async def submit_assignment_file(
     session: AsyncSession = Depends(get_session),
 ) -> dict:
     """Hand in a PDF, DOCX, TXT or MD file. Its text is what gets graded; the trainer can open the file itself."""
-    assignment = await _submittable(session, user, assignment_id)
+    assignment, earlier = await _submittable(session, user, assignment_id)
     path, *_ = await storage.save(file, assignment.course_id)
     try:
         try:
@@ -338,7 +451,7 @@ async def submit_assignment_file(
             raise ValidationFailed("No text could be read from this file. Scanned pages are not supported.")
         if len(text) > MAX_ANSWER_CHARS:
             raise ValidationFailed(f"The file has {len(text)} characters of text; the limit is {MAX_ANSWER_CHARS}")
-        return await _save_submission(session, user, assignment, text, path)
+        return await _save_submission(session, user, assignment, earlier, text, path)
     except Exception:
         storage.delete(path)
         raise
@@ -389,6 +502,7 @@ async def get_my_submission(
         "text_answer": sub.text_answer,
         "has_file": sub.file_path is not None,
         "is_late": sub.is_late,
+        "can_replace": not graded and not (assignment.due_at and datetime.now(UTC) > assignment.due_at),
         "submitted_at": sub.submitted_at.isoformat(),
         "graded_at": sub.graded_at.isoformat() if graded and sub.graded_at else None,
         "final_marks": float(sub.final_marks) if graded and sub.final_marks is not None else None,

@@ -3,11 +3,12 @@ from __future__ import annotations
 
 import logging
 import re
+from collections.abc import Callable
 from typing import Any, List, Optional, Tuple
 
 from app.ai.guardrails.text import (
     detect_abusive_input,
-    detect_prompt_injection,
+    detect_request_injection,
     mask_pii,
     sanitize_user_input,
 )
@@ -39,6 +40,7 @@ from app.ai.tutor.state import TutorState
 MAX_REGENERATION_ATTEMPTS = 1
 logger = logging.getLogger(__name__)
 _CITATION_REF_RE = re.compile(r"\[(\d+)\]")
+_CODE_RE = re.compile(r"```.*?```|`[^`\n]*`", re.DOTALL)
 _EVIDENCE_WORD_RE = re.compile(r"[a-z0-9_]+")
 _EVIDENCE_STOPWORDS = frozenset({
     "the", "and", "for", "with", "from", "that", "this", "what", "which", "when",
@@ -46,6 +48,28 @@ _EVIDENCE_STOPWORDS = frozenset({
     "does", "did", "can", "could", "will", "would", "should", "into", "over",
     "under", "about", "uses", "used", "using", "your", "their", "they", "them",
 })
+
+
+def _citation_marks(answer: str) -> List[re.Match[str]]:
+    """The ``[n]`` markers. ``items[0]`` in code is an index, not a source."""
+    without_code = _CODE_RE.sub(lambda m: " " * len(m[0]), answer)
+    return [
+        m
+        for m in _CITATION_REF_RE.finditer(without_code)
+        if int(m[1]) > 0 or m.start() == 0 or not (without_code[m.start() - 1].isalnum() or without_code[m.start() - 1] in "_])")
+    ]
+
+
+def _replace_marks(answer: str, new: Callable[[int], int]) -> str:
+    for m in reversed(_citation_marks(answer)):
+        answer = f"{answer[: m.start()]}[{new(int(m[1]))}]{answer[m.end() :]}"
+    return answer
+
+
+def number_in_order(answer: str) -> str:
+    """Number the sources 1, 2, 3 in the order they appear, which is the order of the citation list."""
+    order = {n: k for k, n in enumerate(dict.fromkeys(int(m[1]) for m in _citation_marks(answer)), start=1)}
+    return _replace_marks(answer, order.__getitem__)
 
 
 def _evidence_tokens(text: str) -> set[str]:
@@ -89,8 +113,8 @@ def _extract_citation_indices(
     valid_indices: List[int] = []
     seen_indices: set[int] = set()
 
-    for match in _CITATION_REF_RE.findall(answer):
-        idx = int(match)
+    for match in _citation_marks(answer):
+        idx = int(match[1])
         if idx < 1 or idx > len(chunks):
             errors.append(f"Invalid citation reference [{idx}].")
             continue
@@ -137,7 +161,7 @@ async def guardrail_node(state: TutorState) -> dict[str, Any]:
             "grounding_ok": True,
         }
 
-    if detect_prompt_injection(cleaned):
+    if detect_request_injection(cleaned):
         return {
             "sanitized_question": mask_pii(cleaned),
             "refused": True,
@@ -484,7 +508,7 @@ async def validate_and_ground_node(
             for other_score, other_idx in ranked_others[:2]:
                 if other_score <= 0.0 or other_score <= current_best:
                     break
-                candidate_answer = _CITATION_REF_RE.sub(f"[{other_idx}]", answer)
+                candidate_answer = _replace_marks(answer, lambda _, n=other_idx: n)
                 candidate_chunk = chunks[other_idx - 1]
                 try:
                     recheck = await grounding_checker(

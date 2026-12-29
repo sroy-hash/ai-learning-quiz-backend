@@ -193,8 +193,9 @@ class SQLQuizRepository:
 class SQLAssignmentRepository:
     """Implements ``app.ai.assignments.schemas.AssignmentRepository`` against v2 assignment tables."""
 
-    def __init__(self, session_factory: SessionMaker) -> None:
+    def __init__(self, session_factory: SessionMaker, graded_text: str | None = None) -> None:
         self._session_factory = session_factory
+        self._graded_text = graded_text  # what the AI read; marks for work replaced meanwhile are dropped
 
     async def save_assignment(
         self,
@@ -245,9 +246,11 @@ class SQLAssignmentRepository:
         evaluation: AssignmentEvaluation,
     ) -> UUID:
         async with self._session_factory() as session:
-            sub = await session.get(Submission, submission_id)
+            sub = await session.get(Submission, submission_id, with_for_update=True)
             if sub is None or sub.assignment_id != assignment_id:
                 raise ValueError(f"Submission {submission_id} not found for assignment {assignment_id}.")
+            if self._graded_text is not None and self._graded_text != sub.text_answer:
+                return submission_id
 
             crit_stmt = select(AssignmentCriterion).where(AssignmentCriterion.assignment_id == assignment_id)
             criteria_by_name = {

@@ -138,9 +138,9 @@ async def _uneven_options(sf: async_sessionmaker[AsyncSession], quiz_id: UUID) -
 
 def _grading_tasks(raw_tasks: list[Any] | None, title: str, instructions: str) -> list[AssignmentTask]:
     """Tasks for the grader. Rows not made by the generator may be plain text, incomplete, or have no tasks at all."""
-    def partial(task_title: str, prompt: str) -> AssignmentTask:
+    def partial(task_title: str, prompt: str, points: list[str] | None = None) -> AssignmentTask:
         return AssignmentTask.model_construct(
-            title=task_title, prompt=prompt, expected_solution_points=[], max_marks=None,
+            title=task_title, prompt=prompt, expected_solution_points=points or [], max_marks=None,
             topic_id=UUID(int=0), source_chunk_ids=[],
         )
 
@@ -149,7 +149,8 @@ def _grading_tasks(raw_tasks: list[Any] | None, title: str, instructions: str) -
         try:
             tasks.append(AssignmentTask.model_validate(raw))
         except ValidationError:
-            tasks.append(partial(*task_text(raw, position)))
+            points = raw.get("expected_solution_points") if isinstance(raw, dict) else None
+            tasks.append(partial(*task_text(raw, position), points if isinstance(points, list) else None))
     return tasks or [partial(title, instructions)]
 
 
@@ -365,6 +366,48 @@ def build_default_handlers(
         warnings = await _missing_questions(sf, quiz_id, mcq_count + fill_blank_count)
         return {"quiz_id": str(quiz_id), "warnings": warnings + await _uneven_options(sf, quiz_id)}
 
+    async def _handle_rewrite_task(
+        payload: dict[str, Any], sf: async_sessionmaker[AsyncSession]
+    ) -> dict[str, Any]:
+        from app.ai.assignments.pipeline import AssignmentLLMAdapter, rewrite_task
+
+        assignment_id, index = UUID(str(payload["assignment_id"])), int(payload["task_number"]) - 1
+
+        async def current(session: AsyncSession, lock: bool = False) -> Assignment:
+            row = await session.get(Assignment, assignment_id, with_for_update=lock)
+            if row is None:
+                raise JobRefused("This assignment no longer exists.")
+            if row.status != "draft":
+                raise JobRefused("The assignment is published. Unpublish it to rewrite a task.")
+            if index >= len(row.tasks or []):
+                raise JobRefused("This task is no longer in the assignment.")
+            return row
+
+        async with sf() as session:
+            row = await current(session)
+            course_id, tasks = row.course_id, list(row.tasks)
+            topic = tasks[index].get("topic_id") if isinstance(tasks[index], dict) else None
+            known = set(await topic_scope(session, course_id, []))
+            topic_ids = [UUID(topic)] if topic and UUID(topic) in known else sorted(known)
+
+        llm = assignment_llm_factory(course_id) if assignment_llm_factory else AssignmentLLMAdapter(course_id)
+        task = await rewrite_task(
+            tasks=[task_text(t, n) for n, t in enumerate(tasks, start=1)],
+            index=index,
+            hint=payload.get("hint"),
+            chunks=await _SessionTopicRetriever(sf).get_topic_chunks(course_id, topic_ids),
+            llm=llm,
+        )
+        async with sf() as session:
+            row = await current(session, lock=True)
+            if row.tasks != tasks:
+                raise JobRefused("You changed the tasks while the AI was writing. Your version was kept.")
+            marks = tasks[index].get("max_marks") if isinstance(tasks[index], dict) else None
+            new = {**task.model_dump(mode="json", exclude_none=True), **({"max_marks": marks} if marks else {})}
+            row.tasks = [*tasks[:index], new, *tasks[index + 1 :]]
+            await session.commit()
+        return {"assignment_id": str(assignment_id), "task_number": index + 1}
+
     async def handle_assignment_generation(
         payload: dict[str, Any],
         created_by: UUID | None,
@@ -373,6 +416,9 @@ def build_default_handlers(
         from app.ai.assignments.pipeline import AssignmentLLMAdapter, generate_assignment
 
         sf = _sf()
+        if payload.get("assignment_id"):
+            return await _handle_rewrite_task(payload, sf)
+
         user_id = _require_created_by(created_by, "assignment_generation")
         course_id = UUID(str(payload["course_id"]))
         topic_ids = [UUID(str(t)) for t in payload["topic_ids"]]
@@ -437,6 +483,8 @@ def build_default_handlers(
             )
             if not criteria_rows:
                 raise ValueError(f"Assignment {assignment_id} has no marking criteria.")
+            if payload.get("submission_text") and sub_row.text_answer not in (None, payload["submission_text"]):
+                return {"feedback_id": None, "replaced": True}  # newer work has its own job
 
             course_id = assignment_row.course_id
             submission_text = str(payload.get("submission_text") or sub_row.text_answer or "")
@@ -463,7 +511,7 @@ def build_default_handlers(
             if assignment_llm_factory
             else AssignmentLLMAdapter(course_id)
         )
-        repository = SQLAssignmentRepository(sf)
+        repository = SQLAssignmentRepository(sf, graded_text=sub_row.text_answer)
 
         try:
             evaluation, feedback_id = await evaluate_assignment_submission(
