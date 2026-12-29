@@ -96,7 +96,7 @@ The course notes in `seed/material/` were written for this repository. Replace t
 |---|---|
 | `pytest` | API, database rules and AI code. Needs a local, empty test database in `DATABASE_URL` |
 | `cd frontend && npx playwright test` | Website screens with sample data |
-| `scripts/run_journey.sh` | Website, API, worker and database together, with a stand-in for the AI model |
+| `scripts/run_journey.sh` | Website, API, worker and database together, with a stand-in for the AI model (14 browser tests, about 90 seconds) |
 | `scripts/run_journey.sh real` | The same with the AI provider from `.env` |
 | `python -m scripts.load_check URL` | 20 learners at once; 95% of requests must finish within 300 ms. Demo data only |
 | `python -m scripts.tutor_check URL` | 10 prepared tutor questions with sources, 5 it must refuse. Demo data and real AI |

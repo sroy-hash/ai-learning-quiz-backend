@@ -24,26 +24,32 @@ JWT access tokens contain `sub` (`user_id`), `role` (`super_admin | admin | trai
 | Retrieval | `POST /api/v1/courses/{course_id}/search` | Staff |
 | Quizzes | `GET /api/v1/courses/{course_id}/quizzes` | Enrolled / Staff (learners see `published` only) |
 | Quizzes | `POST /api/v1/courses/{course_id}/quizzes/generate` | Staff (`202` + `ai_jobs` row) |
-| Quizzes | `GET/PUT/DELETE /api/v1/quizzes/{quiz_id}` | Staff (learners get `published` only on `GET`) |
+| Quizzes | `GET/PUT/DELETE /api/v1/quizzes/{quiz_id}` | Staff (learners open a quiz only through an attempt) |
 | Quizzes | `POST /api/v1/quizzes/{quiz_id}/publish` | Staff |
 | Quizzes | `POST /api/v1/quizzes/{quiz_id}/unpublish` | Staff |
-| Quizzes | `GET /api/v1/quizzes/{quiz_id}/export` | Staff (CSV with formula-injection escaping) |
+| Quizzes | `GET /api/v1/quizzes/{quiz_id}/export` | Staff (`?format=csv` with formula-injection escaping, or `?format=json`) |
+| Quizzes | `POST /api/v1/quizzes/{quiz_id}/duplicate` | Staff (a new draft; the way to change a quiz that learners have taken) |
+| Quizzes | `POST /api/v1/quizzes/{quiz_id}/questions/reorder` | Staff (all `question_ids` in the new order) |
 | Attempts | `POST /api/v1/quizzes/{quiz_id}/attempts` | Enrolled |
 | Attempts | `PUT /api/v1/attempts/{attempt_id}/answers` | Owner |
 | Attempts | `POST /api/v1/attempts/{attempt_id}/submit` | Owner |
 | Attempts | `GET /api/v1/attempts/{attempt_id}` | Owner / Staff |
+| Attempts | `DELETE /api/v1/attempts/{attempt_id}` | Staff (the learner may take the quiz again) |
 | Assignments | `POST /api/v1/courses/{course_id}/assignments/generate` | Staff (`202`) |
+| Assignments | `POST /api/v1/courses/{course_id}/assignments` | Staff (written by hand, starts as a draft) |
+| Assignments | `POST /api/v1/assignments/{assignment_id}/tasks/{number}/regenerate` | Staff (`202`) |
 | Assignments | `GET /api/v1/courses/{course_id}/assignments` | Enrolled / Staff |
 | Assignments | `GET /api/v1/assignments/{assignment_id}` | Enrolled / Staff (`model_answer` & criteria hidden from learners) |
 | Assignments | `POST /api/v1/assignments/{assignment_id}/publish` | Staff |
-| Assignments | `POST /api/v1/assignments/{assignment_id}/submissions` | Enrolled (`202` grading job) |
+| Assignments | `POST /api/v1/assignments/{assignment_id}/submissions` | Enrolled (`202` grading job; sending again replaces the work until it is graded or due) |
 | Assignments | `GET /api/v1/assignments/{assignment_id}/submissions` | Staff |
-| Assignments | `PATCH /api/v1/submissions/{submission_id}/grade` | Staff (enforces `max_marks`) |
+| Assignments | `PATCH /api/v1/submissions/{submission_id}/grade` | Staff (enforces `max_marks`; `409` if `submitted_at` is not the current version) |
 | Tutor | `POST/GET /api/v1/courses/{course_id}/tutor/conversations` | Enrolled / Staff |
 | Tutor | `GET/DELETE /api/v1/tutor/conversations/{conversation_id}` | Owner |
 | Tutor | `POST /api/v1/tutor/conversations/{conversation_id}/messages` | Owner (buffered-validated SSE: `token`, `citations`, `done`) |
 | Jobs | `GET /api/v1/jobs/{job_id}` | Authenticated |
 | Evaluation | `GET/POST /api/v1/courses/{course_id}/eval-cases` | Staff |
+| Evaluation | `PUT/DELETE /api/v1/eval-cases/{case_id}` | Staff |
 | Evaluation | `POST /api/v1/courses/{course_id}/evaluations` | Staff (`202`) |
 | Evaluation | `GET /api/v1/evaluations` | Staff |
 | Analytics | `GET /api/v1/analytics/quizzes/{quiz_id}` | Staff |

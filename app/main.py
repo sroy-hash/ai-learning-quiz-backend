@@ -107,6 +107,12 @@ from app.core.logging import (
 from app.core.openapi_examples import add_examples
 from app.services.usage import close_usage_sink, install_usage_sink
 
+SECURITY_HEADERS = [
+    (b"x-content-type-options", b"nosniff"),  # a file is never run as something else
+    (b"x-frame-options", b"DENY"),  # no other website can show this one inside itself
+    (b"referrer-policy", b"no-referrer"),  # links with a reset or invitation code do not reach other sites
+]
+
 
 class RequestIdMiddleware:
     """Attach a unique request ID to every HTTP request."""
@@ -134,6 +140,8 @@ class RequestIdMiddleware:
                 headers.append(
                     (b"x-request-id", request_id.encode("ascii"))
                 )
+                present = {key.lower() for key, _ in headers}
+                headers.extend(h for h in SECURITY_HEADERS if h[0] not in present)
 
                 message["headers"] = headers
 
