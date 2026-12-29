@@ -34,6 +34,7 @@ from app.repositories.ai_adapters import (
     SQLQuizRepository,
 )
 from app.repositories.evaluation import save_evaluation_result
+from app.services.courses import topic_scope
 
 logger = logging.getLogger(__name__)
 
@@ -51,12 +52,13 @@ _REQUIRED_JOB_TYPES = (
 class _SessionTopicRetriever:
     """Short-lived-session wrapper around ``SQLTopicChunkRepository``."""
 
-    def __init__(self, session_factory: async_sessionmaker[AsyncSession]) -> None:
+    def __init__(self, session_factory: async_sessionmaker[AsyncSession], document_ids: list[UUID] | None = None) -> None:
         self._session_factory = session_factory
+        self._document_ids = document_ids or []
 
     async def get_topic_chunks(self, course_id: UUID, topic_ids: list[UUID]):
         async with self._session_factory() as session:
-            adapter = TopicRetrieverAdapter(SQLTopicChunkRepository(session))
+            adapter = TopicRetrieverAdapter(SQLTopicChunkRepository(session, self._document_ids))
             return await adapter.get_topic_chunks(course_id, topic_ids)
 
 
@@ -89,23 +91,24 @@ class _SessionChunkRepository:
 
 
 def _orm_question_to_schema(q: Question, source_chunk_ids: list[UUID]) -> MCQQuestion | FillBlankQuestion:
+    """A question written by hand may have no topic, explanation or source; stand-ins take their place."""
     if q.type == "mcq":
         return MCQQuestion(
             type="mcq",
             text=q.text,
             options=list(q.options or []),
             correct_index=int(q.correct_index or 0),
-            explanation=q.explanation or "",
-            topic_id=q.topic_id,
-            source_chunk_ids=source_chunk_ids,
+            explanation=q.explanation or "-",
+            topic_id=q.topic_id or q.course_id,
+            source_chunk_ids=source_chunk_ids or [q.id],
         )
     return FillBlankQuestion(
         type="fill_blank",
         text=q.text,
         accepted_answers=list(q.accepted_answers or []),
-        explanation=q.explanation or "",
-        topic_id=q.topic_id,
-        source_chunk_ids=source_chunk_ids,
+        explanation=q.explanation or "-",
+        topic_id=q.topic_id or q.course_id,
+        source_chunk_ids=source_chunk_ids or [q.id],
     )
 
 
@@ -253,7 +256,7 @@ def build_default_handlers(
             accepted_schemas = [
                 _orm_question_to_schema(s, sources_by_q.get(s.id, []))
                 for s in siblings
-                if s.id != target.id and s.topic_id is not None and sources_by_q.get(s.id)
+                if s.id != target.id
             ]
             existing_embs_stmt = select(Question.embedding).where(
                 Question.course_id == course_id,
@@ -265,13 +268,10 @@ def build_default_handlers(
                 for vec in (await session.execute(existing_embs_stmt)).scalars().all()
                 if vec is not None
             ]
-            topic_id = target.topic_id
-
-        if topic_id is None:
-            raise JobRefused("Choose a topic for this question and save it, so the AI knows which material to use.")
+            topic_ids = await topic_scope(session, course_id, [target.topic_id] if target.topic_id else [])
 
         retriever = _SessionTopicRetriever(sf)
-        chunks = await retriever.get_topic_chunks(course_id, [topic_id])
+        chunks = await retriever.get_topic_chunks(course_id, topic_ids)
         if not chunks:
             raise JobRefused("There is no ready learning material for the topic of this question.")
 
@@ -307,7 +307,7 @@ def build_default_handlers(
             if _question_content(target) != before:
                 raise JobRefused("You changed the question while the AI was writing. Your version was kept.")
             target.text = replacement.text
-            target.topic_id = replacement.topic_id
+            target.topic_id = replacement.topic_id if replacement.topic_id != course_id else None
             target.options = list(replacement.options) if isinstance(replacement, MCQQuestion) else None
             target.correct_index = replacement.correct_index if isinstance(replacement, MCQQuestion) else None
             target.accepted_answers = (
@@ -339,8 +339,8 @@ def build_default_handlers(
         topic_ids = [UUID(str(t)) for t in payload["topic_ids"]]
         mcq_count, fill_blank_count = _parse_quiz_counts(payload)
 
-        retriever = _SessionTopicRetriever(sf)
-        repository = SQLQuizRepository(sf)
+        retriever = _SessionTopicRetriever(sf, [UUID(str(d)) for d in payload.get("document_ids", [])])
+        repository = SQLQuizRepository(sf, title=payload.get("title"))
         llm = quiz_llm_factory(course_id) if quiz_llm_factory else QuizLLMAdapter(course_id)
         judge = quiz_semantic_judge_factory(course_id) if quiz_semantic_judge_factory else None
 

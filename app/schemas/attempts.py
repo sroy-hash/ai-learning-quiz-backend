@@ -9,6 +9,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from app.schemas.quizzes import SourcePassage
+
 
 class AnswerItem(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -46,6 +48,8 @@ class AttemptStart(BaseModel):
     started_at: datetime
     time_limit_minutes: int | None
     due_at: datetime | None
+    # Counted by the server, so a computer with a wrong clock still shows the right time. Null: no limit.
+    seconds_left: int | None = None
     questions: list[AttemptQuestion]
 
 
@@ -58,6 +62,7 @@ class QuestionResult(AttemptQuestion):
     correct_index: int | None = None
     accepted_answers: list[str] | None = None
     explanation: str | None = None
+    sources: list[SourcePassage] = []
 
 
 class AttemptSummary(BaseModel):
@@ -71,6 +76,7 @@ class AttemptSummary(BaseModel):
     score: float | None
     max_score: float | None
     is_late: bool
+    seconds_left: int | None = None
 
 
 class AttemptResult(AttemptSummary):

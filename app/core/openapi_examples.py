@@ -64,6 +64,7 @@ EXAMPLES: dict[str, dict[str, Any]] = {
     },
     "QuizUpdate": _QUIZ,
     "RefreshRequest": {"refresh_token": "the-refresh-token-from-login"},
+    "QuestionOrder": {"question_ids": ["3fa85f64-5717-4562-b3fc-2c963f66afa6"]},
     "RegenerateRequest": {"hint": "Ask about the overlap instead"},
     "ResetPasswordRequest": {"token": "token-from-the-link", "password": "a-new-long-password"},
     "SearchRequest": {"query": "overlap between chunks", "top_k": 5, "mode": "hybrid"},

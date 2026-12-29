@@ -119,8 +119,9 @@ class SQLIngestionChunkRepository:
 class SQLQuizRepository:
     """Implements ``app.ai.quiz.dependencies.QuizRepository`` against ``quizzes``, ``questions``, ``question_sources``."""
 
-    def __init__(self, session_factory: SessionMaker) -> None:
+    def __init__(self, session_factory: SessionMaker, title: str | None = None) -> None:
         self._session_factory = session_factory
+        self._title = title
 
     async def get_existing_question_embeddings(self, course_id: UUID) -> list[list[float]]:
         async with self._session_factory() as session:
@@ -151,7 +152,7 @@ class SQLQuizRepository:
         async with self._session_factory() as session:
             quiz_row = Quiz(
                 course_id=course_id,
-                title=f"Generated {difficulty.title()} Quiz",
+                title=self._title or f"Generated {difficulty.title()} Quiz",
                 difficulty=difficulty,
                 status="draft",
                 created_by=created_by,
@@ -168,7 +169,7 @@ class SQLQuizRepository:
                 q_row = Question(
                     quiz_id=quiz_row.id,
                     course_id=course_id,
-                    topic_id=q.topic_id,
+                    topic_id=q.topic_id if q.topic_id != course_id else None,  # material without a topic
                     position=position,
                     type=q.type,
                     text=q.text,

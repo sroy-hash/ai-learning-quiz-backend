@@ -5,7 +5,8 @@ from uuid import UUID
 from sqlalchemy import Select, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.quizzes import Attempt, Question, Quiz
+from app.models.content import Document, DocumentChunk
+from app.models.quizzes import Attempt, Question, QuestionSource, Quiz
 
 
 def quizzes_query(course_id: UUID, status: str | None) -> Select:
@@ -41,3 +42,24 @@ async def next_position(session: AsyncSession, quiz_id: UUID) -> int:
 async def has_attempts(session: AsyncSession, quiz_id: UUID) -> bool:
     stmt = select(Attempt.id).where(Attempt.quiz_id == quiz_id).limit(1)
     return await session.scalar(stmt) is not None
+
+
+async def sources(session: AsyncSession, quiz_id: UUID) -> dict[UUID, list[dict]]:
+    """The passages each question was written from."""
+    stmt = (
+        select(
+            QuestionSource.question_id, DocumentChunk.id, Document.filename, DocumentChunk.page_number,
+            DocumentChunk.content,
+        )
+        .join(Question, Question.id == QuestionSource.question_id)
+        .join(DocumentChunk, DocumentChunk.id == QuestionSource.chunk_id)
+        .join(Document, Document.id == DocumentChunk.document_id)
+        .where(Question.quiz_id == quiz_id)
+        .order_by(Document.filename, DocumentChunk.chunk_index)
+    )
+    out: dict[UUID, list[dict]] = {}
+    for question_id, chunk_id, document, page, content in (await session.execute(stmt)).all():
+        out.setdefault(question_id, []).append(
+            {"chunk_id": chunk_id, "document": document, "page": page, "content": content}
+        )
+    return out

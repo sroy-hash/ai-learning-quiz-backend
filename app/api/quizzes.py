@@ -13,6 +13,8 @@ Endpoints (Backend Team Guide, API specification):
   PUT /quizzes/{quiz_id}/questions/{question_id} (A,T)
   DELETE /quizzes/{quiz_id}/questions/{question_id} (A,T)
   POST /quizzes/{quiz_id}/questions/{question_id}/regenerate (A,T)
+  POST /quizzes/{quiz_id}/questions/reorder (A,T)
+  POST /quizzes/{quiz_id}/duplicate (A,T)
   POST /quizzes/{quiz_id}/publish (A,T)
   POST /quizzes/{quiz_id}/unpublish (A,T)
   GET /quizzes/{quiz_id}/export (A,T) [Stretch]
@@ -31,6 +33,7 @@ from app.schemas.common import Page, PageParams, pagination
 from app.schemas.documents import JobAccepted
 from app.schemas.quizzes import (
     QuestionCreate,
+    QuestionOrder,
     QuestionOut,
     QuestionUpdate,
     QuizCreate,
@@ -138,6 +141,18 @@ async def regenerate(
     return await service.regenerate(db, user, quiz_id, question_id, body.hint if body else None)
 
 
+@router.post("/quizzes/{quiz_id}/questions/reorder", response_model=QuizDetail)
+async def reorder(
+    quiz_id: UUID, body: QuestionOrder, user: CurrentUser = Depends(staff), db: AsyncSession = Depends(get_session)
+):
+    return await service.reorder(db, user, quiz_id, body.question_ids)
+
+
+@router.post("/quizzes/{quiz_id}/duplicate", response_model=QuizDetail, status_code=201)
+async def duplicate(quiz_id: UUID, user: CurrentUser = Depends(staff), db: AsyncSession = Depends(get_session)):
+    return await service.duplicate(db, user, quiz_id)
+
+
 @router.post("/quizzes/{quiz_id}/publish", response_model=QuizDetail)
 async def publish(quiz_id: UUID, user: CurrentUser = Depends(staff), db: AsyncSession = Depends(get_session)):
     return await service.publish(db, user, quiz_id)
@@ -151,10 +166,11 @@ async def unpublish(quiz_id: UUID, user: CurrentUser = Depends(staff), db: Async
 @router.get("/quizzes/{quiz_id}/export")
 async def export(
     quiz_id: UUID,
-    format: Literal["csv"] = Query("csv"),
+    format: Literal["csv", "json"] = Query("csv"),
     user: CurrentUser = Depends(staff),
     db: AsyncSession = Depends(get_session),
 ):
-    body = await service.export_csv(db, user, quiz_id)
-    headers = {"Content-Disposition": f'attachment; filename="quiz-{quiz_id}.csv"'}
-    return Response(body, media_type="text/csv; charset=utf-8", headers=headers)
+    body = await (service.export_json if format == "json" else service.export_csv)(db, user, quiz_id)
+    headers = {"Content-Disposition": f'attachment; filename="quiz-{quiz_id}.{format}"'}
+    kind = "application/json" if format == "json" else "text/csv; charset=utf-8"
+    return Response(body, media_type=kind, headers=headers)

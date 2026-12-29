@@ -1,5 +1,6 @@
 """Attempts and marking: database queries aligned to ``01_schema.sql`` v2."""
 
+from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import Select, select
@@ -11,6 +12,17 @@ from app.models.quizzes import Attempt, AttemptAnswer, Quiz
 async def get_attempt(session: AsyncSession, attempt_id: UUID, lock: bool = False) -> Attempt | None:
     stmt = select(Attempt).where(Attempt.id == attempt_id)
     return await session.scalar(stmt.with_for_update() if lock else stmt)
+
+
+async def expired(session: AsyncSession, before: datetime, *where) -> list[Attempt]:
+    stmt = (
+        select(Attempt)
+        .join(Quiz, Quiz.id == Attempt.quiz_id)
+        .where(Attempt.status == "in_progress", Attempt.expires_at < before, *where)
+        .limit(100)
+        .with_for_update(of=Attempt, skip_locked=True)
+    )
+    return list(await session.scalars(stmt))
 
 
 async def answers(session: AsyncSession, attempt_id: UUID) -> dict[UUID, AttemptAnswer]:

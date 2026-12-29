@@ -69,10 +69,15 @@ class SQLCourseTopicsRepository:
 
 
 class SQLTopicChunkRepository:
-    """Implements ``TopicChunkRepositoryProtocol`` against ``documents`` + ``document_chunks``."""
+    """Implements ``TopicChunkRepositoryProtocol`` against ``documents`` + ``document_chunks``.
 
-    def __init__(self, session: AsyncSession) -> None:
+    A document without a topic counts under the id of its course, so "all material" can include it.
+    ``document_ids`` narrows the result to those files.
+    """
+
+    def __init__(self, session: AsyncSession, document_ids: Sequence[UUID] = ()) -> None:
         self._session = session
+        self._document_ids = list(document_ids)
 
     async def get_chunks_for_topics(
         self,
@@ -82,8 +87,9 @@ class SQLTopicChunkRepository:
     ) -> list[TopicChunkRecord]:
         if not topic_ids:
             return []
+        topic = func.coalesce(Document.topic_id, Document.course_id)
         stmt = (
-            select(DocumentChunk, Document.filename, Document.topic_id, Document.status)
+            select(DocumentChunk, Document.filename, topic, Document.status)
             .join(
                 Document,
                 (Document.id == DocumentChunk.document_id)
@@ -91,11 +97,13 @@ class SQLTopicChunkRepository:
             )
             .where(
                 DocumentChunk.course_id == course_id,
-                Document.topic_id.in_(list(topic_ids)),
+                topic.in_(list(topic_ids)),
                 Document.status == "ready",
             )
             .order_by(DocumentChunk.document_id.asc(), DocumentChunk.chunk_index.asc())
         )
+        if self._document_ids:
+            stmt = stmt.where(Document.id.in_(self._document_ids))
         rows = (await self._session.execute(stmt)).all()
         return [
             TopicChunkRecord(

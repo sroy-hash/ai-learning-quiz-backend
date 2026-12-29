@@ -25,7 +25,7 @@ from app.repositories import jobs as job_repo
 from app.repositories.courses import paginate
 from app.schemas.common import Page, PageParams, pagination
 from app.services import storage
-from app.services.courses import require_course, require_topics
+from app.services.courses import require_course, topic_scope
 
 router = APIRouter(prefix="", tags=["assignments"])
 router.dependencies.append(Depends(rate_limit()))
@@ -34,7 +34,7 @@ MAX_ANSWER_CHARS = 10_000
 
 
 class AssignmentGenerateRequest(BaseModel):
-    topic_ids: list[UUID] = Field(min_length=1)
+    topic_ids: list[UUID] = Field([], max_length=50)  # none: all material of the course
     task_count: int = Field(default=1, ge=1, le=10)
     difficulty: str = Field(default="medium", pattern="^(easy|medium|hard)$")
     learning_objectives: list[str] = Field(min_length=1)
@@ -106,7 +106,7 @@ async def enqueue_assignment_generation(
     session: AsyncSession = Depends(get_session),
 ) -> dict:
     await require_course(session, user, course_id)
-    await require_topics(session, course_id, body.topic_ids)
+    topic_ids = await topic_scope(session, course_id, body.topic_ids)
     job = await job_repo.enqueue_job(
         session,
         job_type="assignment_generation",
@@ -114,7 +114,7 @@ async def enqueue_assignment_generation(
         created_by=user.user_id,
         payload={
             "course_id": str(course_id),
-            "topic_ids": [str(t) for t in body.topic_ids],
+            "topic_ids": [str(t) for t in topic_ids],
             "task_count": body.task_count,
             "difficulty": body.difficulty,
             "learning_objectives": body.learning_objectives,

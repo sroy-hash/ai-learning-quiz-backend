@@ -3,8 +3,10 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.dependencies import CurrentUser
+from app.models.quizzes import Quiz
 from app.repositories import workspace as repo
 from app.schemas.workspace import WorkspaceOut
+from app.services.attempts import close_expired
 
 
 async def load(session: AsyncSession, user: CurrentUser) -> WorkspaceOut:
@@ -13,6 +15,7 @@ async def load(session: AsyncSession, user: CurrentUser) -> WorkspaceOut:
     owner = user.user_id if user.role == "trainer" else None
     courses = await repo.courses(session, learner, owner)
     ids = [c["id"] for c in courses]
+    await close_expired(session, Quiz.course_id.in_(ids))
     if user.is_staff:
         enrolled = await repo.enrolled_users(session, ids)
         for course in courses:

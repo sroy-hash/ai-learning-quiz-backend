@@ -3,6 +3,7 @@
 Field lists are agreed in days 1-2 and published through the generated OpenAPI file.
 """
 
+import re
 from datetime import datetime
 from typing import Annotated, Literal, Self
 from uuid import UUID
@@ -42,11 +43,22 @@ class QuestionCreate(_In):
                 raise ValueError("mcq needs correct_index and no accepted_answers")
         elif not self.accepted_answers or self.options is not None or self.correct_index is not None:
             raise ValueError("fill_blank needs accepted_answers only")
+        elif len(re.findall(r"_{2,}", self.text)) != 1:
+            raise ValueError("The sentence needs exactly one gap, written as ____")
         return self
 
 
 class QuestionUpdate(QuestionCreate):
     """PUT replaces the whole question."""
+
+
+class SourcePassage(BaseModel):
+    """The course material a question was written from."""
+
+    chunk_id: UUID
+    document: str
+    page: int | None
+    content: str
 
 
 class QuestionOut(_Out):
@@ -61,6 +73,7 @@ class QuestionOut(_Out):
     accepted_answers: list[str] | None
     explanation: str | None
     points: float
+    sources: list[SourcePassage] = []
 
 
 class QuizUpdate(_In):
@@ -91,24 +104,33 @@ class QuizOut(_Out):
 
 
 class QuizDetail(QuizOut):
+    # Learners have answered it: only the wording may still change.
+    locked: bool = False
     questions: list[QuestionOut]
 
 
 class QuestionCounts(_In):
-    mcq: int = Field(0, ge=0, le=30)
-    fill_blank: int = Field(0, ge=0, le=30)
+    mcq: int = Field(0, ge=0, le=50)
+    fill_blank: int = Field(0, ge=0, le=50)
 
     @model_validator(mode="after")
     def some(self) -> Self:
-        if not 1 <= self.mcq + self.fill_blank <= 30:
-            raise ValueError("Ask for 1 to 30 questions in total")
+        if not 1 <= self.mcq + self.fill_blank <= 50:
+            raise ValueError("Ask for 1 to 50 questions in total")
         return self
 
 
 class QuizGenerateRequest(_In):
-    topic_ids: list[UUID] = Field(min_length=1, max_length=50)
+    # No topic: all material of the course. No file: every file of those topics.
+    topic_ids: list[UUID] = Field([], max_length=50)
+    document_ids: list[UUID] = Field([], max_length=50)
+    title: str = Field("", max_length=200)
     question_counts: QuestionCounts
     difficulty: Difficulty = "medium"
+
+
+class QuestionOrder(_In):
+    question_ids: list[UUID] = Field(min_length=1, max_length=200)
 
 
 class RegenerateRequest(_In):

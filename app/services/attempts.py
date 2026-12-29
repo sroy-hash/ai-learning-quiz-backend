@@ -1,5 +1,6 @@
 """Attempts and marking: business rules and ownership checks aligned to ``01_schema.sql`` v2."""
 
+import math
 import random
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -24,7 +25,11 @@ from app.schemas.attempts import (
 )
 from app.schemas.common import Page, PageParams
 from app.services.courses import require_course
+from app.services.marking import normalise
 from app.services.quizzes import require_quiz, require_quiz_access
+
+# The browser hands the quiz in when the clock reaches zero; that request may need a moment to arrive.
+GRACE = timedelta(seconds=15)
 
 
 def _public(q: Question) -> dict:
@@ -36,14 +41,24 @@ async def _ordered(session: AsyncSession, attempt: Attempt) -> list[Question]:
     return [by_id[i] for i in attempt.question_order if i in by_id]
 
 
+def _deadline(attempt: Attempt, quiz: Quiz) -> datetime | None:
+    """Fixed at the start: the time limit or the due date, whichever comes first."""
+    if attempt.expires_at:
+        return attempt.expires_at
+    ends = [quiz.due_at] if quiz.due_at else []
+    if quiz.time_limit_minutes:
+        ends.append(attempt.started_at + timedelta(minutes=quiz.time_limit_minutes))
+    return min(ends, default=None)
+
+
 def _is_late(attempt: Attempt, quiz: Quiz) -> bool:
-    """Past the due date or the time limit."""
-    end = attempt.submitted_at
-    if end is None:
-        return False
-    limit = quiz.time_limit_minutes
-    over_time = limit is not None and end > attempt.started_at + timedelta(minutes=limit)
-    return over_time or (quiz.due_at is not None and end > quiz.due_at)
+    end = _deadline(attempt, quiz)
+    return bool(end and attempt.submitted_at and attempt.submitted_at > end + GRACE)
+
+
+def _seconds_left(attempt: Attempt, quiz: Quiz, now: datetime) -> int | None:
+    end = _deadline(attempt, quiz)
+    return None if end is None else max(0, math.ceil((end - now).total_seconds()))
 
 
 def _summary(attempt: Attempt, quiz: Quiz) -> AttemptSummary:
@@ -58,6 +73,7 @@ def _summary(attempt: Attempt, quiz: Quiz) -> AttemptSummary:
         score=float(attempt.score) if attempt.score is not None else None,
         max_score=float(attempt.max_score) if attempt.max_score is not None else None,
         is_late=_is_late(attempt, quiz),
+        seconds_left=None if attempt.submitted_at else _seconds_left(attempt, quiz, datetime.now(UTC)),
     )
 
 
@@ -66,19 +82,25 @@ async def start(session: AsyncSession, user: CurrentUser, quiz_id: UUID) -> Atte
     await require_course(session, user, quiz.course_id)
     if quiz.status != "published":
         raise NotFound("Quiz not found")
-    if quiz.due_at and datetime.now(UTC) > quiz.due_at:
+    now = await session.scalar(select(func.now()))
+    if quiz.due_at and now > quiz.due_at:
         raise Conflict("The due date for this quiz has passed")
     questions = await quiz_repo.list_questions(session, quiz_id)
     random.shuffle(questions)
     attempt = Attempt(
-        quiz_id=quiz_id, user_id=user.user_id, question_order=[str(q.id) for q in questions]
+        quiz_id=quiz_id, user_id=user.user_id, question_order=[str(q.id) for q in questions], started_at=now
     )
+    attempt.expires_at = _deadline(attempt, quiz)
     session.add(attempt)
     try:
         await session.flush()
     except IntegrityError as exc:  # unique (quiz_id, user_id), also covers two simultaneous requests
         await session.rollback()
-        raise Conflict("You have already attempted this quiz") from exc
+        earlier = await session.scalar(
+            select(Attempt).where(Attempt.quiz_id == quiz_id, Attempt.user_id == user.user_id)
+        )
+        details = [{"attempt_id": str(earlier.id), "status": earlier.status}] if earlier else []
+        raise Conflict("You have already attempted this quiz", details) from exc
     await session.refresh(attempt)
     result_out = AttemptStart(
         id=attempt.id,
@@ -86,6 +108,7 @@ async def start(session: AsyncSession, user: CurrentUser, quiz_id: UUID) -> Atte
         started_at=attempt.started_at,
         time_limit_minutes=quiz.time_limit_minutes,
         due_at=quiz.due_at,
+        seconds_left=_seconds_left(attempt, quiz, now),
         questions=[AttemptQuestion(**_public(q)) for q in questions],
     )
     await session.commit()
@@ -106,6 +129,9 @@ async def _require_own_open(session: AsyncSession, user: CurrentUser, attempt_id
 
 async def save_answers(session: AsyncSession, user: CurrentUser, attempt_id: UUID, body: AnswerSave) -> None:
     attempt = await _require_own_open(session, user, attempt_id)
+    end = _deadline(attempt, await require_quiz(session, attempt.quiz_id))
+    if end and await session.scalar(select(func.now())) > end + GRACE:
+        raise Conflict("The time is up, so answers can no longer be changed")
     questions = {q.id: q for q in await _ordered(session, attempt)}
     existing = await repo.answers(session, attempt_id)
     for item in body.answers:
@@ -128,20 +154,15 @@ async def save_answers(session: AsyncSession, user: CurrentUser, attempt_id: UUI
     await session.commit()
 
 
-def _normalise(text: str) -> str:
-    return " ".join(text.split()).casefold()
-
-
 def is_correct(question: Question, answer: dict) -> bool:
     if question.type == "mcq":
         return answer.get("selected_index") == question.correct_index
-    return _normalise(answer.get("text", "")) in {_normalise(a) for a in question.accepted_answers or []}
+    given = normalise(answer.get("text", ""))
+    return bool(given) and given in {normalise(a) for a in question.accepted_answers or []}
 
 
-async def submit(session: AsyncSession, user: CurrentUser, attempt_id: UUID) -> AttemptResult:
-    """Marking happens here, on the server, from saved answers. Late work is accepted and flagged."""
-    attempt = await _require_own_open(session, user, attempt_id)
-    saved = await repo.answers(session, attempt_id)
+async def _mark(session: AsyncSession, attempt: Attempt, submitted_at: datetime) -> None:
+    saved = await repo.answers(session, attempt.id)
     score, maximum = Decimal(0), Decimal(0)
     for q in await _ordered(session, attempt):
         maximum += q.points
@@ -150,14 +171,44 @@ async def submit(session: AsyncSession, user: CurrentUser, attempt_id: UUID) -> 
             row.is_correct = is_correct(q, row.answer)
             row.points_awarded = q.points if row.is_correct else Decimal(0)
             score += row.points_awarded
-    submitted_at = await session.scalar(select(func.now()))
     attempt.status, attempt.score, attempt.max_score = "submitted", score, maximum
     attempt.submitted_at = submitted_at
+
+
+async def submit(session: AsyncSession, user: CurrentUser, attempt_id: UUID) -> AttemptResult:
+    """Marking happens here, on the server, from saved answers. Late work is accepted and flagged."""
+    attempt = await _require_own_open(session, user, attempt_id)
+    await _mark(session, attempt, await session.scalar(select(func.now())))
     await session.commit()
     return await result(session, user, attempt_id)
 
 
+async def close_expired(session: AsyncSession, *where) -> None:
+    """Hand in what learners left open when their time ran out, for example by closing the browser.
+
+    Called before attempts are shown; ``where`` picks the ones about to be shown.
+    """
+    open_attempts = await repo.expired(session, await session.scalar(select(func.now())) - GRACE * 2, *where)
+    for attempt in open_attempts:
+        await _mark(session, attempt, attempt.expires_at)
+    if open_attempts:
+        await session.commit()
+
+
+async def allow_retake(session: AsyncSession, user: CurrentUser, attempt_id: UUID) -> None:
+    """Deletes the attempt with its answers and score, so the learner can start the quiz again."""
+    attempt = await repo.get_attempt(session, attempt_id, lock=True)
+    if attempt is None:
+        raise NotFound("Attempt not found")
+    quiz = await require_quiz_access(session, user, attempt.quiz_id)
+    if quiz.status != "published":
+        raise Conflict("Publish the quiz first, or the learner cannot take it again")
+    await session.delete(attempt)
+    await session.commit()
+
+
 async def result(session: AsyncSession, user: CurrentUser, attempt_id: UUID) -> AttemptResult:
+    await close_expired(session, Attempt.id == attempt_id)
     attempt = await repo.get_attempt(session, attempt_id)
     if attempt is None or (user.role == "learner" and attempt.user_id != user.user_id):
         raise NotFound("Attempt not found")
@@ -166,6 +217,7 @@ async def result(session: AsyncSession, user: CurrentUser, attempt_id: UUID) -> 
         await require_course(session, user, quiz.course_id)
     saved = await repo.answers(session, attempt_id)
     submitted = attempt.status == "submitted"
+    sources = await quiz_repo.sources(session, attempt.quiz_id) if submitted else {}
     items = []
     for q in await _ordered(session, attempt):
         row = saved.get(q.id)
@@ -177,6 +229,7 @@ async def result(session: AsyncSession, user: CurrentUser, attempt_id: UUID) -> 
                 "correct_index": q.correct_index,
                 "accepted_answers": q.accepted_answers,
                 "explanation": q.explanation,
+                "sources": sources.get(q.id, []),
             }
         items.append(QuestionResult(**data))
     return AttemptResult(**_summary(attempt, quiz).model_dump(), questions=items)
@@ -191,8 +244,10 @@ async def _page(session: AsyncSession, stmt, p: PageParams) -> Page[AttemptSumma
 
 async def for_quiz(session: AsyncSession, user: CurrentUser, quiz_id: UUID, p: PageParams) -> Page[AttemptSummary]:
     await require_quiz_access(session, user, quiz_id)
+    await close_expired(session, Attempt.quiz_id == quiz_id)
     return await _page(session, repo.summaries_query(quiz_id=quiz_id), p)
 
 
 async def mine(session: AsyncSession, user: CurrentUser, p: PageParams) -> Page[AttemptSummary]:
+    await close_expired(session, Attempt.user_id == user.user_id)
     return await _page(session, repo.summaries_query(user_id=user.user_id), p)

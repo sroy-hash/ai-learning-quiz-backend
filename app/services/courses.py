@@ -2,13 +2,14 @@
 
 from uuid import UUID
 
+from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.dependencies import CurrentUser
 from app.core.errors import Conflict, Forbidden, NotFound, ValidationFailed
-from app.models.content import Course, Enrollment, Topic
+from app.models.content import Course, Document, Enrollment, Topic
 from app.repositories import courses as repo
 from app.repositories.admin_users import list_users
 from app.schemas.common import Page, PageParams
@@ -43,6 +44,22 @@ async def require_topics(session: AsyncSession, course_id: UUID, topic_ids: list
     known = {t.id for t in await repo.list_topics(session, course_id)}
     if not set(topic_ids) <= known:
         raise ValidationFailed("Topic does not belong to this course")
+
+
+async def topic_scope(session: AsyncSession, course_id: UUID, topic_ids: list[UUID]) -> list[UUID]:
+    """The chosen topics; none chosen means all material of the course.
+
+    A document without a topic is filed under the course's own id (see SQLTopicChunkRepository).
+    """
+    await require_topics(session, course_id, topic_ids)
+    return topic_ids or [*(t.id for t in await repo.list_topics(session, course_id)), course_id]
+
+
+async def require_documents(session: AsyncSession, course_id: UUID, document_ids: list[UUID]) -> None:
+    """Every chosen file must belong to this course and must have been read by the AI."""
+    stmt = select(Document.id).where(Document.course_id == course_id, Document.status == "ready")
+    if document_ids and not set(document_ids) <= set(await session.scalars(stmt)):
+        raise ValidationFailed("A chosen file is not in this course or is not ready yet")
 
 
 async def list_courses(session: AsyncSession, user: CurrentUser, p: PageParams) -> Page[CourseOut]:

@@ -7,6 +7,7 @@ Endpoints (Backend Team Guide, API specification):
   PUT /attempts/{attempt_id}/answers (L)
   POST /attempts/{attempt_id}/submit (L)
   GET /attempts/{attempt_id} (A,T,L)
+  DELETE /attempts/{attempt_id} (A,T): let the learner take the quiz again
   GET /quizzes/{quiz_id}/attempts (A,T)
   GET /me/attempts (L)
 """
@@ -59,6 +60,13 @@ async def get_attempt(
     db: AsyncSession = Depends(get_session),
 ):
     return await service.result(db, user, attempt_id)
+
+
+@router.delete("/attempts/{attempt_id}", status_code=204)
+async def allow_retake(
+    attempt_id: UUID, user: CurrentUser = Depends(require_role("trainer")), db: AsyncSession = Depends(get_session)
+):
+    await service.allow_retake(db, user, attempt_id)
 
 
 @router.get("/quizzes/{quiz_id}/attempts", response_model=Page[AttemptSummary])
