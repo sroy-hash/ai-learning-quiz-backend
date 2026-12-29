@@ -125,6 +125,22 @@ def tutor(messages: list[dict]) -> str:
     return f"{best[1].rstrip('.')} [{best[2]}]." if best[0] >= 2 else NOT_FOUND
 
 
+def solve(prompt: str) -> dict:
+    """Find the word that makes the sentence of the material complete."""
+    solutions = []
+    for block in re.split(r"^--- Q\d+ ---\nMaterial:\n", prompt, flags=re.M)[1:]:
+        if "\nQuestion: " in block:
+            material, rest = block.rsplit("\nQuestion: ", 1)
+            text, *options = rest.strip().split("\n")
+            line = text.removeprefix("Which word is missing? ")
+            found = [o[0] for o in options if line.replace("...", o[3:]) in material]
+        else:
+            material, text = block.rsplit("\nSentence: ", 1)
+            found = re.findall("(.+?)".join(map(re.escape, text.strip().split("_____"))), material)
+        solutions.append({"index": len(solutions) + 1, "answer": found[0] if len(set(found)) == 1 else "none"})
+    return {"solutions": solutions}
+
+
 def answer(body: dict) -> str:
     prompt = body["messages"][-1]["content"]
     fields = (body.get("format") or {}).get("properties")
@@ -132,12 +148,8 @@ def answer(body: dict) -> str:
         return tutor(body["messages"])
     if "questions" in fields:
         return json.dumps(quiz(prompt))
-    if "verdicts" in fields:
-        labels = [int(n) for n in re.findall(r"^--- Q(\d+) ---$", prompt, re.M)]
-        ok = {"supported_by_source": True, "answer_is_correct": True, "reason": ""}
-        return json.dumps({"verdicts": [{"index": n, **ok} for n in labels]})
-    if "supported_by_source" in fields:
-        return json.dumps({"supported_by_source": True, "answer_is_correct": True, "reason": ""})
+    if "solutions" in fields:
+        return json.dumps(solve(prompt))
     if "rubric" in fields:
         parts = [("Understanding", "Explains the idea correctly"), ("Example", "Gives a fitting example")]
         return json.dumps({"rubric": [{"name": n, "description": d, "max_points": 5} for n, d in parts]})

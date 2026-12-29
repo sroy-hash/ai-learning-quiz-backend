@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [master, complete-test-branch, "integration/**"]
+    branches: [master, complete-test-branch, complete_test_2, "integration/**"]
   pull_request:
 
 permissions:

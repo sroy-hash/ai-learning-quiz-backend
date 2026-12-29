@@ -16,10 +16,9 @@ from app.ai.quiz import (
 )
 from app.ai.quiz.quality import (
     DEFAULT_JUDGE_BATCH_SIZE,
-    IndexedQuestionSemanticVerdict,
     LLMModuleQuizJudge,
-    QuestionSemanticVerdict,
-    QuizBatchSemanticVerdict,
+    SolvedChoice,
+    SolvedChoices,
     validate_code_keyword_casing,
 )
 from app.ai.quiz.schemas import FillBlankQuestion, MCQQuestion
@@ -57,7 +56,7 @@ async def test_30_questions_judged_in_batches_of_at_most_3(monkeypatch) -> None:
     seen_indices: list[int] = []
 
     async def fake_chat(messages, *, response_model=None, **kwargs):
-        assert response_model is QuizBatchSemanticVerdict
+        assert response_model is SolvedChoices
         prompt = messages[-1].content
         indices = [
             int(line.split("--- Q")[1].split(" ---")[0])
@@ -67,17 +66,7 @@ async def test_30_questions_judged_in_batches_of_at_most_3(monkeypatch) -> None:
         batch_sizes.append(len(indices))
         seen_indices.extend(indices)
         return SimpleNamespace(
-            parsed=QuizBatchSemanticVerdict(
-                verdicts=[
-                    IndexedQuestionSemanticVerdict(
-                        index=idx,
-                        supported_by_source=True,
-                        answer_is_correct=True,
-                        reason="",
-                    )
-                    for idx in indices
-                ]
-            ),
+            parsed=SolvedChoices(solutions=[SolvedChoice(index=idx, answer="A") for idx in indices]),
             text="",
         )
 
@@ -98,23 +87,24 @@ async def test_batch_verdict_detects_missing_duplicate_and_invalid_indices(monke
     single_calls: list[str] = []
 
     async def fake_chat(messages, *, response_model=None, **kwargs):
-        if response_model is QuizBatchSemanticVerdict:
+        assert response_model is SolvedChoices
+        if messages[-1].content.count("--- Q") > 1:
             # Local indices 1..3 map to original indices 10, 11, 12:
             # 1 (orig 10): valid, 2 (orig 11): duplicated (ambiguous!), 3 (orig 12): missing, 99: unexpected
             return SimpleNamespace(
-                parsed=QuizBatchSemanticVerdict(
-                    verdicts=[
-                        IndexedQuestionSemanticVerdict(index=1, supported_by_source=True, answer_is_correct=True, reason=""),
-                        IndexedQuestionSemanticVerdict(index=2, supported_by_source=True, answer_is_correct=True, reason=""),
-                        IndexedQuestionSemanticVerdict(index=2, supported_by_source=False, answer_is_correct=False, reason="Conflict"),
-                        IndexedQuestionSemanticVerdict(index=99, supported_by_source=True, answer_is_correct=True, reason="Bad"),
+                parsed=SolvedChoices(
+                    solutions=[
+                        SolvedChoice(index=1, answer="A"),
+                        SolvedChoice(index=2, answer="A"),
+                        SolvedChoice(index=2, answer="C"),
+                        SolvedChoice(index=99, answer="A"),
                     ]
                 ),
                 text="",
             )
         single_calls.append(messages[-1].content)
         return SimpleNamespace(
-            parsed=QuestionSemanticVerdict(supported_by_source=True, answer_is_correct=True, reason="Fallback ok"),
+            parsed=SolvedChoices(solutions=[SolvedChoice(index=1, answer="B")]),
             text="",
         )
 
@@ -123,9 +113,9 @@ async def test_batch_verdict_detects_missing_duplicate_and_invalid_indices(monke
     verdicts = await judge.judge_batch(items)
 
     assert set(verdicts.keys()) == {10, 11, 12}
-    assert verdicts[10].reason == ""
-    assert verdicts[11].reason == "Fallback ok"
-    assert verdicts[12].reason == "Fallback ok"
+    assert verdicts[10].answer_is_correct
+    assert "optB11" in verdicts[11].reason and not verdicts[11].answer_is_correct
+    assert "optB12" in verdicts[12].reason and not verdicts[12].answer_is_correct
     assert len(single_calls) == 2
 
 
@@ -141,7 +131,7 @@ async def test_individual_judge_recovers_from_truncation_once(monkeypatch) -> No
         if attempts == 1:
             raise StructuredOutputError("truncated", code="structured_output_truncated")
         return SimpleNamespace(
-            parsed=QuestionSemanticVerdict(supported_by_source=True, answer_is_correct=True, reason="Compact ok"),
+            parsed=SolvedChoices(solutions=[SolvedChoice(index=1, answer="A")]),
             text="",
         )
 
@@ -150,7 +140,7 @@ async def test_individual_judge_recovers_from_truncation_once(monkeypatch) -> No
     verdict = await judge.judge(q, [chunk])
     assert attempts == 2
     assert verdict.supported_by_source is True
-    assert verdict.reason == "Compact ok"
+    assert verdict.answer_is_correct is True
 
 
 @pytest.mark.asyncio

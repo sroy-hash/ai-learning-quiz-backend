@@ -11,10 +11,9 @@ from app.ai.assignments.schemas import AssignmentTask, GeneratedAssignment, Rubr
 from app.ai.assignments.validation import validate_assignment, validate_objective_coverage
 from app.ai.quiz.dependencies import SourceChunk
 from app.ai.quiz.quality import (
-    IndexedQuestionSemanticVerdict,
     LLMModuleQuizJudge,
-    QuestionSemanticVerdict,
-    QuizBatchSemanticVerdict,
+    SolvedBlank,
+    SolvedBlanks,
     build_question_concept_text,
     detect_conceptual_duplicates,
     validate_fill_blank_substitution,
@@ -221,11 +220,10 @@ def test_assignment_objective_coverage_flags_missing_concepts() -> None:
 @pytest.mark.asyncio
 async def test_judge_batch_reduces_calls_and_falls_back_for_missing_index(monkeypatch) -> None:
     src = _make_source()
-    q0 = MCQQuestion(
-        type="mcq",
-        text="Which keyword defines a function?",
-        options=["def", "for", "if", "try"],
-        correct_index=0,
+    q0 = FillBlankQuestion(
+        type="fill_blank",
+        text="The _____ keyword defines a function.",
+        accepted_answers=["def"],
         explanation="def defines functions.",
         topic_id=src.topic_id,
         source_chunk_ids=[src.chunk_id],
@@ -243,37 +241,18 @@ async def test_judge_batch_reduces_calls_and_falls_back_for_missing_index(monkey
 
     async def fake_chat(messages, *, response_model=None, **kwargs):
         calls.append(response_model.__name__)
-        if response_model is QuizBatchSemanticVerdict:
-            # Return verdict ONLY for local index 1 (orig 0) -> local index 2 (orig 1) falls back.
-            return SimpleNamespace(
-                parsed=QuizBatchSemanticVerdict(
-                    verdicts=[
-                        IndexedQuestionSemanticVerdict(
-                            index=1,
-                            supported_by_source=True,
-                            answer_is_correct=True,
-                            reason="Verified in batch.",
-                        )
-                    ]
-                ),
-                text="",
-            )
-        return SimpleNamespace(
-            parsed=QuestionSemanticVerdict(
-                supported_by_source=True,
-                answer_is_correct=True,
-                reason="Verified via fallback.",
-            ),
-            text="",
-        )
+        if len(calls) == 1:
+            # Answer ONLY local index 1 (orig 0) -> local index 2 (orig 1) falls back.
+            return SimpleNamespace(parsed=SolvedBlanks(solutions=[SolvedBlank(index=1, answer="def")]))
+        return SimpleNamespace(parsed=SolvedBlanks(solutions=[SolvedBlank(index=1, answer="round")]))
 
     monkeypatch.setattr("app.ai.llm.chat", fake_chat)
     judge = LLMModuleQuizJudge(uuid4())
     verdicts = await judge.judge_batch([(0, q0, [src]), (1, q1, [src])])
     assert set(verdicts.keys()) == {0, 1}
-    assert verdicts[0].reason == "Verified in batch."
-    assert verdicts[1].reason == "Verified via fallback."
-    assert calls == ["QuizBatchSemanticVerdict", "QuestionSemanticVerdict"]
+    assert verdicts[0].answer_is_correct
+    assert not verdicts[1].answer_is_correct and "'round', not 'square'" in verdicts[1].reason
+    assert calls == ["SolvedBlanks", "SolvedBlanks"]
 
 
 # ── Task 1 (follow-up): Evidence-based citation repair across source positions ──

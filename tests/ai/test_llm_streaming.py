@@ -7,7 +7,7 @@ from app.ai.llm import client as llm_client
 from app.ai.llm import usage as llm_usage
 from app.ai.llm.base import LLMAdapter
 from app.ai.quiz.dependencies import SourceChunk
-from app.ai.quiz.quality import LLMModuleQuizJudge, QuestionSemanticVerdict
+from app.ai.quiz.quality import LLMModuleQuizJudge, SolvedChoice, SolvedChoices
 from app.ai.quiz.schemas import MCQQuestion
 from app.ai.tutor.dependencies import (
     LLMUnavailableError,
@@ -106,11 +106,7 @@ async def test_grounding_checker_and_quiz_judge_use_shared_chat(monkeypatch):
         llm_client,
         "_adapter_instance",
         _StreamingFakeAdapter(
-            parsed=QuestionSemanticVerdict(
-                supported_by_source=True,
-                answer_is_correct=True,
-                reason="Exact match.",
-            )
+            parsed=SolvedChoices(solutions=[SolvedChoice(index=1, answer="A")])
         ),
     )
     judge = LLMModuleQuizJudge(course_id)
