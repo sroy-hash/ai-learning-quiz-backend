@@ -116,7 +116,7 @@ export function LiveTeam() {
                             <option value="trainer">Trainer</option>
                             <option value="learner">Learner</option>
                           </select>
-                        ) : m.is_superadmin ? 'Super admin' : m.orgRole.charAt(0).toUpperCase() + m.orgRole.slice(1)}
+                        ) : m.is_superadmin ? 'Super Admin' : m.orgRole.charAt(0).toUpperCase() + m.orgRole.slice(1)}
                       </td>
                       <td className={cell}>{m.joinedAt}</td>
                       <td className="px-5 py-3.5"><span className={m.status === 'Active' ? GOOD : BAD}>{m.status}</span></td>

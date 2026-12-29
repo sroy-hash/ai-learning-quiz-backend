@@ -33,7 +33,7 @@ export function ProfileDropdown() {
   if (!displayUser) return null;
 
   const isPlatformOnly = isSuperAdmin && !selectedOrgId && !isReadOnly;
-  const roleLabel = isPlatformOnly
+  const roleLabel = displayUser.is_superadmin && !selectedOrgId && !isReadOnly
     ? 'Super Admin'
     : effectiveRole
     ? effectiveRole.charAt(0).toUpperCase() + effectiveRole.slice(1)

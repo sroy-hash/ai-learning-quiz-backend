@@ -172,6 +172,8 @@ export function Sidebar({ collapsed, onToggleCollapse, mobile = false, onCloseMo
 
   const brandSubtitle = isPlatformMode
     ? 'Super Admin Console'
+    : effectiveUser?.is_superadmin && !selectedOrgId && !isReadOnly
+    ? 'Super Admin Workspace'
     : effectiveRole
     ? ROLE_LABELS[effectiveRole]
     : 'Meridian Learn';

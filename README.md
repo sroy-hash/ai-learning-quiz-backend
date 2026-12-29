@@ -71,7 +71,7 @@ Invitations and password resets are emailed when this is set up; otherwise the a
 python -m scripts.demo_data --reset
 ```
 
-This deletes and recreates only the database `ai_learning_demo`: five accounts, one course with material,
+This deletes and recreates only the database `ai_learning_demo`: six accounts, one course with material,
 a quiz with attempts, a graded assignment and 30 evaluation questions. It refuses any server that is not local.
 The AI provider must be running, because the material is really processed.
 
@@ -81,8 +81,8 @@ To show the demo, start the API and the worker with that database:
 export DATABASE_URL="$(python -m scripts.demo_data --print-url)"
 ```
 
-Accounts: `admin@example.com`, `trainer@example.com`, `learner1@example.com` to `learner3@example.com`.
-The password of all five is `Demo-Password-1`. Run the reset again before every demo.
+Accounts: `superadmin@example.com`, `admin@example.com`, `trainer@example.com`, `learner1@example.com` to `learner3@example.com`.
+The password of all six is `Demo-Password-1`. Run the reset again before every demo.
 
 Before a demo: run the reset, start everything, run `scripts/run_journey.sh` once, and open the course as
 trainer and learner. Keep a recording of the full demo as a backup.

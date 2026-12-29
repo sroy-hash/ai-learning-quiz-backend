@@ -26,6 +26,7 @@ SEED = Path(__file__).resolve().parent.parent / "seed"
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "db"}
 PASSWORD = "Demo-Password-1"  # development only, see the check in main()
 PEOPLE = [
+    ("superadmin@example.com", "Demo Super Admin", "super_admin"),
     ("admin@example.com", "Demo Admin", "admin"),
     ("trainer@example.com", "Demo Trainer", "trainer"),
     ("learner1@example.com", "Demo Learner One", "learner"),
@@ -227,7 +228,7 @@ def main() -> None:
     print(f"\nDemo data is ready in '{args.database}' after {time.monotonic() - started:.0f} s.")
     print(f"Start the API and the worker with this database. Password of every account: {PASSWORD}")
     for email, _, role in PEOPLE:
-        print(f"  {role:8} {email}")
+        print(f"  {role:11} {email}")
 
 
 if __name__ == "__main__":

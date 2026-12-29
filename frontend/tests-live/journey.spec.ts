@@ -206,6 +206,18 @@ test('each role sees only its own pages, and a reload keeps the session', async 
     await expect(learner).toHaveURL('/unauthorized');
   }
 
+  // A super admin uses the admin pages, but must not be labelled as an admin.
+  for (const [email, label] of [['superadmin@example.com', 'Super Admin'], ['admin@example.com', 'Admin']]) {
+    const page = await signIn(browser, email);
+    await expect(page.getByText(`${label} Workspace`, { exact: true }).first()).toBeVisible();
+    const menu = page.getByRole('button', { name: 'Open profile menu' });
+    await expect(menu.getByText(label, { exact: true })).toBeVisible();
+    await menu.click();
+    await expect(page.getByText(`${label} Account`, { exact: true })).toBeVisible();
+    if (label === 'Super Admin') await shot(page, '11-super-admin');
+    await page.context().close();
+  }
+
   const admin = await signIn(browser, 'admin@example.com');
   await admin.goto('/usage');
   await expect(admin.getByRole('heading', { name: 'AI Usage & Cost' })).toBeVisible();

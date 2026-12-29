@@ -133,7 +133,7 @@ export default function LiveProviders({ children }: { children: React.ReactNode 
       accountStatus: 'Active',
       joinedAt: '',
       enrolledCourseIds: user.role === 'learner' ? data.courses.map((c) => c.id) : [],
-      designation: user.role === 'super_admin' ? 'Super admin' : undefined,
+      is_superadmin: user.role === 'super_admin',
     };
     const unavailable = (): AuthResult => ({ ok: false, error: 'This is not available.' });
     return {
@@ -148,6 +148,7 @@ export default function LiveProviders({ children }: { children: React.ReactNode 
       viewAs: null,
       viewAsOrg: null,
       // The platform console manages several organisations; the backend has one, run from the admin pages.
+      // Labels use is_superadmin of the account instead.
       isSuperAdmin: false,
       isReadOnly: false,
       isAuthenticated: Boolean(user),
