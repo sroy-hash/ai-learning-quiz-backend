@@ -228,10 +228,14 @@ export function sleep(ms: number, signal?: AbortSignal): Promise<void> {
   });
 }
 
-/** Ask every 2 seconds until the job ends. A dropped connection or a busy server only delays the next question. */
-/** The backend only reports an internal error name, which helps nobody on the page. */
 const JOB_FAILED = 'The AI could not finish this after several tries. Nothing was saved. Try again, or change your choices, for example other topics or fewer questions.';
 
+/** The server explains refusals the trainer can act on. Anything else is only an internal error name, which helps nobody. */
+function jobFailure(job: Job): string {
+  return job.error && !job.error.startsWith('Job failed') ? `The AI could not finish this. ${job.error}` : JOB_FAILED;
+}
+
+/** Ask every 2 seconds until the job ends. A dropped connection or a busy server only delays the next question. */
 export async function waitForJob(id: string, onUpdate: (job: Job) => void, signal: AbortSignal): Promise<Job> {
   for (let failures = 0; ; ) {
     let pause = 2000;
@@ -240,7 +244,7 @@ export async function waitForJob(id: string, onUpdate: (job: Job) => void, signa
       failures = 0;
       onUpdate(job);
       if (job.status === 'succeeded') return job;
-      if (job.status === 'failed' || job.status === 'cancelled') throw new ApiError(200, 'job_failed', JOB_FAILED);
+      if (job.status === 'failed' || job.status === 'cancelled') throw new ApiError(200, 'job_failed', jobFailure(job));
     } catch (err) {
       const temporary = err instanceof ApiError && (err.status === 0 || err.status === 429 || err.status >= 500);
       failures += 1;

@@ -136,6 +136,8 @@ def answer(body: dict) -> str:
         return json.dumps(assignment(prompt))
     if "criterion_scores" in fields:
         return json.dumps(grade(prompt))
+    if "related" in fields:  # only asked when goal and material share no word, so the stand-in calls it unrelated
+        return json.dumps({"material_topic": "", "related": "no"})
     if "useful_passages" in fields:
         return json.dumps({
             "statements": 1, "supported_statements": 1, "relevancy": 1.0, "useful_passages": [1],

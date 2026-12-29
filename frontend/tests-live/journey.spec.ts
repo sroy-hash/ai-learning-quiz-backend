@@ -158,6 +158,9 @@ test('an assignment goes from AI draft to a published grade', async ({ browser }
   await openCourse(trainer, course, 'assignments');
   await trainer.getByRole('button', { name: 'New Assignment' }).click();
   await trainer.getByLabel('Watering').check();
+  await trainer.getByLabel(/What should learners show/).fill('Explain Python decorators and closures');
+  await trainer.getByRole('button', { name: 'Draft with AI' }).click();
+  await expect(trainer.getByText(/material of the chosen topics does not cover/)).toBeVisible({ timeout: AI_WAIT });
   await trainer.getByLabel(/What should learners show/).fill('Explain why roots rot in standing water');
   await trainer.getByRole('button', { name: 'Draft with AI' }).click();
   await aiDone(trainer, trainer.getByRole('button', { name: 'Publish' }));

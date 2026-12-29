@@ -63,8 +63,8 @@ def _term_stem_match(term: str, corpus_tokens: set[str]) -> bool:
     return any(tok == stem or tok.startswith(stem) or stem.startswith(tok.rstrip("s")) for tok in corpus_tokens if len(tok) >= 4)
 
 
-def objectives_outside_material(objectives: list[str], chunks: list[SourceChunk]) -> list[str]:
-    """Objectives of which the material mentions no concept at all. Tasks for them could only be made up."""
+def objectives_without_shared_words(objectives: list[str], chunks: list[SourceChunk]) -> list[str]:
+    """Objectives of which the material uses no concept word. They may be off-topic, or say the same differently."""
     material = _domain_terms(" ".join(c.content for c in chunks))
     return [
         objective

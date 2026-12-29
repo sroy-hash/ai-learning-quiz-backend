@@ -10,9 +10,9 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
 from app.ai.assignments import evaluate_assignment_submission
-from app.ai.assignments.pipeline import AssignmentRejected, _draft_schema
+from app.ai.assignments.pipeline import AssignmentRejected, _draft_schema, _off_topic_objectives
 from app.ai.assignments.schemas import AssignmentTask, GeneratedAssignment, RubricCriterion
-from app.ai.assignments.validation import objectives_outside_material, validate_objective_coverage
+from app.ai.assignments.validation import validate_objective_coverage
 from app.ai.quiz.dependencies import SourceChunk
 from app.core.config import settings
 from app.main import create_app
@@ -125,8 +125,17 @@ def test_the_ai_is_asked_for_exactly_the_wanted_number_of_tasks() -> None:
     assert tasks["minItems"] == tasks["maxItems"] == 2
 
 
-def test_objectives_the_material_never_mentions_are_refused() -> None:
+@pytest.mark.parametrize("verdict, off_topic", [("no", True), ("yes", False)])
+def test_the_subject_decides_when_goal_and_material_share_no_word(verdict, off_topic) -> None:
+    asked = []
+
+    class Judge:
+        async def generate_structured(self, prompt, schema, *, caller):
+            asked.append(prompt)
+            return schema.model_validate({"material_topic": "Search", "related": verdict})
+
     chunk = SourceChunk(chunk_id=uuid.uuid4(), topic_id=uuid.uuid4(), document_name="a.md",
-                        content="The retriever finds passages.")
-    objectives = ["Explain Python decorators and closures", "Explain retrieval", "Demonstrate understanding."]
-    assert objectives_outside_material(objectives, [chunk]) == objectives[:1]
+                        content="Search finds the passages.")
+    goals = ["Explain Python decorators", "Explain search", "Demonstrate understanding."]
+    assert asyncio.run(_off_topic_objectives(goals, [chunk], Judge())) == (goals[:1] if off_topic else [])
+    assert len(asked) == 1  # shared words, or no concept word at all, cost no AI call

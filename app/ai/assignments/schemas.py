@@ -76,6 +76,15 @@ class RubricDraft(BaseModel):
     rubric: list[RubricCriterion] = Field(min_length=1)
 
 
+class ObjectiveRelevance(BaseModel):
+    """Whether a learning objective belongs to the subject of the material."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    material_topic: str
+    related: Literal["yes", "no"]
+
+
 class CriterionEvaluation(BaseModel):
     """AI-suggested score and rationale for one rubric criterion."""
 
