@@ -468,7 +468,7 @@ def test_exhausted_repair_never_persists_partial_quiz() -> None:
             return [_basis_vec(i) for i in range(len(texts))]
 
     async def run() -> None:
-        with pytest.raises(ValueError, match="failed after maximum repair attempts"):
+        with pytest.raises(ValueError, match="No question passed the checks"):
             await generate_quiz(
                 course_id=uuid4(),
                 created_by=uuid4(),
@@ -510,7 +510,7 @@ def test_regenerate_question_resolves_short_refs_and_rejects_unknown_ref() -> No
             return r
 
         async def embed(self, texts: list[str]) -> list[list[float]]:
-            return [_basis_vec(i) for i in range(len(texts))]
+            return [_basis_vec(i + (text == original.text)) for i, text in enumerate(texts)]
 
     async def run() -> None:
         replacement = await regenerate_question(

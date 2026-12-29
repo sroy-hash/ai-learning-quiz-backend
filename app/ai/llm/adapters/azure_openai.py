@@ -4,36 +4,18 @@ import json
 import time
 from collections.abc import AsyncIterator
 
-from openai import (
-    APIConnectionError,
-    APITimeoutError,
-    AsyncAzureOpenAI,
-    RateLimitError,
-)
+from openai import AsyncAzureOpenAI
 from pydantic import BaseModel
-from tenacity import (
-    retry,
-    retry_if_exception_type,
-    stop_after_attempt,
-    wait_exponential,
-)
 
 from ..base import LLMAdapter
 from ..config import settings
+from ..retrying import retry_temporary
 from ..schemas import (
     ChatMessage,
     ChatResult,
     EmbeddingResult,
     StructuredOutputError,
 )
-
-# The guide says "up to 3 retries on rate-limit errors" — we also retry on
-
-# transient connection/timeout errors, since those are just as common in
-
-# practice and just as safe to retry.
-
-RETRYABLE = (RateLimitError, APITimeoutError, APIConnectionError)
 
 
 class AzureOpenAIAdapter(LLMAdapter):
@@ -52,19 +34,11 @@ class AzureOpenAIAdapter(LLMAdapter):
 
             timeout=settings.request_timeout_seconds,
 
+            max_retries=0,  # retry_temporary does it
+
         )
 
-    @retry(
-
-        reraise=True,
-
-        stop=stop_after_attempt(3),
-
-        wait=wait_exponential(multiplier=1, min=1, max=10),
-
-        retry=retry_if_exception_type(RETRYABLE),
-
-    )
+    @retry_temporary
 
     async def chat(
 
@@ -167,23 +141,14 @@ class AzureOpenAIAdapter(LLMAdapter):
 
         )
 
-    @retry(
-
-        reraise=True,
-
-        stop=stop_after_attempt(3),
-
-        wait=wait_exponential(multiplier=1, min=1, max=10),
-
-        retry=retry_if_exception_type(RETRYABLE),
-
-    )
+    @retry_temporary
 
     async def embed(self, texts: list[str], *, model: str) -> EmbeddingResult:
 
         start = time.perf_counter()
 
-        resp = await self._client.embeddings.create(model=model, input=texts)
+        size = {"dimensions": settings.embedding_dimensions} if settings.embedding_dimensions else {}
+        resp = await self._client.embeddings.create(model=model, input=texts, **size)
 
         duration_ms = int((time.perf_counter() - start) * 1000)
 

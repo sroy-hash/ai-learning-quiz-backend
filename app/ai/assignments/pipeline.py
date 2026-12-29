@@ -37,6 +37,7 @@ from app.ai.assignments.validation import (
     validate_assignment,
     validate_assignment_evaluation,
 )
+from app.ai.errors import JobRefused
 from app.ai.guardrails.text import (
     detect_prompt_injection,
     mask_pii,
@@ -53,8 +54,8 @@ MAX_REPAIR_ATTEMPTS = 2
 _SUBMISSION_MARKER_RE = re.compile(r"\b(BEGIN|END)(\s+)LEARNER(\s+)SUBMISSION\b", re.IGNORECASE)
 
 
-class AssignmentRejected(ValueError):
-    """No draft passed the checks. Running the job again would give the same answer; the message is for the trainer."""
+class AssignmentRejected(JobRefused):
+    """No draft passed the checks. Running the job again would give the same answer."""
 
 
 class SubmissionFlagged(ValueError):

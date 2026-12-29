@@ -7,7 +7,11 @@ from uuid import UUID
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.platform import AiJob
+from app.models.content import Document
+from app.models.platform import AiJob, EvaluationRun
+
+RETRY_DELAYS = (5, 30, 120)  # seconds before the second, third, ... try
+STOPPED = "The server stopped while it was working on this. Please try again."
 
 
 async def enqueue_job(
@@ -60,13 +64,34 @@ async def claim_next_job(session: AsyncSession, *, worker_id: str) -> AiJob | No
     return job
 
 
-async def complete_job(session: AsyncSession, job_id: UUID, *, result: dict[str, Any]) -> None:
+async def complete_job(
+    session: AsyncSession, job_id: UUID, *, result: dict[str, Any], attempt: int | None = None
+) -> bool:
+    """``attempt``: only if this try still owns the job. False when another worker has taken it over."""
     now = datetime.now(UTC)
-    await session.execute(
-        update(AiJob)
-        .where(AiJob.id == job_id)
-        .values(status="succeeded", result=result, error=None, locked_by=None, locked_at=None, finished_at=now)
+    stmt = update(AiJob).where(AiJob.id == job_id)
+    if attempt is not None:
+        stmt = stmt.where(AiJob.status == "running", AiJob.attempts == attempt)
+    done = await session.execute(
+        stmt.values(status="succeeded", result=result, error=None, locked_by=None, locked_at=None, finished_at=now)
     )
+    return bool(done.rowcount)
+
+
+async def _close_subject(session: AsyncSession, job: AiJob, error: str) -> None:
+    """After the last try, what the job worked on must not look busy for ever."""
+    if job.type == "ingest" and (job.payload or {}).get("document_id"):
+        await session.execute(
+            update(Document)
+            .where(Document.id == UUID(str(job.payload["document_id"])), Document.status.in_(("uploaded", "processing")))
+            .values(status="failed", error_message=error)
+        )
+    elif job.type == "evaluation":
+        await session.execute(
+            update(EvaluationRun)
+            .where(EvaluationRun.job_id == job.id, EvaluationRun.status.in_(("queued", "running")))
+            .values(status="failed", finished_at=datetime.now(UTC))
+        )
 
 
 async def fail_job(
@@ -74,39 +99,54 @@ async def fail_job(
     job_id: UUID,
     *,
     error: str,
-    backoff_seconds: int = 30,
     retry: bool = True,
+    attempt: int | None = None,
 ) -> str:
-    """Re-queue with exponential backoff until ``max_attempts`` is exhausted."""
-    job = await get_job(session, job_id)
+    """Put the job back in the queue for a later try, or close it after the last one."""
+    job = await session.scalar(select(AiJob).where(AiJob.id == job_id).with_for_update())
     if job is None:
         return "missing"
+    if attempt is not None and (job.status != "running" or job.attempts != attempt):
+        return "taken over"
     safe_error = error[:1000] if error else "Job failed"
     now = datetime.now(UTC)
     job.locked_by = None
     job.locked_at = None
     job.error = safe_error
     if retry and job.attempts < job.max_attempts:
-        delay = backoff_seconds * (2 ** max(0, job.attempts - 1))
+        delay = RETRY_DELAYS[min(max(job.attempts, 1), len(RETRY_DELAYS)) - 1]
         job.status = "queued"
         job.run_after = now + timedelta(seconds=delay)
     else:
         job.status = "failed"
         job.finished_at = now
+        await _close_subject(session, job, safe_error)
     await session.flush()
     return job.status
 
 
 async def recover_stuck_jobs(session: AsyncSession, *, timeout_minutes: int = 10) -> int:
-    """Re-queue running jobs whose lock has been held longer than ``timeout_minutes``."""
-    cutoff = datetime.now(UTC) - timedelta(minutes=timeout_minutes)
-    stmt = (
-        update(AiJob)
-        .where(AiJob.status == "running", AiJob.locked_at < cutoff)
-        .values(status="queued", locked_by=None, locked_at=None, run_after=datetime.now(UTC))
+    """Jobs whose worker has been silent this long go back into the queue, or are closed after their last try."""
+    now = datetime.now(UTC)
+    stuck = await session.scalars(
+        select(AiJob)
+        .where(AiJob.status == "running", AiJob.locked_at < now - timedelta(minutes=timeout_minutes))
+        .with_for_update(skip_locked=True)
     )
-    res = await session.execute(stmt)
-    return res.rowcount or 0
+    count = 0
+    for job in stuck:
+        count += 1
+        job.locked_by = job.locked_at = None
+        if job.attempts < job.max_attempts:
+            job.status = "queued"
+            job.run_after = now
+        else:
+            job.status = "failed"
+            job.error = STOPPED
+            job.finished_at = now
+            await _close_subject(session, job, STOPPED)
+    await session.flush()
+    return count
 
 
 async def worker_is_silent(session: AsyncSession, *, minutes: int = 2) -> bool:

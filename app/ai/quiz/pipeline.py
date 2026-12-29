@@ -1,5 +1,7 @@
+import logging
 from uuid import UUID
 
+from app.ai.errors import JobRefused
 from app.ai.quiz.cache import EmbeddingCache, QuizMetrics, SemanticVerdictCache
 from app.ai.quiz.dependencies import LLMClient, QuizRepository, QuizRetriever
 from app.ai.quiz.llm_adapter import QuizLLMAdapter
@@ -9,6 +11,10 @@ from app.ai.quiz.quality import (
     QuizSemanticJudgeProtocol,
 )
 from app.ai.quiz.state import QuizState
+
+logger = logging.getLogger(__name__)
+
+CHUNKS_PER_REWRITE = 3
 
 
 async def generate_quiz(
@@ -128,7 +134,7 @@ async def regenerate_question(
     llm: LLMClient,
     semantic_judge: QuizSemanticJudgeProtocol | None = None,
     enable_semantic_validation: bool = True,
-    max_attempts: int = 2,
+    max_attempts: int = 3,
     duplicate_threshold: float = 0.90,
     judge_batch_size: int = DEFAULT_JUDGE_BATCH_SIZE,
     use_short_refs: bool | None = None,
@@ -202,18 +208,33 @@ async def regenerate_question(
             raise ValueError("Embedding count does not match accepted question count.")
         comparison_embeddings.extend(accepted_vecs)
 
-    errors: list[str] = [f"Trainer hint: {hint.strip()}"] if hint and hint.strip() else []
+    hinted = bool(hint and hint.strip())
+    wish = [f"Trainer hint: {hint.strip()}"] if hinted else []
+    errors: list[str] = []
+    if not hinted:
+        # Without a wish the trainer wants another question, not the same one in other words.
+        comparison_embeddings.extend(await llm.embed([question.text]))
 
-    for _ in range(max_attempts):
+    # A few passages per try, others each time. With a hint the question's own passage comes first; without one,
+    # the passages no question of the quiz uses.
+    own = set(question.source_chunk_ids)
+    used = own | {cid for q in accepted for cid in q.source_chunk_ids}
+    order = sorted(chunks, key=lambda c: c.chunk_id not in own if hinted else c.chunk_id in used)
+    all_chunks = chunks
+
+    for attempt in range(max_attempts):
+        first = attempt * CHUNKS_PER_REWRITE % len(order)
+        chunks = (order[first:] + order[:first])[:CHUNKS_PER_REWRITE]
         prompt = build_repair_prompt(
             question=question,
-            errors=errors or ["Regenerate with a fresh, distinct question."],
+            errors=[*wish, *errors] or ["Regenerate with a fresh, distinct question."],
             chunks=chunks,
             accepted_questions=accepted,
             difficulty=difficulty,
             language=language,
             ref_map=ref_map,
             accepted_fingerprints=accepted_fps,
+            rejected_duplicates=None if hinted or accepted_fps is None else [make_concept_fingerprint(question)],
         )
         try:
             generated = await llm.generate_structured(prompt=prompt, schema=schema)
@@ -240,7 +261,7 @@ async def regenerate_question(
             continue
 
         cand_errors = validate_question_quality(candidate)
-        cand_errors.extend(validate_question_sources(candidate, chunks))
+        cand_errors.extend(validate_question_sources(candidate, all_chunks))
         text_parts = [candidate.text, candidate.explanation]
         if isinstance(candidate, MCQQuestion):
             text_parts.extend(candidate.options)
@@ -280,7 +301,8 @@ async def regenerate_question(
             return candidate
         errors = cand_errors
 
-    raise ValueError(
-        f"Failed to regenerate valid question after {max_attempts} attempt(s). "
-        f"Errors: {errors}"
+    logger.warning("question_not_regenerated attempts=%d errors=%s", max_attempts, errors)
+    raise JobRefused(
+        "The AI could not write a new question that passes all checks. The old question was kept. "
+        "Try again with a hint, or edit the question yourself."
     )

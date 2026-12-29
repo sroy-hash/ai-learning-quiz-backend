@@ -6,6 +6,7 @@ from uuid import UUID
 
 from pydantic import ValidationError
 
+from app.ai.errors import JobRefused
 from app.ai.llm.parallel import parallel_calls, run_limited
 from app.ai.llm.schemas import StructuredOutputError
 from app.ai.quiz.cache import EmbeddingCache, QuizMetrics, SemanticVerdictCache
@@ -162,7 +163,9 @@ async def retrieve_node(
     )
 
     if not chunks:
-        raise ValueError("No learning material found for the selected topics.")
+        raise JobRefused(
+            "No learning material was found for the selected topics. Upload a document for them or choose other topics."
+        )
 
     existing_embeddings = await repository.get_existing_question_embeddings(
         course_id=state["course_id"]

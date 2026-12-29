@@ -18,6 +18,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.ai.assignments.schemas import AssignmentTask, GeneratedAssignment, RubricCriterion, task_text
+from app.ai.errors import JobRefused
 from app.ai.mcp_server.backend_adapters import SQLTopicChunkRepository
 from app.ai.quiz.quality import options_differ_in_length
 from app.ai.quiz.schemas import FillBlankQuestion, MCQQuestion
@@ -106,6 +107,10 @@ def _orm_question_to_schema(q: Question, source_chunk_ids: list[UUID]) -> MCQQue
         topic_id=q.topic_id,
         source_chunk_ids=source_chunk_ids,
     )
+
+
+def _question_content(q: Question) -> tuple:
+    return (q.text, q.options, q.correct_index, q.accepted_answers, q.explanation, q.topic_id)
 
 
 async def _missing_questions(sf: async_sessionmaker[AsyncSession], quiz_id: UUID, wanted: int) -> list[str]:
@@ -215,12 +220,13 @@ def build_default_handlers(
         async with sf() as session:
             quiz = await session.get(Quiz, quiz_id)
             if quiz is None:
-                raise ValueError(f"Quiz {quiz_id} not found.")
+                raise JobRefused("This quiz no longer exists.")
             if quiz.status != "draft":
-                raise ValueError("Only questions in a draft quiz can be regenerated.")
+                raise JobRefused("Only questions of a draft can be rewritten. Unpublish the quiz first.")
             target = await session.get(Question, question_id)
             if target is None or target.quiz_id != quiz_id:
-                raise ValueError(f"Question {question_id} does not belong to quiz {quiz_id}.")
+                raise JobRefused("This question is no longer in the quiz.")
+            before = _question_content(target)
             course_id = quiz.course_id
             difficulty = target.difficulty or quiz.difficulty
 
@@ -262,12 +268,12 @@ def build_default_handlers(
             topic_id = target.topic_id
 
         if topic_id is None:
-            raise ValueError(f"Question {question_id} has no topic_id; cannot retrieve grounded material.")
+            raise JobRefused("Choose a topic for this question and save it, so the AI knows which material to use.")
 
         retriever = _SessionTopicRetriever(sf)
         chunks = await retriever.get_topic_chunks(course_id, [topic_id])
         if not chunks:
-            raise ValueError(f"No ready learning material found for topic {topic_id}.")
+            raise JobRefused("There is no ready learning material for the topic of this question.")
 
         llm = quiz_llm_factory(course_id) if quiz_llm_factory else QuizLLMAdapter(course_id)
         judge = quiz_semantic_judge_factory(course_id) if quiz_semantic_judge_factory else None
@@ -291,9 +297,15 @@ def build_default_handlers(
             )
 
         async with sf() as session:
-            target = await session.get(Question, question_id)
-            if target is None or target.quiz_id != quiz_id:
-                raise ValueError(f"Question {question_id} no longer exists in quiz {quiz_id}.")
+            # Locked, so a publish or a save by the trainer happens either before this check or after the commit.
+            quiz = await session.get(Quiz, quiz_id, with_for_update=True)
+            target = await session.get(Question, question_id, with_for_update=True)
+            if quiz is None or target is None or target.quiz_id != quiz_id:
+                raise JobRefused("This question is no longer in the quiz.")
+            if quiz.status != "draft":
+                raise JobRefused("The quiz was published while the AI was writing. The question was not changed.")
+            if _question_content(target) != before:
+                raise JobRefused("You changed the question while the AI was writing. Your version was kept.")
             target.text = replacement.text
             target.topic_id = replacement.topic_id
             target.options = list(replacement.options) if isinstance(replacement, MCQQuestion) else None

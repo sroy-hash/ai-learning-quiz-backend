@@ -45,7 +45,12 @@ class LLMSettings(BaseSettings):
    azure_openai_embedding_deployment: str = ""
    # --- OpenAI specifics ----------------------------------------------------
    openai_api_key: str = ""
+   # Other services speak the same protocol. Google Gemini, for example:
+   # OPENAI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/  CHAT_MODEL=gemini-2.5-flash
+   # EMBEDDING_MODEL=gemini-embedding-001  EMBEDDING_DIMENSIONS=1536
    openai_base_url: str = ""
+   # Only for models that do not give the database's 1536 numbers by themselves.
+   embedding_dimensions: PositiveInt | None = None
    # --- Anthropic specifics -------------------------------------------------
    anthropic_api_key: str = ""
    anthropic_base_url: str = "https://api.anthropic.com"

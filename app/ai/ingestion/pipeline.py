@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 from typing import Protocol
 
+from app.ai.errors import explain, is_temporary
 from app.ai.guardrails.text import detect_prompt_injection
 from app.ai.llm import embed
 
@@ -133,7 +134,9 @@ async def ingest_document(
         )
 
     except Exception as exc:
-        message = f"Ingestion failed ({type(exc).__name__})."
+        if is_temporary(exc):
+            raise  # the worker tries again; the document stays "processing" until its last try
+        message = explain(exc) or f"Ingestion failed ({type(exc).__name__})."
         await doc_repo.set_document_status(
             document_id, DocumentStatus.FAILED, error_message=message
         )

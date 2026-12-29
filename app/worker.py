@@ -6,7 +6,8 @@ import os
 import socket
 from uuid import UUID
 
-from app.ai.assignments.pipeline import AssignmentRejected
+from app.ai.errors import JobRefused, explain, quota_used_up
+from app.ai.llm.config import settings as ai_settings
 from app.core.database import SessionFactory
 from app.core.usage_context import usage_job_id, usage_user_id
 from app.repositories import jobs as job_repo
@@ -15,8 +16,12 @@ from app.services.usage import flush_usage, install_usage_sink
 
 logger = logging.getLogger(__name__)
 
-POLL_INTERVAL = 3
-RECOVERY_INTERVAL = 60
+POLL_INTERVAL = 1
+RECOVERY_INTERVAL = 30
+LOCK_RENEWAL = 30  # seconds
+SILENT_MINUTES = 3  # a worker that has not renewed its lock for this long is gone
+# A last resort: every AI request has its own time limit. A long quiz on a local model takes many minutes.
+JOB_TIMEOUT = 3600 if ai_settings.llm_provider == "ollama" else 900
 
 
 async def process_job(
@@ -27,37 +32,39 @@ async def process_job(
     *,
     session_factory=SessionFactory,
     handlers: dict[str, JobHandler] | None = None,
+    attempt: int | None = None,
 ) -> None:
     """Execute one claimed job WITHOUT holding an open DB transaction during LLM calls."""
     usage_job_id.set(job_id)
     usage_user_id.set(created_by)
     try:
-        result = await dispatch_job(
-            job_type=job_type,
-            payload=payload,
-            created_by=created_by,
-            job_id=job_id,
-            session_factory=session_factory,
-            handlers=handlers,
+        async with asyncio.timeout(JOB_TIMEOUT):
+            result = await dispatch_job(
+                job_type=job_type,
+                payload=payload,
+                created_by=created_by,
+                job_id=job_id,
+                session_factory=session_factory,
+                handlers=handlers,
+            )
+        async with session_factory() as session:
+            mine = await job_repo.complete_job(session, job_id, result=result, attempt=attempt)
+            await session.commit()
+        logger.info("job_succeeded id=%s type=%s%s", job_id, job_type, "" if mine else " (taken over)")
+    except Exception as exc:
+        # The same input fails the same way: say so now instead of after three runs.
+        final = isinstance(exc, JobRefused) or quota_used_up(exc)
+        logger.warning(
+            "%s id=%s type=%s error_type=%s", "job_rejected" if final else "job_failed", job_id, job_type,
+            type(exc).__name__,
         )
         async with session_factory() as session:
-            await job_repo.complete_job(session, job_id, result=result)
-            await session.commit()
-        logger.info("job_succeeded id=%s type=%s", job_id, job_type)
-    except AssignmentRejected as exc:
-        # The same model with the same input fails the same way: tell the trainer now instead of after three runs.
-        logger.warning("job_rejected id=%s type=%s", job_id, job_type)
-        async with session_factory() as session:
-            await job_repo.fail_job(session, job_id, error=str(exc), retry=False)
-            await session.commit()
-    except Exception as exc:
-        logger.warning("job_failed id=%s type=%s error_type=%s", job_id, job_type, type(exc).__name__)
-        async with session_factory() as session:
-            await job_repo.fail_job(session, job_id, error=f"Job failed ({type(exc).__name__}).")
+            error = explain(exc) or f"Job failed ({type(exc).__name__})."
+            await job_repo.fail_job(session, job_id, error=error, retry=not final, attempt=attempt)
             await session.commit()
 
 
-async def _keep_lock(job_id: UUID, worker_id: str, *, session_factory=SessionFactory, interval: float = 60) -> None:
+async def _keep_lock(job_id: UUID, worker_id: str, *, session_factory=SessionFactory, interval: float = LOCK_RENEWAL) -> None:
     """Local models can need longer than the recovery timeout; without this another worker would run the job again."""
     while True:
         await asyncio.sleep(interval)
@@ -80,7 +87,7 @@ async def run_worker(worker_id: str | None = None) -> None:
             now = asyncio.get_running_loop().time()
             if now - last_recovery >= RECOVERY_INTERVAL:
                 async with SessionFactory() as session:
-                    recovered = await job_repo.recover_stuck_jobs(session, timeout_minutes=10)
+                    recovered = await job_repo.recover_stuck_jobs(session, timeout_minutes=SILENT_MINUTES)
                     await session.commit()
                 if recovered:
                     logger.info("recovered_stuck_jobs count=%d", recovered)
@@ -93,6 +100,7 @@ async def run_worker(worker_id: str | None = None) -> None:
                     job_tuple = None
                 else:
                     job_tuple = (job.id, job.type, dict(job.payload), job.created_by)
+                    attempt = job.attempts
                     await session.commit()
 
             if job_tuple is None:
@@ -101,7 +109,7 @@ async def run_worker(worker_id: str | None = None) -> None:
 
             heartbeat = asyncio.create_task(_keep_lock(job_tuple[0], wid))
             try:
-                await process_job(*job_tuple)
+                await process_job(*job_tuple, attempt=attempt)
             finally:
                 heartbeat.cancel()
             await flush_usage()

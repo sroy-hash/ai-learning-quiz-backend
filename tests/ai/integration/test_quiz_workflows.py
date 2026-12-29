@@ -221,7 +221,7 @@ async def test_repair_uses_typed_schema_and_never_saves_invalid_output(tmp_path,
         [{"questions": [bad_source]}] * 5  # written, repaired twice, replaced once, repaired once more
     )
     failing_repo = FakeQuizRepository()
-    with pytest.raises(ValueError, match="maximum repair attempts"):
+    with pytest.raises(ValueError, match="No question passed the checks"):
         await generate_quiz(
             course_id=course_id,
             created_by=tutor_id,

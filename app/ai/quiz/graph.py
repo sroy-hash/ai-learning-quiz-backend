@@ -3,6 +3,7 @@ from typing import Literal
 
 from langgraph.graph import END, START, StateGraph
 
+from app.ai.errors import JobRefused
 from app.ai.quiz.dependencies import LLMClient, QuizRepository, QuizRetriever
 from app.ai.quiz.nodes import (
     MAX_REPAIR_ATTEMPTS,
@@ -59,10 +60,12 @@ async def drop_node(state: QuizState):
 
 async def fail_node(state: QuizState):
 
-    raise ValueError(
-        "Quiz generation failed after maximum repair attempts. "
-        f"Rejected questions: {state['rejected_questions']}. "
-        f"Count errors: {state['count_errors']}."
+    logger.warning(
+        "quiz_failed rejected=%s count_errors=%s", state["rejected_questions"], state["count_errors"]
+    )
+    raise JobRefused(
+        "No question passed the checks, even after several tries. Choose other topics or fewer questions, "
+        "or upload material with more text."
     )
 
 

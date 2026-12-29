@@ -13,23 +13,16 @@ from collections.abc import AsyncIterator
 
 import httpx
 from pydantic import BaseModel
-from tenacity import (
-    retry,
-    retry_if_exception_type,
-    stop_after_attempt,
-    wait_exponential,
-)
 
 from ..base import LLMAdapter
 from ..config import settings
+from ..retrying import retry_temporary
 from ..schemas import (
     ChatMessage,
     ChatResult,
     EmbeddingResult,
     StructuredOutputError,
 )
-
-RETRYABLE = (httpx.ConnectError, httpx.ReadTimeout, httpx.ConnectTimeout)
 
 
 class AnthropicAdapter(LLMAdapter):
@@ -70,12 +63,7 @@ class AnthropicAdapter(LLMAdapter):
             )
         return "\n\n".join(system_parts), convo
 
-    @retry(
-        reraise=True,
-        stop=stop_after_attempt(3),
-        wait=wait_exponential(multiplier=1, min=1, max=10),
-        retry=retry_if_exception_type(RETRYABLE),
-    )
+    @retry_temporary
     async def chat(
         self,
         messages: list[ChatMessage],

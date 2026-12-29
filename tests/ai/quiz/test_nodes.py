@@ -57,7 +57,7 @@ def test_retrieve_node_no_chunks():
 
     with pytest.raises(
         ValueError,
-        match="No learning material found"
+        match="No learning material was found"
     ):
 
         asyncio.run(

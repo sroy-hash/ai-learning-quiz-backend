@@ -139,7 +139,7 @@ def test_pipeline_exhausted_repairs():
 
     with pytest.raises(
         ValueError,
-        match="maximum repair attempts"
+        match="No question passed the checks"
     ):
 
         asyncio.run(generate_quiz(**request))
