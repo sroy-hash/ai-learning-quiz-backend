@@ -788,6 +788,8 @@ def test_the_example_of_the_instructions_does_not_reach_the_learner():
 def test_questions_that_still_fail_are_dropped_and_the_rest_is_kept():
     state = sample_repair_state()
     state.update(repair_attempts=2, embeddings=[[1.0], [2.0]], count_errors=["Expected 1 more."])
+    assert route_after_validation(state) == "top_up"  # first new questions from other passages
+    state.update(topped_up=True)
     assert route_after_validation(state) == "drop"
     good = state["generated_quiz"].questions[0]
     state.update(asyncio.run(drop_node(state)))

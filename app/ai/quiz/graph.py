@@ -4,7 +4,15 @@ from typing import Literal
 from langgraph.graph import END, START, StateGraph
 
 from app.ai.quiz.dependencies import LLMClient, QuizRepository, QuizRetriever
-from app.ai.quiz.nodes import MAX_REPAIR_ATTEMPTS, generate_node, repair_node, retrieve_node, save_node, validate_node
+from app.ai.quiz.nodes import (
+    MAX_REPAIR_ATTEMPTS,
+    generate_node,
+    repair_node,
+    retrieve_node,
+    save_node,
+    top_up_node,
+    validate_node,
+)
 from app.ai.quiz.quality import DEFAULT_JUDGE_BATCH_SIZE, QuizSemanticJudgeProtocol
 from app.ai.quiz.state import QuizState
 
@@ -13,7 +21,7 @@ logger = logging.getLogger(__name__)
 
 def route_after_validation(
     state: QuizState
-) -> Literal["repair", "save", "drop", "fail"]:
+) -> Literal["repair", "save", "top_up", "drop", "fail"]:
 
     has_errors = bool(
         state["rejected_questions"]
@@ -25,6 +33,9 @@ def route_after_validation(
 
     if state["repair_attempts"] < MAX_REPAIR_ATTEMPTS:
         return "repair"
+
+    if not state.get("topped_up"):
+        return "top_up"
 
     return "drop" if state["accepted_indices"] else "fail"
 
@@ -75,15 +86,18 @@ def build_quiz_graph(
             state, retriever, repository
         )
 
+    writing = {
+        "split_mixed_batches": split_mixed_batches,
+        "generation_batch_size": generation_batch_size,
+        "use_short_refs": use_short_refs,
+        "max_chunks_per_batch": max_chunks_per_batch,
+    }
+
     async def generate(state: QuizState):
-        return await generate_node(
-            state,
-            llm,
-            split_mixed_batches=split_mixed_batches,
-            generation_batch_size=generation_batch_size,
-            use_short_refs=use_short_refs,
-            max_chunks_per_batch=max_chunks_per_batch,
-        )
+        return await generate_node(state, llm, **writing)
+
+    async def top_up(state: QuizState):
+        return await top_up_node(state, llm, **writing)
 
     async def validate(state: QuizState):
         return await validate_node(
@@ -112,6 +126,7 @@ def build_quiz_graph(
     graph.add_node("validate", validate)
     graph.add_node("repair", repair)
     graph.add_node("save", save)
+    graph.add_node("top_up", top_up)
     graph.add_node("drop", drop_node)
     graph.add_node("fail", fail_node)
 
@@ -127,6 +142,7 @@ def build_quiz_graph(
         {
             "repair": "repair",
             "save": "save",
+            "top_up": "top_up",
             "drop": "drop",
             "fail": "fail"
         }
@@ -134,6 +150,7 @@ def build_quiz_graph(
 
     # Repair loop
     graph.add_edge("repair", "validate")
+    graph.add_edge("top_up", "validate")
 
     # Terminal connections
     graph.add_edge("drop", "save")

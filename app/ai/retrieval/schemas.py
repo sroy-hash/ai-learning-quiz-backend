@@ -23,7 +23,7 @@ class RetrievalSettings(BaseModel):
     # RRF scores max out at 2/(60+1) ~= 0.0328, so thresholds are mode-specific
     min_rrf_score: float = Field(default=0.01, ge=0.0)
     min_dense_score: float = Field(default=0.25, ge=0.0, le=1.0)
-    min_keyword_score: float = Field(default=0.01, ge=0.0)
+    min_keyword_score: float = Field(default=0.0, ge=0.0)
     rerank_top_n: int = Field(default=10, ge=1)
 
 

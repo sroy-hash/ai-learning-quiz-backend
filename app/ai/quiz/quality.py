@@ -9,6 +9,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, ValidationError
 
+from app.ai.llm.parallel import run_limited
 from app.ai.llm.schemas import StructuredOutputError
 from app.ai.quiz.dependencies import SourceChunk
 from app.ai.quiz.schemas import FillBlankQuestion, GeneratedQuiz, MCQQuestion
@@ -111,6 +112,32 @@ def unused_material(content: str, used_facts: list[str]) -> str:
         kept.append(sentence)
         left = left or len(tokens) >= 3 and not sentence.lstrip().startswith("#")
     return "\n".join(kept) if left else content
+
+
+def hide_printed_answer(question: MCQQuestion | FillBlankQuestion) -> MCQQuestion | FillBlankQuestion:
+    """Mend the two slips small models make with a gap, instead of asking the model again.
+
+    The answer printed right beside its own gap ("_____ (drainage)") is taken out. A sentence without a gap that
+    contains the answer once gets the gap in its place. Anything less certain is left for the checks.
+    """
+    if not isinstance(question, FillBlankQuestion):
+        return question
+    text = question.text
+    for answer in sorted((a.strip() for a in question.accepted_answers), key=len, reverse=True):
+        if len(answer) < 3:
+            continue
+        word = rf"(?<!\w){re.escape(answer)}(?!\w)"
+        if len(re.findall(word, text, re.IGNORECASE)) != 1:
+            continue
+        if _BLANK_RE.search(text) is None:
+            mended = re.sub(word, "_____", text, flags=re.IGNORECASE)
+        else:
+            mended = re.sub(rf"(_{{3,}})\s*[(\"'“‘]*{word}[)\"'”’]*", r"\1", text, flags=re.IGNORECASE)
+            if mended == text:
+                mended = re.sub(rf"[(\"'“‘]*{word}[)\"'”’]*\s*(_{{3,}})", r"\1", text, flags=re.IGNORECASE)
+        if len(re.findall(r"\w+", _BLANK_RE.sub(" ", mended))) >= 3:
+            text = mended
+    return question if text == question.text else question.model_copy(update={"text": text})
 
 
 def validate_fill_blank_substitution(question: FillBlankQuestion) -> list[str]:
@@ -776,7 +803,7 @@ class LLMModuleQuizJudge:
         all_verdicts: dict[int, QuestionSemanticVerdict] = {}
         total_batches = (len(items) + effective_size - 1) // effective_size
 
-        for batch_num, start in enumerate(range(0, len(items), effective_size), start=1):
+        async def judge_part(batch_num: int, start: int) -> None:
             sub_items = items[start : start + effective_size]
             sub_indices = [idx for idx, _, _ in sub_items]
             t0 = time.perf_counter()
@@ -784,7 +811,7 @@ class LLMModuleQuizJudge:
             if len(sub_items) == 1:
                 idx, q, cited = sub_items[0]
                 all_verdicts[idx] = await self.judge(q, cited)
-                continue
+                return
 
             sub_verdicts = await self._judge_sub_batch(sub_items)
             missing_items = [
@@ -811,6 +838,9 @@ class LLMModuleQuizJudge:
             )
             all_verdicts.update(sub_verdicts)
 
+        await run_limited(
+            [judge_part(n, start) for n, start in enumerate(range(0, len(items), effective_size), start=1)]
+        )
         return all_verdicts
 
     async def _judge_sub_batch(

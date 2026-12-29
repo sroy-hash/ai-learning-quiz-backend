@@ -1,9 +1,12 @@
 import logging
 import time
+from collections.abc import Iterable, Sequence
 from typing import Any
+from uuid import UUID
 
 from pydantic import ValidationError
 
+from app.ai.llm.parallel import parallel_calls, run_limited
 from app.ai.llm.schemas import StructuredOutputError
 from app.ai.quiz.cache import EmbeddingCache, QuizMetrics, SemanticVerdictCache
 from app.ai.quiz.dependencies import (
@@ -25,6 +28,7 @@ from app.ai.quiz.quality import (
     build_question_concept_text,
     cosine_similarity,
     detect_conceptual_duplicates,
+    hide_printed_answer,
     make_concept_fingerprint,
     unused_material,
     validate_code_keyword_casing,
@@ -85,7 +89,7 @@ def _resolve_batch_questions(
             )
             continue
 
-        resolved.append(without_example_text(canonical))
+        resolved.append(hide_printed_answer(without_example_text(canonical)))
 
     return resolved, errors
 
@@ -185,6 +189,7 @@ async def generate_node(
     use_short_refs: bool = False,
     max_chunks_per_batch: int | None = None,
     max_missing_retries: int = MAX_MISSING_BATCH_RETRIES,
+    avoid: Sequence[MCQQuestion | FillBlankQuestion] = (),
 ) -> dict[str, Any]:
     mcq_count = state["mcq_count"]
     fill_blank_count = state["fill_blank_count"]
@@ -237,6 +242,7 @@ async def generate_node(
         target_fb: int,
         batch_index: int,
         existing_questions: list[MCQQuestion | FillBlankQuestion],
+        own_chunks: list[SourceChunk] | None = None,
     ) -> list[MCQQuestion | FillBlankQuestion]:
         assert (target_mcq > 0) != (target_fb > 0) or (target_mcq > 0 and target_fb > 0)
         is_pure_mcq = target_mcq > 0 and target_fb == 0
@@ -250,8 +256,8 @@ async def generate_node(
             else (f"fb-{batch_index}" if is_pure_fb else f"mixed-{batch_index}")
         )
         batch_chunks = select_batch_chunks(
-            chunks,
-            batch_index=batch_index,
+            own_chunks or chunks,
+            batch_index=0 if own_chunks else batch_index,
             max_chunks=max_chunks_per_batch,
         )
         collected: list[MCQQuestion | FillBlankQuestion] = []
@@ -269,12 +275,12 @@ async def generate_node(
 
             avoid_fps = [
                 make_concept_fingerprint(q)
-                for q in [*existing_questions, *collected]
+                for q in [*avoid, *existing_questions, *collected]
             ] or None
 
             prompt = build_quiz_prompt(
                 chunks=_hide_used_facts(
-                    batch_chunks, [*existing_questions, *collected], state.get("existing_facts", [])
+                    batch_chunks, [*avoid, *existing_questions, *collected], state.get("existing_facts", [])
                 ),
                 mcq_count=remaining_mcq,
                 fill_blank_count=remaining_fb,
@@ -342,49 +348,45 @@ async def generate_node(
     )
 
     if should_batch:
-        questions: list[MCQQuestion | FillBlankQuestion] = []
-        batch_idx = 0
-        if mcq_count > 0:
-            step = generation_batch_size or mcq_count
-            remaining = mcq_count
+        plan: list[tuple[int, int]] = []  # how many of each type every batch writes
+        for remaining, is_mcq in ((mcq_count, True), (fill_blank_count, False)):
+            step = generation_batch_size or remaining
             while remaining > 0:
                 size = min(step, remaining)
-                batch_qs = await _generate_exact_batch(
-                    target_mcq=size,
-                    target_fb=0,
-                    batch_index=batch_idx,
-                    existing_questions=questions,
-                )
-                questions.extend(batch_qs)
+                plan.append((size, 0) if is_mcq else (0, size))
                 remaining -= size
-                batch_idx += 1
-                if metrics is not None:
-                    metrics.emit_progress(
-                        phase="generation",
-                        generated=len(questions),
-                        note=f"MCQ batch {batch_idx} complete",
-                    )
 
-        if fill_blank_count > 0:
-            step = generation_batch_size or fill_blank_count
-            remaining = fill_blank_count
-            while remaining > 0:
-                size = min(step, remaining)
-                batch_qs = await _generate_exact_batch(
-                    target_mcq=0,
-                    target_fb=size,
-                    batch_index=batch_idx,
-                    existing_questions=questions,
+        questions: list[MCQQuestion | FillBlankQuestion] = []
+
+        def report(batch: int) -> None:
+            if metrics is not None:
+                metrics.emit_progress(phase="generation", generated=len(questions), note=f"Batch {batch + 1} complete")
+
+        if parallel_calls() > 1 and 1 < len(plan) <= len(chunks):
+            # A hosted model answers several requests at once. The batches cannot see each other's questions, so
+            # every batch gets its own passages.
+            written: dict[int, list[MCQQuestion | FillBlankQuestion]] = {}
+
+            async def write(batch: int, mcq_n: int, fb_n: int) -> None:
+                written[batch] = await _generate_exact_batch(
+                    target_mcq=mcq_n,
+                    target_fb=fb_n,
+                    batch_index=batch,
+                    existing_questions=[],
+                    own_chunks=chunks[batch :: len(plan)],
                 )
-                questions.extend(batch_qs)
-                remaining -= size
-                batch_idx += 1
-                if metrics is not None:
-                    metrics.emit_progress(
-                        phase="generation",
-                        generated=len(questions),
-                        note=f"Fill-blank batch {batch_idx} complete",
+
+            await run_limited([write(i, mcq_n, fb_n) for i, (mcq_n, fb_n) in enumerate(plan)])
+            questions = [q for i in range(len(plan)) for q in written[i]]
+            report(len(plan) - 1)
+        else:
+            for i, (mcq_n, fb_n) in enumerate(plan):
+                questions.extend(
+                    await _generate_exact_batch(
+                        target_mcq=mcq_n, target_fb=fb_n, batch_index=i, existing_questions=questions
                     )
+                )
+                report(i)
 
         return {
             "generated_quiz": GeneratedQuiz(questions=questions),
@@ -404,6 +406,42 @@ async def generate_node(
     return {
         "generated_quiz": GeneratedQuiz(questions=list(raw_quiz.questions)),
         "ref_map": ref_map,
+    }
+
+
+def _cited(questions: Iterable[MCQQuestion | FillBlankQuestion]) -> set[UUID]:
+    return {chunk_id for q in questions for chunk_id in q.source_chunk_ids}
+
+
+async def top_up_node(state: QuizState, llm: LLMClient, **options: Any) -> dict[str, Any]:
+    """Once per quiz: replace the questions that no repair could save by new ones about other passages."""
+    questions = state["generated_quiz"].questions
+    good = [questions[i] for i in state["accepted_indices"]]
+    missing_mcq = state["mcq_count"] - sum(isinstance(q, MCQQuestion) for q in good)
+    missing_fill = state["fill_blank_count"] - sum(isinstance(q, FillBlankQuestion) for q in good)
+    asked = _cited(questions) | state.get("failed_chunks", set())
+    unused = [c for c in state["chunks"] if c.chunk_id not in asked]
+    logger.info("quiz_top_up kept=%d missing=%d unused_chunks=%d", len(good), missing_mcq + missing_fill, len(unused))
+    try:
+        fresh = await generate_node(
+            {
+                **state,
+                "mcq_count": missing_mcq,
+                "fill_blank_count": missing_fill,
+                "chunks": unused or state["chunks"],
+            },
+            llm,
+            avoid=questions,
+            **options,
+        )
+        new = list(fresh["generated_quiz"].questions)
+    except (ValidationError, StructuredOutputError):
+        new = []
+    return {
+        "generated_quiz": GeneratedQuiz(questions=[*good, *new]),
+        "topped_up": True,
+        "refused_questions": {},
+        "repair_attempts": MAX_REPAIR_ATTEMPTS - 1,  # the new questions may be mended once
     }
 
 
@@ -661,6 +699,7 @@ async def repair_node(
     accepted_fingerprints = [make_concept_fingerprint(q) for q in accepted_questions]
 
     refused_questions = dict(state.get("refused_questions", {}))
+    failed_chunks = state.get("failed_chunks", set()) | _cited(questions[i] for i in state["rejected_questions"])
 
     # Repair ONLY rejected questions, leaving all accepted questions untouched.
     for index, errors in state["rejected_questions"].items():
@@ -856,6 +895,7 @@ async def repair_node(
         "generated_quiz": GeneratedQuiz(questions=questions),
         "repair_attempts": state["repair_attempts"] + 1,
         "refused_questions": refused_questions,
+        "failed_chunks": failed_chunks,
     }
 
 

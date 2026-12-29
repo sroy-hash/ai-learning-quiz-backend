@@ -60,6 +60,9 @@ class LLMSettings(BaseSettings):
    ollama_keep_alive: str | int | None = None
    ollama_embed_keep_alive: str | int | None = None
    ollama_embedding_dimensions: PositiveInt | None = None
+   # Requests at the same time while a quiz is written and checked. None = 4, or 1 for a local Ollama
+   # model, where they would only wait for each other.
+   ai_parallel_calls: PositiveInt | None = None
    # --- Request timeouts ------------------------------------------------
    request_timeout_seconds: float = 120.0
    @property

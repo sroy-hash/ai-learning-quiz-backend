@@ -35,6 +35,8 @@ class QuizState(TypedDict):
 
     # Repair tracking
     repair_attempts: int
+    topped_up: NotRequired[bool]
+    failed_chunks: NotRequired[set[UUID]]  # passages whose questions were rejected
     refused_questions: NotRequired[dict[int, list[Any]]]  # by question index
 
     # Request-scoped caches & observability (never persisted)

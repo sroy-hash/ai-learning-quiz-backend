@@ -1,21 +1,15 @@
 """Course-scoped chunk queries matching ``01_schema.sql`` v2 (single-org Nisum)."""
 
-import asyncio
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Select, delete, func, select
+from sqlalchemy import Select, cast, delete, func, select
+from sqlalchemy.dialects.postgresql import TSQUERY
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.types import Text
 
+from app.ai.retrieval.repository import run_one_at_a_time
 from app.models.content import EMBEDDING_DIM, TSV_CONFIG, Document, DocumentChunk
-
-
-async def _execute_serially(session: AsyncSession, stmt: Select) -> list[Any]:
-    """An AsyncSession cannot execute concurrent statements; serialize hybrid searches."""
-    info = getattr(session, "info", None)
-    lock = info.setdefault("chunk_search_lock", asyncio.Lock()) if isinstance(info, dict) else asyncio.Lock()
-    async with lock:
-        return list((await session.execute(stmt)).all())
 
 
 async def insert_chunks(
@@ -48,8 +42,9 @@ def by_document_query(course_id: UUID, document_id: UUID) -> Select:
 
 
 async def keyword_search(session: AsyncSession, course_id: UUID, query: str, top_k: int) -> list[Any]:
-    tsq = func.plainto_tsquery(TSV_CONFIG, query)
-    score = func.ts_rank_cd(DocumentChunk.tsv, tsq).label("score")
+    # Any meaningful word may match; see ANY_WORD_TSQUERY.
+    tsq = cast(func.replace(cast(func.plainto_tsquery(TSV_CONFIG, query), Text), "&", "|"), TSQUERY)
+    score = func.ts_rank(DocumentChunk.tsv, tsq).label("score")
     stmt = (
         select(DocumentChunk, Document.filename, score)
         .join(Document, (Document.id == DocumentChunk.document_id) & (Document.course_id == DocumentChunk.course_id))
@@ -58,10 +53,10 @@ async def keyword_search(session: AsyncSession, course_id: UUID, query: str, top
             Document.status == "ready",
             DocumentChunk.tsv.op("@@")(tsq),
         )
-        .order_by(score.desc())
+        .order_by(score.desc(), DocumentChunk.id)
         .limit(top_k)
     )
-    return await _execute_serially(session, stmt)
+    return list((await run_one_at_a_time(session, stmt)).all())
 
 
 async def vector_search(
@@ -77,4 +72,4 @@ async def vector_search(
         .order_by(distance)
         .limit(top_k)
     )
-    return await _execute_serially(session, stmt)
+    return list((await run_one_at_a_time(session, stmt)).all())

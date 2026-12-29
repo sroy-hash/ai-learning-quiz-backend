@@ -218,7 +218,7 @@ async def test_repair_uses_typed_schema_and_never_saves_invalid_output(tmp_path,
     # Exhausted repair attempts never save invalid output
     bad_source = {**good_fb, "source_chunk_ids": [str(uuid4())]}
     failing_llm = _SequenceLLM(
-        [{"questions": [bad_source]}, {"questions": [bad_source]}, {"questions": [bad_source]}]
+        [{"questions": [bad_source]}] * 5  # written, repaired twice, replaced once, repaired once more
     )
     failing_repo = FakeQuizRepository()
     with pytest.raises(ValueError, match="maximum repair attempts"):
