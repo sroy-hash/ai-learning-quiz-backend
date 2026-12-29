@@ -6,7 +6,7 @@ import { useAppData } from '@/context/AppDataContext';
 import { useLive } from '@/context/LiveContext';
 import { useToast } from '@/context/ToastContext';
 import { useLoad } from '@/hooks/useLoad';
-import { api, ApiError, errorText } from '@/services/apiClient';
+import { api, ApiError, errorText, isTemporary } from '@/services/apiClient';
 import { questionCount, timeLimit } from '@/services/format';
 import { CARD, HEADING, INPUT, PRIMARY, SECONDARY, SUBTLE } from './ui';
 
@@ -23,8 +23,22 @@ type Answer = { selected_index: number } | { text: string };
 interface Attempt {
   id: string;
   status?: string;
-  started_at: string;
+  /** Counted by the server, so a wrong clock on this computer does not matter. Null: no limit. */
+  seconds_left: number | null;
   questions: Question[];
+}
+
+/** Answers the server does not have yet also stay in the browser, so a crash or a lost connection loses nothing. */
+const backupKey = (attemptId: string) => `meridian_answers_${attemptId}`;
+const placeKey = (attemptId: string) => `meridian_place_${attemptId}`;
+
+function readBackup(attempt: Attempt): Record<string, Answer> {
+  try {
+    const saved = JSON.parse(localStorage.getItem(backupKey(attempt.id)) ?? '{}') as Record<string, Answer>;
+    return Object.fromEntries(Object.entries(saved).filter(([id]) => attempt.questions.some((q) => q.id === id)));
+  } catch {
+    return {};
+  }
 }
 
 /** Start or continue the learner's one attempt. The server keeps the answers and does the marking. */
@@ -38,7 +52,7 @@ export function LiveTakeQuiz() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  if (attempt && quiz) return <Running attempt={attempt} title={quiz.title} limitMin={quiz.timeLimitMin} dueIso={quiz.dueIso} />;
+  if (attempt && quiz) return <Running attempt={attempt} title={quiz.title} />;
   if (finished) return <Navigate to={`/attempts/${finished.id}`} replace />;
   if (!quiz) {
     return (
@@ -53,10 +67,7 @@ export function LiveTakeQuiz() {
   const start = async () => {
     setBusy(true);
     try {
-      const started = await api.post<Attempt>(`/quizzes/${id}/attempts`);
-      // How far this computer's clock is from the server's, so the countdown is right on both.
-      sessionStorage.setItem(`meridian_clock_${started.id}`, String(Date.now() - Date.parse(started.started_at)));
-      setAttempt(started);
+      setAttempt(await api.post<Attempt>(`/quizzes/${id}/attempts`));
     } catch (err) {
       setError(errorText(err));
       if (err instanceof ApiError && err.status === 409) await reload(); // started in another tab: offer to continue
@@ -98,23 +109,38 @@ function Resume({ id, onReady }: { id: string; onReady: (a: Attempt) => void }) 
   return <Loading label="Opening your quiz…" />;
 }
 
-function Running({ attempt, title, limitMin, dueIso }: { attempt: Attempt; title: string; limitMin: number; dueIso: string }) {
+function Running({ attempt, title }: { attempt: Attempt; title: string }) {
   const navigate = useNavigate();
   const { reload } = useLive();
   const { showToast } = useToast();
   const { questions } = attempt;
-  const [index, setIndex] = useState(0);
-  const [answers, setAnswers] = useState<Record<string, Answer>>(() =>
-    Object.fromEntries(questions.filter((q) => q.answer).map((q) => [q.id, q.answer as Answer]))
-  );
-  const [saveState, setSaveState] = useState<'saved' | 'saving' | 'failed'>('saved');
+  const [backup] = useState(() => readBackup(attempt));
+  const [index, setIndex] = useState(() => Math.min(Number(sessionStorage.getItem(placeKey(attempt.id))) || 0, questions.length - 1));
+  const [answers, setAnswers] = useState<Record<string, Answer>>(() => ({
+    ...Object.fromEntries(questions.filter((q) => q.answer).map((q) => [q.id, q.answer as Answer])),
+    ...backup,
+  }));
+  const [saveState, setSaveState] = useState<'saved' | 'saving' | 'failed' | 'refused'>('saved');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
   // ---------- Saving: only what changed, one request at a time ----------
-  const pending = useRef<Record<string, Answer>>({});
+  const pending = useRef<Record<string, Answer>>(backup);
+  const sending = useRef<Record<string, Answer>>({});
   const inFlight = useRef<Promise<void> | null>(null);
   const timer = useRef(0);
+
+  useEffect(() => sessionStorage.setItem(placeKey(attempt.id), String(index)), [attempt.id, index]);
+
+  const keepBackup = useCallback(() => {
+    const unsaved = { ...sending.current, ...pending.current };
+    try {
+      if (Object.keys(unsaved).length) localStorage.setItem(backupKey(attempt.id), JSON.stringify(unsaved));
+      else localStorage.removeItem(backupKey(attempt.id));
+    } catch {
+      // The browser allows no storage here. The answers still go to the server.
+    }
+  }, [attempt.id]);
 
   const flush = useCallback(async (): Promise<void> => {
     window.clearTimeout(timer.current);
@@ -123,6 +149,7 @@ function Running({ attempt, title, limitMin, dueIso }: { attempt: Attempt; title
     const ids = Object.keys(batch);
     if (ids.length === 0) return;
     pending.current = {};
+    sending.current = batch;
     setSaveState('saving');
     const body = { answers: ids.map((question_id) => ({ question_id, ...batch[question_id] })) };
     inFlight.current = api.put<void>(`/attempts/${attempt.id}/answers`, body);
@@ -130,29 +157,40 @@ function Running({ attempt, title, limitMin, dueIso }: { attempt: Attempt; title
       await inFlight.current;
       setSaveState('saved');
     } catch (err) {
-      pending.current = { ...batch, ...pending.current }; // newer answers win
-      setSaveState('failed');
+      const again = isTemporary(err) || (err as ApiError).status === 401;
+      if (again) pending.current = { ...batch, ...pending.current }; // newer answers win
+      else setError(errorText(err)); // the time is up or the quiz was handed in: sending it again cannot help
+      setSaveState(again ? 'failed' : 'refused');
       throw err;
     } finally {
+      sending.current = {};
       inFlight.current = null;
+      keepBackup();
     }
-  }, [attempt.id]);
+  }, [attempt.id, keepBackup]);
 
   const schedule = useCallback((delay = 700) => {
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => {
       flush().catch(() => {
-        timer.current = window.setTimeout(schedule, 5000); // try again on its own
+        // Try again on its own, unless the server refused.
+        if (Object.keys(pending.current).length) timer.current = window.setTimeout(schedule, 5000);
       });
     }, delay);
   }, [flush]);
 
   const answer = (questionId: string, value: Answer) => {
     setAnswers((all) => ({ ...all, [questionId]: value }));
-    pending.current[questionId] = value;
+    pending.current = { ...pending.current, [questionId]: value };
+    keepBackup();
     setSaveState('saving');
     schedule('text' in value ? 700 : 0); // wait for the end of the typing
   };
+
+  // Answers from before a crash or a lost connection.
+  useEffect(() => {
+    if (Object.keys(pending.current).length) schedule(0);
+  }, [schedule]);
 
   useEffect(() => {
     const leaving = (e: BeforeUnloadEvent) => {
@@ -172,7 +210,9 @@ function Running({ attempt, title, limitMin, dueIso }: { attempt: Attempt; title
     setSubmitting(true);
     setError('');
     try {
-      await flush();
+      await flush().catch((err) => {
+        if (isTemporary(err) || err.status === 401) throw err; // refused answers must not keep the quiz open
+      });
       await api.post(`/attempts/${attempt.id}/submit`);
     } catch (err) {
       // 409: it was handed in already, for example from another tab.
@@ -183,18 +223,15 @@ function Running({ attempt, title, limitMin, dueIso }: { attempt: Attempt; title
       }
     }
     pending.current = {};
+    keepBackup();
+    sessionStorage.removeItem(placeKey(attempt.id));
     await reload();
     showToast('Quiz handed in.', 'success');
     navigate(`/attempts/${attempt.id}`, { replace: true });
-  }, [attempt.id, flush, navigate, reload, showToast]);
+  }, [attempt.id, flush, keepBackup, navigate, reload, showToast]);
 
   // ---------- Countdown ----------
-  const offset = Number(sessionStorage.getItem(`meridian_clock_${attempt.id}`) ?? 0);
-  const ends = [
-    limitMin ? Date.parse(attempt.started_at) + limitMin * 60_000 : Infinity,
-    dueIso ? Date.parse(dueIso) : Infinity,
-  ];
-  const end = Math.min(...ends) + offset;
+  const [end] = useState(() => (attempt.seconds_left == null ? Infinity : Date.now() + attempt.seconds_left * 1000));
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     if (end === Infinity) return;
@@ -209,6 +246,12 @@ function Running({ attempt, title, limitMin, dueIso }: { attempt: Attempt; title
     autoSent.current = true;
     void submit();
   }, [submit, timeUp]);
+  // The time is up but the server could not be reached: keep trying.
+  useEffect(() => {
+    if (!timeUp || !error || submitting) return;
+    const again = window.setTimeout(() => void submit(), 3000);
+    return () => window.clearTimeout(again);
+  }, [error, submit, submitting, timeUp]);
 
   const question = questions[index];
   const isAnswered = (q: Question) => {
@@ -261,8 +304,8 @@ function Running({ attempt, title, limitMin, dueIso }: { attempt: Attempt; title
       <section className={`${CARD} !p-6 flex flex-col gap-5`}>
         <div className="flex items-center justify-between gap-2">
           <span className="px-2.5 py-0.5 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm">Question {index + 1} of {questions.length}</span>
-          <span className={saveState === 'failed' ? 'font-body text-body-sm text-error' : SUBTLE} aria-live="polite">
-            {saveState === 'failed' ? 'Not saved. Trying again…' : saveState === 'saving' ? 'Saving…' : answered ? 'Saved' : ''}
+          <span className={saveState === 'failed' || saveState === 'refused' ? 'font-body text-body-sm text-error' : SUBTLE} aria-live="polite">
+            {saveState === 'refused' ? 'Not saved' : saveState === 'failed' ? 'Not saved. Trying again…' : saveState === 'saving' ? 'Saving…' : answered ? 'Saved' : ''}
           </span>
         </div>
         <h2 className="font-headline text-headline-sm text-on-surface leading-snug whitespace-pre-wrap">{question.text}</h2>

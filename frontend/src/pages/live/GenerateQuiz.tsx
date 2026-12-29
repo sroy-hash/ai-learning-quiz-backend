@@ -16,12 +16,16 @@ export function LiveGenerateQuiz() {
   const { id = '' } = useParams();
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  const { orgCourses, orgTopics } = useAppData();
+  const { orgCourses, orgMaterials, orgTopics } = useAppData();
   const { reload } = useLive();
   const { showToast } = useToast();
   const topics = orgTopics.filter((t) => t.courseId === id);
   const ready = orgCourses.find((c) => c.id === id)?.readyDocuments ?? 0;
 
+  const materials = orgMaterials.filter((m) => m.courseId === id && m.status === 'Ready');
+
+  const [files, setFiles] = useState<string[]>([]);
+  const [aiTitle, setAiTitle] = useState('');
   const [picked, setPicked] = useState<string[]>(params.get('topic') ? [params.get('topic')!] : []);
   const [difficulty, setDifficulty] = useState('medium');
   const [mcq, setMcq] = useState(4);
@@ -39,11 +43,10 @@ export function LiveGenerateQuiz() {
 
   const generate = (e: React.FormEvent) => {
     e.preventDefault();
-    if (picked.length === 0) return setError('Choose at least one topic.');
-    if (total < 1 || total > 30) return setError('Ask for 1 to 30 questions in total.');
+    if (total < 1 || total > 50) return setError('Ask for 1 to 50 questions in total.');
     setError('');
     void job.start(async () => {
-      const body = { topic_ids: picked, difficulty, question_counts: { mcq, fill_blank: blank } };
+      const body = { title: aiTitle.trim(), topic_ids: picked, document_ids: files, difficulty, question_counts: { mcq, fill_blank: blank } };
       return (await api.post<{ id: string }>(`/courses/${id}/quizzes/generate`, body)).id;
     });
   };
@@ -79,14 +82,32 @@ export function LiveGenerateQuiz() {
             </Alert>
           )}
           <TopicPicker courseId={id} topics={topics} picked={picked} onChange={setPicked} />
+          {materials.length > 1 && (
+            <details>
+              <summary className="font-label text-label-md text-primary hover:underline cursor-pointer">Use only some files{files.length ? ` (${files.length} chosen)` : ''}</summary>
+              <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {materials.map((m) => (
+                  <label key={m.id} className="flex items-center gap-2.5 rounded border border-outline-variant px-3 py-2 font-body text-body-sm text-on-surface cursor-pointer hover:border-primary/60">
+                    <input type="checkbox" className="accent-primary" checked={files.includes(m.id)}
+                      onChange={(e) => setFiles(e.target.checked ? [...files, m.id] : files.filter((x) => x !== m.id))} />
+                    <span className="truncate">{m.title}</span>
+                  </label>
+                ))}
+              </div>
+            </details>
+          )}
+          <div className="flex flex-col gap-1">
+            <label htmlFor="ai-title" className={LABEL}>Quiz title (optional)</label>
+            <input id="ai-title" className={INPUT} maxLength={200} value={aiTitle} onChange={(e) => setAiTitle(e.target.value)} />
+          </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="flex flex-col gap-1">
               <label htmlFor="quiz-mcq" className={LABEL}>Multiple-choice questions</label>
-              <input id="quiz-mcq" type="number" min={0} max={30} className={INPUT} value={mcq} onChange={(e) => setMcq(Number(e.target.value))} />
+              <input id="quiz-mcq" type="number" min={0} max={50} className={INPUT} value={mcq} onChange={(e) => setMcq(Number(e.target.value))} />
             </div>
             <div className="flex flex-col gap-1">
               <label htmlFor="quiz-blank" className={LABEL}>Fill-in-the-blank questions</label>
-              <input id="quiz-blank" type="number" min={0} max={30} className={INPUT} value={blank} onChange={(e) => setBlank(Number(e.target.value))} />
+              <input id="quiz-blank" type="number" min={0} max={50} className={INPUT} value={blank} onChange={(e) => setBlank(Number(e.target.value))} />
             </div>
             <div className="flex flex-col gap-1">
               <label htmlFor="quiz-difficulty" className={LABEL}>Difficulty</label>
@@ -97,7 +118,7 @@ export function LiveGenerateQuiz() {
           </div>
           <JobProgress job={job} label={`Writing and checking ${total} questions…`} />
           <div className="flex justify-end">
-            <button type="submit" disabled={job.running || ready === 0 || topics.length === 0} className={PRIMARY}>
+            <button type="submit" disabled={job.running || ready === 0} className={PRIMARY}>
               <Sparkles className="w-4 h-4" /> Generate Quiz Draft
             </button>
           </div>

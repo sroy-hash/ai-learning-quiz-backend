@@ -87,6 +87,15 @@ def assignment(prompt: str) -> dict:
     }
 
 
+def rewritten_task(prompt: str) -> dict:
+    source = json_after(prompt, "MATERIAL:")[0]
+    return {
+        "title": "Rewritten task", "prompt": "Explain in your own words why surplus water has to leave the pot.",
+        "expected_solution_points": ["Surplus water leaves the pot"],
+        "topic_id": source["topic_id"], "source_chunk_ids": [source["chunk_id"]],
+    }
+
+
 def grade(prompt: str) -> dict:
     rubric = json_after(prompt, "RUBRIC:\n")
     scores = [
@@ -132,6 +141,8 @@ def answer(body: dict) -> str:
     if "rubric" in fields:
         parts = [("Understanding", "Explains the idea correctly"), ("Example", "Gives a fitting example")]
         return json.dumps({"rubric": [{"name": n, "description": d, "max_points": 5} for n, d in parts]})
+    if "expected_solution_points" in fields:
+        return json.dumps(rewritten_task(prompt))
     if "tasks" in fields:
         return json.dumps(assignment(prompt))
     if "criterion_scores" in fields:

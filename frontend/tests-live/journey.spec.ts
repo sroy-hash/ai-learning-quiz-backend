@@ -236,7 +236,7 @@ test('an admin runs the AI quality check', async ({ browser }) => {
   await expect(page.getByText('Test questions (1)')).toBeVisible();
   await page.getByRole('button', { name: 'Run Evaluation' }).click();
   await aiDone(page, page.getByText(/1 questions · grounded/));
-  await expect(page.getByText('Faithfulness')).toBeVisible();
+  await expect(page.getByText('Faithfulness', { exact: true })).toBeVisible();
   await shot(page, '09-ai-quality');
 });
 

@@ -116,6 +116,8 @@ class CriterionGradeInput(BaseModel):
 class GradeSubmissionRequest(BaseModel):
     scores: list[CriterionGradeInput] = Field(min_length=1, max_length=20)
     feedback: str | None = None
+    # The version that was read. Work can be replaced until it is graded, so marks for an older text are refused.
+    submitted_at: AwareDatetime | None = None
 
     @field_validator("scores")
     @classmethod
@@ -586,6 +588,8 @@ async def grade_submission(
     if assignment is None:
         raise NotFound("Assignment not found")
     await require_course(session, user, assignment.course_id)
+    if body.submitted_at and body.submitted_at != sub.submitted_at:
+        raise Conflict("The learner has replaced this work since you opened it. Please read the new version.")
     criteria = {c.id: c for c in await repo.list_criteria(session, sub.assignment_id)}
     existing_scores = {sc.criterion_id: sc for sc in await repo.list_submission_scores(session, submission_id)}
 

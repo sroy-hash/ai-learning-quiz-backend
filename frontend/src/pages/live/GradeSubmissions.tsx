@@ -6,7 +6,7 @@ import { useAppData } from '@/context/AppDataContext';
 import { useLive } from '@/context/LiveContext';
 import { useToast } from '@/context/ToastContext';
 import { useLoad } from '@/hooks/useLoad';
-import { api, errorText } from '@/services/apiClient';
+import { api, ApiError, errorText } from '@/services/apiClient';
 import { computeInitials } from '@/services/authService';
 import { formatDateTime } from '@/services/format';
 import { CARD, EMPTY, GOOD, HEADING, INPUT, LABEL, PAGE, PRIMARY, SECONDARY, SUBTLE, WAIT } from './ui';
@@ -78,7 +78,7 @@ export function LiveGradeSubmissions() {
               ))}
             </ul>
           </aside>
-          <GradeForm key={active.id} row={active} criteria={data.criteria} max={max} onSaved={async () => { setSelected(active.id); await reload(); }} />
+          <GradeForm key={`${active.id}:${active.submitted_at}`} row={active} criteria={data.criteria} max={max} onSaved={async () => { setSelected(active.id); await reload(); }} />
         </div>
       )}
     </div>
@@ -110,6 +110,7 @@ function GradeForm({ row, criteria, max, onSaved }: { row: Row; criteria: Criter
       await api.patch(`/submissions/${row.id}/grade`, {
         scores: criteria.map((c) => ({ criterion_id: c.id, final_score: Number(mark(c.id)), comment: comment(c.id).trim() || null })),
         feedback: feedback.trim() || null,
+        submitted_at: row.submitted_at,
       });
       await Promise.all([onSaved(), reloadLists()]);
       setTyped({});
@@ -117,6 +118,10 @@ function GradeForm({ row, criteria, max, onSaved }: { row: Row; criteria: Criter
       showToast('Grade published to the learner.', 'success');
     } catch (err) {
       setError(errorText(err));
+      if (err instanceof ApiError && err.status === 409) {
+        showToast(errorText(err), 'warning');
+        await onSaved();
+      }
     } finally {
       setBusy(false);
     }

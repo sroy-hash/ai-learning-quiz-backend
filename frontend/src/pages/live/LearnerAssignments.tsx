@@ -14,7 +14,7 @@ import { CARD, EMPTY, GOOD, HEADING, INPUT, LABEL, PAGE, PRIMARY, SECONDARY, SUB
 const MAX_CHARS = 10_000;
 
 interface MySubmission {
-  id: string; status: string; text_answer: string | null; has_file: boolean; is_late: boolean;
+  id: string; status: string; can_replace: boolean; text_answer: string | null; has_file: boolean; is_late: boolean;
   final_marks: number | null; max_marks: number | null; feedback: string | null;
   criteria: { name: string; max_marks: number; final_score: number | null; comment: string | null }[];
 }
@@ -64,6 +64,7 @@ export function LiveLearnerAssignments() {
 }
 
 function Work({ assignment, submission }: { assignment: Assignment; submission?: Submission }) {
+  const [replacing, setReplacing] = useState(false);
   const { data, error, reload } = useLoad(assignment.id, async () => {
     const [detail, mine] = await Promise.all([
       api.get<Detail>(`/assignments/${assignment.id}`),
@@ -106,6 +107,12 @@ function Work({ assignment, submission }: { assignment: Assignment; submission?:
             )}
           </div>
           <pre className="rounded-md bg-surface-container-low p-4 font-mono text-mono-sm whitespace-pre-wrap max-h-80 overflow-y-auto">{mine.text_answer}</pre>
+          {mine.can_replace && (
+            <button type="button" className={`${SECONDARY} self-start`} aria-expanded={replacing} onClick={() => setReplacing(!replacing)}>{replacing ? 'Keep this version' : 'Replace my work'}</button>
+          )}
+          {mine.can_replace && replacing && (
+            <HandIn assignment={assignment} before={mine.has_file ? '' : mine.text_answer ?? ''} onDone={async () => { await reload(); setReplacing(false); }} />
+          )}
         </section>
       ) : (
         <HandIn assignment={assignment} />
@@ -114,18 +121,18 @@ function Work({ assignment, submission }: { assignment: Assignment; submission?:
   );
 }
 
-function HandIn({ assignment }: { assignment: Assignment }) {
+function HandIn({ assignment, before = '', onDone }: { assignment: Assignment; before?: string; onDone?: () => Promise<void> }) {
   const { reload } = useLive();
   const { showToast } = useToast();
   const [mode, setMode] = useState<'text' | 'file'>('text');
-  const [text, setText] = useState('');
+  const [text, setText] = useState(before);
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (busy || !window.confirm('Hand in this work? You can do this once and cannot change it afterwards.')) return;
+    if (busy || !window.confirm(onDone ? 'Replace the work you handed in before?' : 'Hand in this work? You can replace it until it is graded or the due date has passed.')) return;
     setBusy(true);
     setError('');
     try {
@@ -133,6 +140,7 @@ function HandIn({ assignment }: { assignment: Assignment }) {
       else await api.post(`/assignments/${assignment.id}/submissions`, { text_answer: text });
       showToast('Handed in. Your trainer will grade it.', 'success');
       await reload();
+      await onDone?.();
     } catch (err) {
       setError(errorText(err));
       setBusy(false);

@@ -76,6 +76,7 @@ def test_work_can_be_replaced_until_it_is_graded_or_due(client) -> None:  # noqa
         ]
     )
     assert client.get(f"{url}/my-submission", headers=me).json()["can_replace"] is True
+    row_before = client.get(f"{url}/submissions", headers=h).json()["items"][0]
     assert send("Two").json()["submission_id"] == str(sid)
     row = client.get(f"{url}/submissions", headers=h).json()["items"][0]
     assert (row["text_answer"], row["status"], row["ai_grade"], row["scores"]) == ("Two", "submitted", None, [])
@@ -90,7 +91,12 @@ def test_work_can_be_replaced_until_it_is_graded_or_due(client) -> None:  # noqa
     assert send("Three").status_code == 409
     client.patch(url, json={"due_at": None}, headers=h)
     grade = {"scores": [{"criterion_id": criterion, "final_score": 7}]}
-    assert client.patch(f"{V1}/submissions/{sid}/grade", json=grade, headers=h).status_code == 200
+    # The trainer still has the first version open: marks for it must not land on the second one.
+    old = client.patch(f"{V1}/submissions/{sid}/grade", json=grade | {"submitted_at": row_before["submitted_at"]}, headers=h)
+    assert (old.status_code, "replaced" in old.json()["error"]["message"]) == (409, True)
+    now = client.get(f"{url}/submissions", headers=h).json()["items"][0]["submitted_at"]
+    marked = client.patch(f"{V1}/submissions/{sid}/grade", json=grade | {"submitted_at": now}, headers=h)
+    assert marked.status_code == 200
     assert send("Four").status_code == 409
     assert client.get(f"{url}/my-submission", headers=me).json()["can_replace"] is False
 

@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useAppData } from '@/context/AppDataContext';
 import { questionCount } from '@/services/format';
 import { useToast } from '@/context/ToastContext';
+import { QuizStats } from '@/pages/live/QuizStats';
 
 export function QuizResults() {
   const { id } = useParams();
@@ -125,6 +126,7 @@ export function QuizResults() {
           </table>
         </div>
       </section>
+      {LIVE && <QuizStats quizId={quiz.id} submitted={attempts.length} />}
     </div>
   );
 }

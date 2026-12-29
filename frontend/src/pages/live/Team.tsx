@@ -22,6 +22,7 @@ export function LiveTeam() {
   const [role, setRole] = useState<UserRole>('learner');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [many, setMany] = useState<string | null>(null);
   const [link, setLink] = useState<{ title: string; note: string; url: string } | null>(null);
 
   const act = async (action: () => Promise<unknown>, done?: string) => {
@@ -52,6 +53,45 @@ export function LiveTeam() {
     });
   };
 
+  interface Made { invite_token: string; email_sent: boolean; email_error: string | null }
+  const inviteLink = (made: Made) => `${window.location.origin}/invite/${made.invite_token}`;
+
+  const inviteMany = (e: React.FormEvent) => {
+    e.preventDefault();
+    const addresses = [...new Set((many ?? '').split(/[\s,;]+/).map((a) => a.trim().toLowerCase()).filter(Boolean))];
+    void act(async () => {
+      const failed: string[] = [];
+      const links: string[] = [];
+      let sent = 0;
+      for (const address of addresses) {
+        try {
+          const made = await api.post<Made>('/invitations', { email: address, role });
+          if (made.email_sent) sent += 1;
+          else links.push(`${address}  ${inviteLink(made)}`);
+        } catch (err) {
+          failed.push(`${address}: ${errorText(err)}`);
+        }
+      }
+      // What did not work stays in the box, so it can be corrected and sent again.
+      setMany(failed.length ? failed.map((f) => f.split(': ')[0]).join('\n') : null);
+      if (sent) showToast(`${sent} invitation(s) sent.`, 'success');
+      if (links.length) {
+        setLink({ title: `${links.length} invitation link(s)`, note: 'No email was sent, so please pass these links on yourself. They are shown only once.', url: links.join('\n') });
+      }
+      if (failed.length) throw new Error(failed.join(' '));
+    });
+  };
+
+  const resend = (invitation: { id: string; email: string }) => act(async () => {
+    const made = await api.post<Made>(`/invitations/${invitation.id}/resend`);
+    if (made.email_sent) return showToast(`Invitation sent again to ${invitation.email}.`, 'success');
+    setLink({
+      title: `New invitation link for ${invitation.email}`,
+      note: `No email was sent (${made.email_error ?? 'unknown reason'}), so please pass this link on yourself. The old link no longer works.`,
+      url: inviteLink(made),
+    });
+  });
+
   const words = search.trim().toLowerCase();
   const members = orgMembers.filter((m) => `${m.name} ${m.email}`.toLowerCase().includes(words));
   const cell = 'px-5 py-3.5 font-body text-body-sm text-on-surface-variant';
@@ -79,8 +119,10 @@ export function LiveTeam() {
         <section className={`${CARD} !border-primary flex flex-col gap-2`}>
           <h2 className="font-title text-title-md text-on-surface">{link.title}</h2>
           <p className={SUBTLE}>{link.note}</p>
-          <div className="flex gap-2">
-            <input readOnly aria-label="Link" className={`${INPUT} font-mono text-mono-sm`} value={link.url} onFocus={(e) => e.target.select()} />
+          <div className="flex items-start gap-2">
+            {link.url.includes('\n')
+              ? <textarea readOnly aria-label="Links" rows={5} className={`${INPUT} font-mono text-mono-sm`} value={link.url} onFocus={(e) => e.target.select()} />
+              : <input readOnly aria-label="Link" className={`${INPUT} font-mono text-mono-sm`} value={link.url} onFocus={(e) => e.target.select()} />}
             <button type="button" className={SECONDARY} onClick={() => void navigator.clipboard.writeText(link.url).then(() => showToast('Link copied.', 'success'), () => showToast('Please copy the link by hand.', 'warning'))}><Copy className="w-4 h-4" /> Copy</button>
             <button type="button" className={SECONDARY} onClick={() => setLink(null)}>Done</button>
           </div>
@@ -159,7 +201,15 @@ export function LiveTeam() {
               </select>
             </div>
             <button type="submit" disabled={busy} className={`${PRIMARY} md:col-span-3 h-[42px]`}><Send className="w-4 h-4" /> Send Invite</button>
+            <button type="button" aria-expanded={many !== null} className="md:col-span-12 justify-self-start font-label text-label-sm text-primary hover:underline cursor-pointer" onClick={() => setMany(many === null ? '' : null)}>{many === null ? 'Invite several people at once' : 'Close the list'}</button>
           </form>
+          {many !== null && (
+            <form onSubmit={inviteMany} className={`${CARD} flex flex-col gap-2`}>
+              <label htmlFor="invite-many" className={LABEL}>Email addresses, separated by spaces, commas or new lines. Everyone gets the role chosen above.</label>
+              <textarea id="invite-many" rows={5} required className={INPUT} value={many} onChange={(e) => setMany(e.target.value)} />
+              <button type="submit" disabled={busy || !many.trim()} className={`${PRIMARY} self-end`}><Send className="w-4 h-4" /> Send all</button>
+            </form>
+          )}
           <section className={`${CARD} !p-0 overflow-x-auto`}>
             <table className="w-full min-w-[600px] text-left border-collapse">
               <thead>
@@ -179,7 +229,10 @@ export function LiveTeam() {
                     <td className="px-5 py-3.5"><span className={i.status === 'Accepted' ? GOOD : WAIT}>{i.status}</span></td>
                     <td className="px-5 py-3.5 text-right">
                       {i.status === 'Pending' && (isSuper || i.role !== 'admin') && (
+                        <>
+                        <button type="button" disabled={busy} className={`${textButton} text-primary mr-3`} onClick={() => void resend(i)}>Send again</button>
                         <button type="button" disabled={busy} className={`${textButton} text-error`} onClick={() => window.confirm(`Take back the invitation for ${i.email}?`) && void act(() => api.delete(`/invitations/${i.id}`), 'Invitation taken back.')}>Revoke</button>
+                        </>
                       )}
                     </td>
                   </tr>

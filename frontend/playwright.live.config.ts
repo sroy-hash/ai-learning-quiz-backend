@@ -6,7 +6,8 @@ process.env.JOURNEY_RUN ??= Date.now().toString(36);
 /** The full journey against the real API. Use scripts/run_journey.sh, which starts everything it needs. */
 export default defineConfig({
   testDir: './tests-live',
-  workers: 1,
+  // The files do not share data, so they run side by side. A real AI on a laptop answers one question at a time: 1.
+  workers: Number(process.env.JOURNEY_WORKERS ?? 2),
   forbidOnly: !!process.env.CI,
   reporter: [['list']],
   outputDir: process.env.PLAYWRIGHT_OUTPUT ?? 'test-results/live',

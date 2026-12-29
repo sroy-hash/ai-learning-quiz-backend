@@ -1,15 +1,33 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Loader2, UploadCloud } from 'lucide-react';
 import { CourseLayout } from '@/layouts/CourseLayout';
-import { Alert } from '@/components/common/States';
+import { Alert, Loading, LoadError } from '@/components/common/States';
 import { useAppData } from '@/context/AppDataContext';
 import { useLive } from '@/context/LiveContext';
 import { useToast } from '@/context/ToastContext';
+import { useLoad } from '@/hooks/useLoad';
 import { api, errorText } from '@/services/apiClient';
 import { BAD, CARD, GOOD, INPUT, LABEL, PAGE, PRIMARY, SUBTLE, WAIT } from './ui';
 
 const MAX_MB = 25;
+
+/** What the AI read from a file, so a trainer can check that nothing got lost. */
+function FilePassages({ id }: { id: string }) {
+  const { data, error, reload } = useLoad(id, () => api.all<{ id: string; page_number: number | null; content: string }>(`/documents/${id}/chunks`));
+  if (error && !data) return <LoadError message={error} onRetry={() => void reload()} />;
+  if (!data) return <Loading />;
+  return (
+    <ol className="max-h-96 overflow-y-auto flex flex-col gap-2">
+      {data.map((c, i) => (
+        <li key={c.id} className="rounded border border-outline-variant p-3 font-body text-body-sm">
+          <span className={LABEL}>Passage {i + 1}{c.page_number ? `, page ${c.page_number}` : ''}</span>
+          <p className="text-on-surface whitespace-pre-wrap mt-1">{c.content}</p>
+        </li>
+      ))}
+    </ol>
+  );
+}
 
 export function LiveMaterials() {
   const { id = '' } = useParams();
@@ -23,6 +41,8 @@ export function LiveMaterials() {
   const [files, setFiles] = useState<File[]>([]);
   const [topicId, setTopicId] = useState('');
   const [busy, setBusy] = useState(false);
+  const [sending, setSending] = useState(0);
+  const [openId, setOpenId] = useState<string | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
 
   // While a document is being read, look every 5 seconds.
@@ -37,7 +57,8 @@ export function LiveMaterials() {
     if (busy || files.length === 0) return;
     setBusy(true);
     const problems: string[] = [];
-    for (const file of files) {
+    for (const [i, file] of files.entries()) {
+      setSending(i + 1);
       try {
         if (file.size > MAX_MB * 1024 * 1024) throw new Error(`The file is over ${MAX_MB} MB.`);
         await api.upload(`/courses/${id}/documents`, file, topicId ? { topic_id: topicId } : {});
@@ -91,7 +112,7 @@ export function LiveMaterials() {
             </div>
             <button type="submit" disabled={busy || files.length === 0} className={`${PRIMARY} md:col-span-3 h-[42px]`}>
               {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <UploadCloud className="w-4 h-4" />}
-              {busy ? 'Uploading…' : 'Upload'}
+              {busy ? (files.length > 1 ? `Uploading ${sending} of ${files.length}…` : 'Uploading…') : 'Upload'}
             </button>
           </form>
           {errors.length > 0 && <Alert>{errors.map((e) => <p key={e}>{e}</p>)}</Alert>}
@@ -114,7 +135,8 @@ export function LiveMaterials() {
                   <tr><td colSpan={6} className={`px-5 py-10 text-center ${SUBTLE}`}>No materials uploaded for this course yet.</td></tr>
                 )}
                 {materials.map((m) => (
-                  <tr key={m.id} className="hover:bg-surface-container-low/40">
+                  <Fragment key={m.id}>
+                  <tr className="hover:bg-surface-container-low/40">
                     <td className="px-5 py-3.5">
                       <p className="font-label text-label-md text-on-surface">{m.title}</p>
                       <p className="font-body text-[11px] text-on-surface-variant">Uploaded by {m.uploadedBy} · {m.uploadedAt}</p>
@@ -132,6 +154,11 @@ export function LiveMaterials() {
                       </span>
                     </td>
                     <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                      {m.status === 'Ready' && (
+                        <button type="button" aria-expanded={openId === m.id} className="font-label text-label-sm text-primary hover:underline cursor-pointer mr-3" onClick={() => setOpenId(openId === m.id ? null : m.id)}>
+                          {openId === m.id ? 'Hide passages' : 'View passages'}
+                        </button>
+                      )}
                       {m.status === 'Failed' && (
                         <button type="button" className="font-label text-label-sm text-primary hover:underline cursor-pointer mr-3"
                           onClick={() => void act(() => api.post(`/documents/${m.id}/retry`), 'Trying again.')}>
@@ -147,6 +174,8 @@ export function LiveMaterials() {
                       </button>
                     </td>
                   </tr>
+                  {openId === m.id && <tr><td colSpan={6} className="px-5 py-4 bg-surface-container-low/40"><FilePassages id={m.id} /></td></tr>}
+                  </Fragment>
                 ))}
               </tbody>
             </table>

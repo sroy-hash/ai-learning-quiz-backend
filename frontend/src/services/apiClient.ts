@@ -31,6 +31,11 @@ export class ApiError extends Error {
   }
 }
 
+/** The connection or the server failed, so the same request may work a moment later. */
+export function isTemporary(err: unknown): boolean {
+  return !(err instanceof ApiError) || err.status === 0 || err.status === 408 || err.status === 429 || err.status >= 500;
+}
+
 export function errorText(err: unknown): string {
   return err instanceof Error && err.message ? err.message : 'Something went wrong. Please try again.';
 }
@@ -64,7 +69,10 @@ async function readError(res: Response): Promise<ApiError> {
   const detail = Array.isArray(error.details) ? error.details[0] : null;
   if (error.code === 'validation_error' && detail?.message) {
     const field = String(detail.field ?? '').split('.').pop();
-    message = field ? `${field.replace(/_/g, ' ')}: ${detail.message}` : detail.message;
+    // Without a field these are the problems of a whole quiz, one per question.
+    message = field
+      ? `${field.replace(/_/g, ' ')}: ${detail.message}`
+      : error.details.map((d: { message: string }) => d.message).join(' ');
   }
   return new ApiError(res.status, error.code ?? 'unknown', message);
 }
@@ -246,7 +254,7 @@ export async function waitForJob(id: string, onUpdate: (job: Job) => void, signa
       if (job.status === 'succeeded') return job;
       if (job.status === 'failed' || job.status === 'cancelled') throw new ApiError(200, 'job_failed', jobFailure(job));
     } catch (err) {
-      const temporary = err instanceof ApiError && (err.status === 0 || err.status === 429 || err.status >= 500);
+      const temporary = err instanceof ApiError && isTemporary(err);
       failures += 1;
       if (!temporary || failures > 10) throw err;
       pause = Math.min(2000 * failures, 15_000);
@@ -264,13 +272,16 @@ export interface TutorCitation {
   snippet: string;
 }
 
+/** An answer from the material, "it is not in the material", or a question the tutor may not answer. */
+export type ReplyKind = 'answer' | 'not_found' | 'refused';
+
 /** Send one question; `onText` gets the answer so far. */
 export async function askTutor(
   conversationId: string,
   content: string,
   onText: (text: string) => void,
   signal: AbortSignal
-): Promise<{ text: string; citations: TutorCitation[]; grounded: boolean }> {
+): Promise<{ text: string; citations: TutorCitation[]; grounded: boolean; kind: ReplyKind }> {
   const res = await request(`/tutor/conversations/${conversationId}/messages`, {
     method: 'POST',
     signal,
@@ -295,7 +306,7 @@ export async function askTutor(
       if (name === 'token') onText((text += body.text));
       else if (name === 'citations') citations = body.citations;
       else if (name === 'error') throw new ApiError(502, body.code, body.message);
-      else if (name === 'done') return { text, citations, grounded: body.grounded };
+      else if (name === 'done') return { text, citations, grounded: body.grounded, kind: body.kind };
     }
   }
   throw new ApiError(0, 'network', 'The connection closed before the answer was complete. Please ask again.');

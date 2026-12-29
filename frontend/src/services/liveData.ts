@@ -331,6 +331,13 @@ function buildNotifications(user: ApiUser, w: Workspace): NotificationItem[] {
           time: q.due_at ? `Due ${formatDateTime(q.due_at)}` : '', read: false, actionLabel: 'Open quizzes',
           targetPath: '/quizzes',
         })),
+      ...w.assignments
+        .filter((a) => !w.submissions.some((s) => s.assignment_id === a.id) && (!a.due_at || Date.parse(a.due_at) > Date.now()))
+        .map((a): NotificationItem => ({
+          id: `assignment-${a.id}`, kind: 'deadline', tone: 'primary', title: 'Assignment to hand in', description: a.title,
+          time: a.due_at ? `Due ${formatDateTime(a.due_at)}` : '', read: false, actionLabel: 'Open assignment',
+          targetPath: `/courses/${a.course_id}/assignments`,
+        })),
     ];
   }
   return [

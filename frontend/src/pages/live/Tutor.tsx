@@ -7,14 +7,16 @@ import { Alert, Loading, LoadError } from '@/components/common/States';
 import { useAppData } from '@/context/AppDataContext';
 import { useToast } from '@/context/ToastContext';
 import { useLoad } from '@/hooks/useLoad';
-import { api, askTutor, errorText, type TutorCitation } from '@/services/apiClient';
+import { api, askTutor, errorText, type ReplyKind, type TutorCitation } from '@/services/apiClient';
 import { formatDateTime } from '@/services/format';
-import { INPUT, PRIMARY, SECONDARY, SUBTLE } from './ui';
+import { CHIP, INPUT, PRIMARY, SECONDARY, SUBTLE } from './ui';
 
 interface Conversation { id: string; title: string; created_at: string }
 interface Message {
-  id: string; role: 'user' | 'assistant'; content: string; grounded: boolean | null; citations: TutorCitation[];
+  id: string; role: 'user' | 'assistant'; content: string; grounded: boolean | null; citations: TutorCitation[]; kind?: ReplyKind | null;
 }
+
+const KIND_LABEL: Partial<Record<ReplyKind, string>> = { not_found: 'Not in the course material', refused: 'Question not allowed' };
 
 export function LiveTutor() {
   const { id = '' } = useParams();
@@ -38,6 +40,7 @@ function Chat({ courseId }: { courseId: string }) {
   const [partial, setPartial] = useState('');
   const [seconds, setSeconds] = useState(0);
   const [error, setError] = useState('');
+  const [stopped, setStopped] = useState(false);
   const [source, setSource] = useState<TutorCitation | null>(null);
   const abort = useRef<AbortController | null>(null);
   const openNo = useRef(0);
@@ -61,6 +64,7 @@ function Chat({ courseId }: { courseId: string }) {
     setMessages([]);
     setSource(null);
     setError('');
+    setStopped(false);
     setOpenError('');
     setOpening(true);
     try {
@@ -89,6 +93,7 @@ function Chat({ courseId }: { courseId: string }) {
     setOpening(false);
     setOpenError('');
     setError('');
+    setStopped(false);
     setSource(null);
   };
 
@@ -103,14 +108,15 @@ function Chat({ courseId }: { courseId: string }) {
     await chats.reload();
   };
 
-  const send = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const send = async (e?: React.FormEvent) => {
+    e?.preventDefault();
     const question = input.trim();
     if (!question || asking || opening) return;
     const controller = new AbortController();
     abort.current = controller;
     setAsking(true);
     setError('');
+    setStopped(false);
     setPartial('');
     setInput('');
     const asked: Message = { id: `q-${Date.now()}`, role: 'user', content: question, grounded: null, citations: [] };
@@ -125,13 +131,14 @@ function Chat({ courseId }: { courseId: string }) {
       }
       const answer = await askTutor(chatId, question, setPartial, controller.signal);
       setMessages((all) => [...all, {
-        id: `a-${Date.now()}`, role: 'assistant', content: answer.text, grounded: answer.grounded, citations: answer.citations,
+        id: `a-${Date.now()}`, role: 'assistant', content: answer.text, grounded: answer.grounded, citations: answer.citations, kind: answer.kind,
       }]);
     } catch (err) {
       // Nothing was saved, so the question goes back into the box.
       setMessages((all) => all.filter((m) => m !== asked));
       setInput(question);
-      if (!controller.signal.aborted) setError(errorText(err));
+      if (controller.signal.aborted) setStopped(true);
+      else setError(errorText(err));
     } finally {
       setAsking(false);
       setPartial('');
@@ -189,12 +196,13 @@ function Chat({ courseId }: { courseId: string }) {
                 <div className={`rounded-lg px-4 py-3 ${m.role === 'user' ? 'bg-primary text-on-primary' : 'bg-surface-container-low/70 border border-outline-variant text-on-surface'}`}>
                   {m.role === 'user' ? <p className="font-body text-body-md whitespace-pre-wrap">{m.content}</p> : <RichText content={m.content} />}
                 </div>
+                {m.kind && KIND_LABEL[m.kind] && <span className={`${CHIP} mx-1 bg-surface-container text-on-surface-variant`}>{KIND_LABEL[m.kind]}</span>}
                 {m.citations.length > 0 && (
                   <div className="flex flex-wrap gap-2 px-1">
                     {m.citations.map((c, i) => (
                       <button key={`${c.chunk_id}-${i}`} type="button" onClick={() => setSource(c)}
                         className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary-container/60 text-on-secondary-container font-mono text-[11px] hover:bg-secondary hover:text-on-secondary cursor-pointer">
-                        <BookOpen className="w-3 h-3" /> {c.document}{c.page ? `, p. ${c.page}` : ''}
+                        <BookOpen className="w-3 h-3" /> {i + 1}. {c.document}{c.page ? `, p. ${c.page}` : ''}
                       </button>
                     ))}
                   </div>
@@ -211,7 +219,8 @@ function Chat({ courseId }: { courseId: string }) {
                 )}
               </div>
             )}
-            {error && <Alert>{error}</Alert>}
+            {stopped && <p className={SUBTLE}>You stopped this answer. Your question is back in the box.</p>}
+            {error && <Alert>{error} {input.trim() && <button type="button" className="underline cursor-pointer" onClick={() => void send()}>Try again</button>}</Alert>}
             <div ref={end} />
           </div>
 

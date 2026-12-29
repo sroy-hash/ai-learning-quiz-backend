@@ -62,7 +62,8 @@ PIDS="$PIDS $!"
 wait_for "http://127.0.0.1:$API_PORT/api/v1/health" API
 wait_for "http://127.0.0.1:$WEB_PORT/" Website
 
-[ "$MODE" = real ] && export AI_WAIT_MS="${AI_WAIT_MS:-900000}"
+[ "$MODE" = real ] && export AI_WAIT_MS="${AI_WAIT_MS:-900000}" JOURNEY_WORKERS="${JOURNEY_WORKERS:-1}"
+export API_URL="http://127.0.0.1:$API_PORT"
 export PLAYWRIGHT_OUTPUT="${PLAYWRIGHT_OUTPUT:-$LOGS/browser}"
 node node_modules/@playwright/test/cli.js test -c playwright.live.config.ts ${JOURNEY_ARGS:-}
 RESULT=$?

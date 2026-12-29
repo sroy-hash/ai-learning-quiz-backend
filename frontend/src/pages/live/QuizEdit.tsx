@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { CheckCircle2, Download, Plus, RefreshCw, Save, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, CheckCircle2, Copy, Download, Plus, RefreshCw, Save, Trash2 } from 'lucide-react';
 import { JobProgress } from '@/components/common/JobProgress';
 import { Alert, Loading, LoadError } from '@/components/common/States';
 import { useAppData } from '@/context/AppDataContext';
@@ -10,6 +10,7 @@ import { useJob } from '@/hooks/useJob';
 import { useLoad } from '@/hooks/useLoad';
 import { api, errorText } from '@/services/apiClient';
 import { fromLocalInput, toLocalInput } from '@/services/format';
+import { Passages, type Passage } from './Passages';
 import { CARD, GOOD, INPUT, LABEL, PAGE, PRIMARY, SECONDARY, SUBTLE, WAIT } from './ui';
 
 interface ApiQuestion {
@@ -22,6 +23,7 @@ interface ApiQuestion {
   accepted_answers: string[] | null;
   explanation: string | null;
   points: number;
+  sources: Passage[];
 }
 
 interface ApiQuiz {
@@ -33,6 +35,8 @@ interface ApiQuiz {
   status: 'draft' | 'published' | 'archived';
   time_limit_minutes: number | null;
   due_at: string | null;
+  /** Learners have answered it: only the wording may still change. */
+  locked: boolean;
   questions: ApiQuestion[];
 }
 
@@ -47,6 +51,7 @@ interface Draft {
   accepted: string;
   explanation: string;
   points: string;
+  sources: Passage[];
   changed: boolean;
 }
 
@@ -62,7 +67,7 @@ interface Meta {
 const toDraft = (q: ApiQuestion): Draft => ({
   key: q.id, id: q.id, topicId: q.topic_id ?? '', type: q.type, text: q.text, options: q.options ?? ['', '', '', ''],
   correct: q.correct_index ?? 0, accepted: (q.accepted_answers ?? []).join('\n'), explanation: q.explanation ?? '',
-  points: String(q.points), changed: false,
+  points: String(q.points), sources: q.sources ?? [], changed: false,
 });
 
 const toBody = (d: Draft) => ({
@@ -90,6 +95,7 @@ export function LiveQuizEdit() {
   const [error, setError] = useState('');
   const [hintFor, setHintFor] = useState<string | null>(null);
   const [hint, setHint] = useState('');
+  const [rewriting, setRewriting] = useState<string | null>(null);
 
   useEffect(() => {
     if (!quiz) return;
@@ -108,15 +114,18 @@ export function LiveQuizEdit() {
     return () => window.removeEventListener('beforeunload', warn);
   }, [unsaved]);
 
-  const job = useJob(`regenerate_${id}`, async () => {
-    await reload();
+  const job = useJob(`regenerate_${id}`, async (result) => {
+    // Only this question is replaced, so work on the others in the meantime is kept.
+    const fresh = (await api.get<ApiQuiz>(`/quizzes/${id}`)).questions.find((q) => q.id === result.question_id);
+    if (fresh) setQuestions((all) => all.map((q) => (q.id === fresh.id ? toDraft(fresh) : q)));
     showToast('The question was rewritten. Please check it.', 'success');
   });
 
   if (loadError && !quiz) return <LoadError message={loadError} onRetry={() => void reload()} />;
   if (!quiz || !meta) return <Loading />;
 
-  const editable = quiz.status === 'draft' && !busy && !job.running;
+  const editable = quiz.status === 'draft' && !busy;
+  const structure = editable && !quiz.locked;
   const topics = orgTopics.filter((t) => t.courseId === quiz.course_id);
   const change = (key: string, patch: Partial<Draft>) =>
     setQuestions((all) => all.map((q) => (q.key === key ? { ...q, ...patch, changed: true } : q)));
@@ -172,6 +181,21 @@ export function LiveQuizEdit() {
     navigate(`/courses/${quiz.course_id}/quizzes`);
   });
 
+  const duplicate = () => run(async () => {
+    if (unsaved) await save();
+    const copy = await api.post<ApiQuiz>(`/quizzes/${id}/duplicate`);
+    await reloadLists();
+    showToast('This is the copy. The original quiz was not changed.', 'success');
+    navigate(`/quizzes/${copy.id}/edit`);
+  });
+
+  const move = (from: number, to: number) => run(async () => {
+    const order = [...questions];
+    order.splice(to, 0, ...order.splice(from, 1));
+    await api.post(`/quizzes/${id}/questions/reorder`, { question_ids: order.map((q) => q.id) });
+    setQuestions(order);
+  });
+
   const unpublish = () => run(async () => {
     setData(await api.post<ApiQuiz>(`/quizzes/${id}/unpublish`));
     await reloadLists();
@@ -189,6 +213,7 @@ export function LiveQuizEdit() {
 
   const regenerate = (q: Draft) => {
     setHintFor(null);
+    setRewriting(q.id);
     void job.start(async () => {
       const path = `/quizzes/${id}/questions/${q.id}/regenerate`;
       return (await api.post<{ id: string }>(path, { hint: hint.trim() || null })).id;
@@ -198,7 +223,7 @@ export function LiveQuizEdit() {
   const add = (type: Draft['type']) =>
     setQuestions((all) => [...all, {
       key: `new-${Date.now()}`, id: null, topicId: topics[0]?.id ?? '', type, text: '', options: ['', '', '', ''],
-      correct: 0, accepted: '', explanation: '', points: '1', changed: true,
+      correct: 0, accepted: '', explanation: '', points: '1', sources: [], changed: true,
     }]);
 
   const small = 'inline-flex items-center gap-1 px-2.5 py-1 rounded border font-label text-label-sm cursor-pointer disabled:opacity-50';
@@ -218,16 +243,20 @@ export function LiveQuizEdit() {
                 <Download className="w-4 h-4" /> {format.toUpperCase()}
               </button>
             ))}
+            <button type="button" className={SECONDARY} disabled={busy || job.running} onClick={() => void duplicate()}><Copy className="w-4 h-4" /> Duplicate</button>
             {quiz.status === 'draft' ? (
               <>
                 <button type="button" className={SECONDARY} disabled={!editable || !unsaved} onClick={() => void saveDraft()}><Save className="w-4 h-4" /> Save Draft</button>
-                <button type="button" className={PRIMARY} disabled={!editable || questions.length === 0} onClick={() => void publish()}><CheckCircle2 className="w-4 h-4" /> Publish to Learners</button>
+                <button type="button" className={PRIMARY} disabled={!editable || job.running || questions.length === 0} onClick={() => void publish()}><CheckCircle2 className="w-4 h-4" /> Publish to Learners</button>
               </>
             ) : (
               <button type="button" className={SECONDARY} disabled={busy} onClick={() => void unpublish()}>Unpublish to edit</button>
             )}
           </div>
         </div>
+        {quiz.locked && quiz.status === 'draft' && (
+          <p className={SUBTLE}>Learners have already taken this quiz, so only its wording can change. Duplicate it to change questions, answers or points.</p>
+        )}
         {error && <Alert>{error}</Alert>}
         <JobProgress job={job} label="Rewriting the question…" />
         <fieldset disabled={!editable} className="grid grid-cols-1 sm:grid-cols-6 gap-3">
@@ -256,7 +285,9 @@ export function LiveQuizEdit() {
         </fieldset>
       </header>
 
-      {questions.map((q, i) => (
+      {questions.map((q, i) => {
+        const mine = job.running && rewriting === q.id;
+        return (
         <article key={q.key} className={`${CARD} flex flex-col gap-3.5`} aria-label={`Question ${i + 1}`}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
@@ -266,12 +297,18 @@ export function LiveQuizEdit() {
             </div>
             {quiz.status === 'draft' && (
               <div className="flex gap-2">
-                <button type="button" disabled={!editable || !q.id || unsaved} title={unsaved ? 'Save your changes first' : undefined}
+                <button type="button" disabled={!editable || job.running || unsaved || i === 0} title={unsaved ? 'Save your changes first' : 'Move up'} aria-label={`Move question ${i + 1} up`} className={`${small} border-outline-variant text-on-surface hover:border-primary`} onClick={() => void move(i, i - 1)}>
+                  <ArrowUp className="w-3.5 h-3.5" />
+                </button>
+                <button type="button" disabled={!editable || job.running || unsaved || i === questions.length - 1} title={unsaved ? 'Save your changes first' : 'Move down'} aria-label={`Move question ${i + 1} down`} className={`${small} border-outline-variant text-on-surface hover:border-primary`} onClick={() => void move(i, i + 1)}>
+                  <ArrowDown className="w-3.5 h-3.5" />
+                </button>
+                <button type="button" disabled={!structure || job.running || !q.id || q.changed} title={q.changed ? 'Save your changes first' : undefined}
                   className={`${small} border-outline-variant text-on-surface hover:border-primary`}
                   onClick={() => { setHint(''); setHintFor(hintFor === q.key ? null : q.key); }}>
                   <RefreshCw className="w-3.5 h-3.5" /> Regenerate
                 </button>
-                <button type="button" disabled={!editable} aria-label={`Delete question ${i + 1}`} className={`${small} border-error/40 text-error hover:bg-error-container`} onClick={() => remove(q)}>
+                <button type="button" disabled={!structure || mine} aria-label={`Delete question ${i + 1}`} className={`${small} border-error/40 text-error hover:bg-error-container`} onClick={() => remove(q)}>
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -283,7 +320,7 @@ export function LiveQuizEdit() {
               <button type="button" className={PRIMARY} onClick={() => regenerate(q)}>Rewrite with AI</button>
             </div>
           )}
-          <fieldset disabled={!editable} className="flex flex-col gap-3">
+          <fieldset disabled={!editable || mine} className="flex flex-col gap-3">
             <textarea aria-label={`Question ${i + 1} text`} rows={2} maxLength={2000} className={INPUT} value={q.text}
               placeholder={q.type === 'mcq' ? 'The question' : 'A sentence with ____ where the answer goes'}
               onChange={(e) => change(q.key, { text: e.target.value })} />
@@ -291,7 +328,7 @@ export function LiveQuizEdit() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                 {q.options.map((option, n) => (
                   <div key={n} className={`flex items-center gap-2 rounded border px-3 py-2 ${n === q.correct ? 'border-success bg-success-container/30' : 'border-outline-variant bg-surface'}`}>
-                    <input type="radio" name={`correct-${q.key}`} checked={n === q.correct} aria-label={`Option ${n + 1} is correct`} onChange={() => change(q.key, { correct: n })} />
+                    <input type="radio" name={`correct-${q.key}`} disabled={quiz.locked} checked={n === q.correct} aria-label={`Option ${n + 1} is correct`} onChange={() => change(q.key, { correct: n })} />
                     <input aria-label={`Question ${i + 1} option ${n + 1}`} maxLength={500} value={option}
                       className="flex-1 min-w-0 bg-transparent font-body text-body-sm text-on-surface focus:outline-none"
                       onChange={(e) => change(q.key, { options: q.options.map((o, k) => (k === n ? e.target.value : o)) })} />
@@ -301,7 +338,7 @@ export function LiveQuizEdit() {
             ) : (
               <div className="flex flex-col gap-1">
                 <label className={LABEL} htmlFor={`accepted-${q.key}`}>Accepted answers, one per line (capital letters and extra spaces do not matter)</label>
-                <textarea id={`accepted-${q.key}`} rows={2} className={INPUT} value={q.accepted} onChange={(e) => change(q.key, { accepted: e.target.value })} />
+                <textarea disabled={quiz.locked} id={`accepted-${q.key}`} rows={2} className={INPUT} value={q.accepted} onChange={(e) => change(q.key, { accepted: e.target.value })} />
               </div>
             )}
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
@@ -318,17 +355,19 @@ export function LiveQuizEdit() {
               </div>
               <div className="sm:col-span-2 flex flex-col gap-1">
                 <label className={LABEL} htmlFor={`points-${q.key}`}>Points</label>
-                <input id={`points-${q.key}`} type="number" min={0.5} max={100} step={0.5} className={INPUT} value={q.points} onChange={(e) => change(q.key, { points: e.target.value })} />
+                <input id={`points-${q.key}`} disabled={quiz.locked} type="number" min={0.5} max={100} step={0.5} className={INPUT} value={q.points} onChange={(e) => change(q.key, { points: e.target.value })} />
               </div>
             </div>
           </fieldset>
+          <Passages sources={q.sources} />
         </article>
-      ))}
+        );
+      })}
 
       {quiz.status === 'draft' && (
         <div className="flex flex-wrap gap-3">
-          <button type="button" disabled={!editable} className={SECONDARY} onClick={() => add('mcq')}><Plus className="w-4 h-4" /> Multiple choice</button>
-          <button type="button" disabled={!editable} className={SECONDARY} onClick={() => add('fill_blank')}><Plus className="w-4 h-4" /> Fill in the blank</button>
+          <button type="button" disabled={!structure} className={SECONDARY} onClick={() => add('mcq')}><Plus className="w-4 h-4" /> Multiple choice</button>
+          <button type="button" disabled={!structure} className={SECONDARY} onClick={() => add('fill_blank')}><Plus className="w-4 h-4" /> Fill in the blank</button>
           <Link className={`${SECONDARY} ml-auto`} to={`/courses/${quiz.course_id}/quizzes`}>Back to quizzes</Link>
         </div>
       )}

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Play, Plus, ShieldCheck } from 'lucide-react';
 import { CourseLayout } from '@/layouts/CourseLayout';
@@ -23,6 +23,32 @@ const METRICS: [key: string, label: string, help: string][] = [
   ['context_recall', 'Context recall', 'Expected answer covered by the passages found'],
 ];
 
+interface Answer { case_id: string; answer: string | null; error: string | null; metrics: Record<string, unknown> | null }
+
+/** The tutor's answers of one run, next to the answers that were expected. */
+function RunAnswers({ runId, cases }: { runId: string; cases: Case[] }) {
+  const { data, error, reload } = useLoad(runId, () => api.get<{ results: Answer[] }>(`/evaluations/${runId}`));
+  if (error && !data) return <LoadError message={error} onRetry={() => void reload()} />;
+  if (!data) return <Loading />;
+  if (data.results.length === 0) return <p className={SUBTLE}>No answers were kept for this run.</p>;
+  return (
+    <ul className="flex flex-col gap-3 pb-3">
+      {data.results.map((r) => {
+        const test = cases.find((c) => c.id === r.case_id);
+        const scores = METRICS.filter(([key]) => typeof r.metrics?.[key] === 'number').map(([key, label]) => `${label} ${percent(r.metrics?.[key] as number)}`);
+        return (
+          <li key={r.case_id} className="rounded border border-outline-variant p-3 font-body text-body-sm">
+            <p className="font-label text-label-md text-on-surface">{test?.question ?? 'Deleted question'}</p>
+            <p className="text-on-surface whitespace-pre-wrap mt-1">{r.error ? `Failed: ${r.error}` : r.answer}</p>
+            {test && <p className={`${SUBTLE} mt-1`}>Expected: {test.reference_answer}</p>}
+            {scores.length > 0 && <p className={`${SUBTLE} mt-1`}>{scores.join(' · ')}</p>}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 const percent = (value: number | null | undefined) => (typeof value === 'number' ? `${Math.round(value * 100)}%` : 'Not measured');
 
 export function LiveQuality() {
@@ -40,6 +66,8 @@ export function LiveQuality() {
   const [formError, setFormError] = useState('');
   const [scores, setScores] = useState(true);
   const [count, setCount] = useState('');
+  const [openRun, setOpenRun] = useState<string | null>(null);
+  const [editing, setEditing] = useState<Case | null>(null);
   const job = useJob(`evaluation_${id}`, async () => {
     await reload();
     showToast('The evaluation is finished.', 'success');
@@ -57,6 +85,18 @@ export function LiveQuality() {
       setFormError(errorText(err));
     }
   };
+
+  const change = async (action: () => Promise<unknown>) => {
+    try {
+      await action();
+      setEditing(null);
+      setFormError('');
+      await reload();
+    } catch (err) {
+      setFormError(errorText(err));
+    }
+  };
+  const link = 'font-label text-label-sm hover:underline cursor-pointer';
 
   const latest = data?.runs.find((r) => r.status === 'completed' && r.metrics?.total_cases);
   return (
@@ -98,10 +138,16 @@ export function LiveQuality() {
               {data.runs.length === 0 && <p className={SUBTLE}>No runs yet. Add test questions, then run the evaluation.</p>}
               <ul className="divide-y divide-outline-variant">
                 {data.runs.map((r) => (
-                  <li key={r.id} className="py-2.5 flex flex-wrap justify-between gap-2 font-body text-body-sm text-on-surface">
-                    <span>{formatDateTime(r.created_at)}</span>
-                    <span>{r.status === 'completed' ? `${r.metrics?.total_cases ?? 0} questions · grounded ${percent(r.metrics?.grounded_rate)} · ${r.metrics?.error_count ?? 0} errors` : r.status}</span>
+                  <Fragment key={r.id}>
+                  <li className="py-2.5 flex flex-wrap justify-between gap-2 font-body text-body-sm text-on-surface">
+                    <span>
+                      {formatDateTime(r.created_at)}
+                      {r.status === 'completed' && <button type="button" aria-expanded={openRun === r.id} className={`${link} text-primary ml-3`} onClick={() => setOpenRun(openRun === r.id ? null : r.id)}>{openRun === r.id ? 'Hide answers' : 'Show answers'}</button>}
+                    </span>
+                    <span>{r.status === 'completed' ? `${r.metrics?.total_cases ?? 0} questions · grounded ${percent(r.metrics?.grounded_rate)} · ${r.metrics?.error_count ?? 0} errors` : r.status}{METRICS.slice(2).filter(([key]) => typeof r.metrics?.[key] === 'number').map(([key, label]) => ` · ${label.toLowerCase()} ${percent(r.metrics?.[key])}`)}</span>
                   </li>
+                  {openRun === r.id && <li><RunAnswers runId={r.id} cases={data.cases} /></li>}
+                  </Fragment>
                 ))}
               </ul>
             </section>
@@ -115,7 +161,23 @@ export function LiveQuality() {
               {formError && <Alert>{formError}</Alert>}
               <ul className="divide-y divide-outline-variant">
                 {data.cases.map((c) => (
-                  <li key={c.id} className="py-2.5"><p className="font-label text-label-md text-on-surface">{c.question}</p><p className={SUBTLE}>{c.reference_answer}</p></li>
+                  <li key={c.id} className="py-2.5">
+                    {editing?.id === c.id ? (
+                      <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); void change(() => api.put(`/eval-cases/${c.id}`, { question: editing.question.trim(), reference_answer: editing.reference_answer.trim() })); }}>
+                        <input aria-label="Change the question" required className={INPUT} value={editing.question} onChange={(e) => setEditing({ ...editing, question: e.target.value })} />
+                        <input aria-label="Change the correct answer" required className={INPUT} value={editing.reference_answer} onChange={(e) => setEditing({ ...editing, reference_answer: e.target.value })} />
+                        <div className="flex gap-3"><button type="submit" className={`${link} text-primary`}>Save</button><button type="button" className={`${link} text-on-surface-variant`} onClick={() => setEditing(null)}>Cancel</button></div>
+                      </form>
+                    ) : (
+                      <div className="flex items-start justify-between gap-3">
+                        <div><p className="font-label text-label-md text-on-surface">{c.question}</p><p className={SUBTLE}>{c.reference_answer}</p></div>
+                        <div className="flex gap-3 shrink-0">
+                          <button type="button" className={`${link} text-primary`} onClick={() => setEditing(c)}>Edit</button>
+                          <button type="button" className={`${link} text-error`} onClick={() => window.confirm(`Delete the test question "${c.question}"?`) && void change(() => api.delete(`/eval-cases/${c.id}`))}>Delete</button>
+                        </div>
+                      </div>
+                    )}
+                  </li>
                 ))}
               </ul>
             </section>
