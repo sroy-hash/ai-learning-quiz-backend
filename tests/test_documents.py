@@ -4,7 +4,7 @@ from app.core.config import settings
 from tests.b2_helpers import _run, client, make_course, make_org  # noqa: F401
 
 
-def test_upload_validate_retry_delete(client) -> None:  # noqa: F811
+def test_upload_validate_retry_delete(client, monkeypatch) -> None:  # noqa: F811
     a = make_org()
     cid = make_course(client, a)
     url = f"/api/v1/courses/{cid}/documents"
@@ -30,8 +30,13 @@ def test_upload_validate_retry_delete(client) -> None:  # noqa: F811
     _run([("UPDATE documents SET status='failed', error_message='simulated failure' WHERE id=:i", {"i": doc["id"]})])
     assert client.post(f"{one}/retry", headers=a["trainer"]).status_code == 202
     assert client.get(f"{one}/chunks", headers=a["trainer"]).json()["total"] == 0
+
+    async def no_provider(*_args, **_kwargs):
+        raise RuntimeError("embedding provider is down")
+
+    monkeypatch.setattr("app.ai.llm.embed", no_provider)
     search = client.post(f"/api/v1/courses/{cid}/search", json={"query": "x"}, headers=a["trainer"])
-    assert search.status_code == 502  # embedding provider not configured in CI
+    assert search.status_code == 502
     assert client.delete(one, headers=a["trainer"]).status_code == 204
     assert not stored[0].exists()
 

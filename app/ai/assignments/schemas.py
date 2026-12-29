@@ -6,7 +6,7 @@ and learning objectives explicitly.
 """
 from __future__ import annotations
 
-from typing import Literal, Protocol, TypeVar
+from typing import Any, Literal, Protocol, TypeVar
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -35,6 +35,14 @@ class AssignmentTask(BaseModel):
     max_marks: float | None = Field(default=None, gt=0)
     topic_id: UUID
     source_chunk_ids: list[UUID] = Field(min_length=1)
+
+
+def task_text(raw: Any, position: int = 1) -> tuple[str, str]:
+    """Title and prompt of a stored task. Seeded or hand-written rows may hold plain text instead of an object."""
+    if not isinstance(raw, dict):
+        return f"Task {position}", str(raw)
+    prompt = raw.get("prompt") or raw.get("description") or raw.get("question") or ""
+    return str(raw.get("title") or f"Task {position}"), str(prompt)
 
 
 class GeneratedAssignment(BaseModel):

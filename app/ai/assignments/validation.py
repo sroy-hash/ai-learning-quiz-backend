@@ -19,7 +19,25 @@ _OBJ_STOPWORDS = frozenset({
     "explain", "describe", "understand", "demonstrate", "identify", "compare",
     "contrast", "apply", "analyze", "define", "list", "show", "write", "create",
     "differentiate", "between", "python", "basics", "concepts", "key", "main",
+    # Everyday words that name no concept, so their absence says nothing about coverage.
+    "together", "work", "works", "working", "make", "makes", "does", "have", "they", "them", "these", "those",
+    "such", "than", "then", "more", "most", "some", "many", "very", "well", "will", "able", "also", "various",
+    "understanding", "knowledge", "skill", "skills", "practical", "basic", "ability",
+    "different", "important", "importance", "learn", "learner", "learners", "student", "students", "know",
+    "discuss", "summarize", "summarise", "outline", "recognize", "recognise", "evaluate", "illustrate",
 })
+_OBJ_SUFFIXES = (
+    "ications", "ication", "ations", "ation", "ators", "ator", "ating", "ates", "ated", "ate",
+    "ions", "ion", "ings", "ing", "ers", "er", "als", "al", "ed", "es", "e", "s", "y",
+)
+
+
+def _root(word: str) -> str:
+    """Rough word root, so that "retrieval", "retrieve" and "retriever" count as the same concept."""
+    for suffix in _OBJ_SUFFIXES:
+        if word.endswith(suffix) and len(word) - len(suffix) >= 5:
+            return word[: -len(suffix)]
+    return word
 
 
 def _domain_terms(text: str) -> set[str]:
@@ -30,11 +48,29 @@ def _domain_terms(text: str) -> set[str]:
     }
 
 
+def objective_terms(objectives: list[str]) -> list[str]:
+    """The concept words the tasks must mention, in reading order."""
+    words = [tok for objective in objectives for tok in _OBJ_TOKEN_RE.findall(objective.casefold())]
+    return [tok for tok in dict.fromkeys(words) if len(tok) >= 4 and tok not in _OBJ_STOPWORDS]
+
+
 def _term_stem_match(term: str, corpus_tokens: set[str]) -> bool:
     if term in corpus_tokens:
         return True
+    if _root(term) in {_root(tok) for tok in corpus_tokens}:
+        return True
     stem = term.rstrip("s") if len(term) > 4 else term
     return any(tok == stem or tok.startswith(stem) or stem.startswith(tok.rstrip("s")) for tok in corpus_tokens if len(tok) >= 4)
+
+
+def objectives_outside_material(objectives: list[str], chunks: list[SourceChunk]) -> list[str]:
+    """Objectives of which the material mentions no concept at all. Tasks for them could only be made up."""
+    material = _domain_terms(" ".join(c.content for c in chunks))
+    return [
+        objective
+        for objective in objectives
+        if (terms := _domain_terms(objective)) and not any(_term_stem_match(t, material) for t in terms)
+    ]
 
 
 def validate_objective_coverage(assignment: GeneratedAssignment) -> list[str]:

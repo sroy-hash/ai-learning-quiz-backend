@@ -1,5 +1,7 @@
 """Application settings, read once from environment variables (Secrets never live in Git)."""
 
+from typing import Literal
+
 from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -34,7 +36,10 @@ class Settings(BaseSettings):
     smtp_password: str | None = None
     smtp_from_email: str | None = None
     smtp_use_tls: bool = True
-    smtp_timeout_seconds: int = 30
+    smtp_timeout_seconds: int = 10
+    # Email over HTTPS, for networks that block the mail ports. Used instead of SMTP when the key is set.
+    email_api_provider: Literal["brevo", "resend"] = "brevo"
+    email_api_key: str | None = None
 
     @property
     def smtp_configured(self) -> bool:

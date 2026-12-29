@@ -361,7 +361,7 @@ async def test_bug5_assignment_recovers_from_truncated_json_with_compact_draft()
         llm=_RecoveringLLM(),
         rubric=rubric,
     )
-    assert seen_schemas == [AssignmentDraft, AssignmentDraft]
+    assert len(seen_schemas) == 2 and all(issubclass(s, AssignmentDraft) for s in seen_schemas)
     assert assignment.rubric == rubric
     assert assignment.difficulty == "easy"
 

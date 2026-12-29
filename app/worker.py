@@ -6,6 +6,7 @@ import os
 import socket
 from uuid import UUID
 
+from app.ai.assignments.pipeline import AssignmentRejected
 from app.core.database import SessionFactory
 from app.core.usage_context import usage_job_id, usage_user_id
 from app.repositories import jobs as job_repo
@@ -43,6 +44,12 @@ async def process_job(
             await job_repo.complete_job(session, job_id, result=result)
             await session.commit()
         logger.info("job_succeeded id=%s type=%s", job_id, job_type)
+    except AssignmentRejected as exc:
+        # The same model with the same input fails the same way: tell the trainer now instead of after three runs.
+        logger.warning("job_rejected id=%s type=%s", job_id, job_type)
+        async with session_factory() as session:
+            await job_repo.fail_job(session, job_id, error=str(exc), retry=False)
+            await session.commit()
     except Exception as exc:
         logger.warning("job_failed id=%s type=%s error_type=%s", job_id, job_type, type(exc).__name__)
         async with session_factory() as session:

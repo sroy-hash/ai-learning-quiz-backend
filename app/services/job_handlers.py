@@ -13,10 +13,11 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
+from pydantic import ValidationError
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.ai.assignments.schemas import AssignmentTask, GeneratedAssignment, RubricCriterion
+from app.ai.assignments.schemas import AssignmentTask, GeneratedAssignment, RubricCriterion, task_text
 from app.ai.mcp_server.backend_adapters import SQLTopicChunkRepository
 from app.ai.quiz.quality import options_differ_in_length
 from app.ai.quiz.schemas import FillBlankQuestion, MCQQuestion
@@ -125,6 +126,23 @@ async def _uneven_options(sf: async_sessionmaker[AsyncSession], quiz_id: UUID) -
     if not uneven:
         return []
     return [f"Answer options differ a lot in length in question(s) {', '.join(uneven)}. Please review them."]
+
+
+def _grading_tasks(raw_tasks: list[Any] | None, title: str, instructions: str) -> list[AssignmentTask]:
+    """Tasks for the grader. Rows not made by the generator may be plain text, incomplete, or have no tasks at all."""
+    def partial(task_title: str, prompt: str) -> AssignmentTask:
+        return AssignmentTask.model_construct(
+            title=task_title, prompt=prompt, expected_solution_points=[], max_marks=None,
+            topic_id=UUID(int=0), source_chunk_ids=[],
+        )
+
+    tasks = []
+    for position, raw in enumerate(raw_tasks or [], start=1):
+        try:
+            tasks.append(AssignmentTask.model_validate(raw))
+        except ValidationError:
+            tasks.append(partial(*task_text(raw, position)))
+    return tasks or [partial(title, instructions)]
 
 
 def _require_created_by(created_by: UUID | None, job_type: str) -> UUID:
@@ -410,7 +428,7 @@ def build_default_handlers(
 
             course_id = assignment_row.course_id
             submission_text = str(payload.get("submission_text") or sub_row.text_answer or "")
-            tasks = [AssignmentTask.model_validate(t) for t in (assignment_row.tasks or [])]
+            tasks = _grading_tasks(assignment_row.tasks, assignment_row.title, assignment_row.instructions)
             rubric = [
                 RubricCriterion(
                     name=c.name,

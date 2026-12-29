@@ -52,6 +52,19 @@ Ollama runs on your own computer and is free, but slow. A hosted provider answer
 - Keep the computer awake while a job runs (`caffeinate -i` on a Mac).
 `LLM_PRICES` must be set for the usage page to show cost; without it, cost is shown as 0.
 
+### Email (optional)
+
+Invitations and password resets are emailed when this is set up; otherwise the admin gets a link to pass on.
+
+- **Gmail or another mail server:** set the `SMTP_*` values. Gmail needs 2-step verification and an
+  [App Password](https://myaccount.google.com/apppasswords), not the normal password. If port 587 is blocked, 465
+  is tried automatically.
+- **Networks that block email (many company networks and VPNs):** open a free Brevo account, verify your sender
+  address there, then set `EMAIL_API_KEY` and `SMTP_FROM_EMAIL`. This uses normal HTTPS. Resend works too with
+  `EMAIL_API_PROVIDER=resend`, but needs your own domain.
+
+`python -m scripts.email_check you@example.com` sends a test email and says what is wrong if it fails.
+
 ## Demo data
 
 ```bash
@@ -93,6 +106,9 @@ GitHub runs the first three on every push, plus lint, a scan for committed passw
 Type checking (`mypy app`) is reported but does not block, because older code still has type errors.
 
 `scripts/failed_jobs.sql` lists failed and stuck AI jobs with their error.
+
+If the tutor finds nothing in a course whose chunks were inserted by hand, or after the embedding model changed, run
+`python -m scripts.reembed_chunks COURSE_ID` to look, and again with `--apply` to create the embeddings again.
 
 ## MCP server
 

@@ -4,7 +4,7 @@ import asyncio
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, UploadFile, status
@@ -13,6 +13,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validato
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.ai.assignments.schemas import task_text
 from app.ai.ingestion.parsing import ParsingError, parse_document
 from app.core.database import get_session
 from app.core.dependencies import CurrentUser, get_current_user, require_role
@@ -148,6 +149,13 @@ async def list_assignments(
     return Page(items=items, total=total, page=p.page, page_size=p.page_size)
 
 
+def _task_view(raw: Any, position: int, is_staff: bool) -> dict:
+    """The tasks also hold the expected solution, which only staff may see."""
+    title, prompt = task_text(raw, position)
+    extra = raw if is_staff and isinstance(raw, dict) else {}
+    return {**extra, "title": title, "prompt": prompt}
+
+
 @router.get("/assignments/{assignment_id}")
 async def get_assignment(
     assignment_id: UUID,
@@ -165,10 +173,7 @@ async def get_assignment(
         "course_id": str(assignment.course_id),
         "title": assignment.title,
         "instructions": assignment.instructions,
-        # The tasks also hold the expected solution, which only staff may see.
-        "tasks": assignment.tasks
-        if user.is_staff
-        else [{"title": t.get("title"), "prompt": t.get("prompt")} for t in assignment.tasks],
+        "tasks": [_task_view(t, i, user.is_staff) for i, t in enumerate(assignment.tasks or [], start=1)],
         "status": assignment.status,
         "due_at": assignment.due_at.isoformat() if assignment.due_at else None,
     }

@@ -217,7 +217,7 @@ async def _unhandled_exception_handler(request: Request, exc: Exception) -> JSON
     if request_id:
         headers["x-request-id"] = request_id
     origin = request.headers.get("origin")
-    if origin and origin == settings.cors_origin:
+    if origin and origin in settings.parsed_cors_origins():
         headers.update(
             {"access-control-allow-origin": origin, "access-control-allow-credentials": "true", "vary": "Origin"}
         )

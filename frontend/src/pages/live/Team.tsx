@@ -41,12 +41,12 @@ export function LiveTeam() {
     e.preventDefault();
     const address = email.trim();
     void act(async () => {
-      const made = await api.post<{ invite_token: string; email_sent: boolean }>('/invitations', { email: address, role });
+      const made = await api.post<{ invite_token: string; email_sent: boolean; email_error: string | null }>('/invitations', { email: address, role });
       setEmail('');
       if (made.email_sent) return showToast(`Invitation sent to ${address}.`, 'success');
       setLink({
         title: `Invitation for ${address}`,
-        note: 'No email was sent, so please pass this link on yourself. It is shown only once.',
+        note: `No email was sent (${made.email_error ?? 'unknown reason'}), so please pass this link on yourself. It is shown only once.`,
         url: `${window.location.origin}/invite/${made.invite_token}`,
       });
     });

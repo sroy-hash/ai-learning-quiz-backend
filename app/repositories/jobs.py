@@ -75,6 +75,7 @@ async def fail_job(
     *,
     error: str,
     backoff_seconds: int = 30,
+    retry: bool = True,
 ) -> str:
     """Re-queue with exponential backoff until ``max_attempts`` is exhausted."""
     job = await get_job(session, job_id)
@@ -85,7 +86,7 @@ async def fail_job(
     job.locked_by = None
     job.locked_at = None
     job.error = safe_error
-    if job.attempts < job.max_attempts:
+    if retry and job.attempts < job.max_attempts:
         delay = backoff_seconds * (2 ** max(0, job.attempts - 1))
         job.status = "queued"
         job.run_after = now + timedelta(seconds=delay)

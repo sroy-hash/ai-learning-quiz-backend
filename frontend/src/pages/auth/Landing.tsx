@@ -22,6 +22,9 @@ import type { LucideIcon } from 'lucide-react';
 import { Icon } from '@/components/common/Icon';
 import { LIVE } from '@/config';
 
+// Live accounts come from invitations only, so there is no sign-up page to send people to.
+const START_PATH = LIVE ? '/login' : '/signup';
+
 const ACCEPT_INVITE_PATH = '/invite/inv-demo-learner-2026';
 
 interface NavLinkItem {
@@ -263,7 +266,7 @@ export function Landing() {
               Sign In
             </Link>
             <Link
-              to="/signup"
+              to={START_PATH}
               className="px-4 py-2 rounded-lg bg-primary text-on-primary font-label text-label-md hover:bg-on-primary-container shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 whitespace-nowrap"
             >
               Get Started
@@ -325,7 +328,7 @@ export function Landing() {
                 Sign In
               </Link>
               <Link
-                to="/signup"
+                to={START_PATH}
                 onClick={() => setMobileMenuOpen(false)}
                 className="w-full sm:flex-1 text-center px-4 py-2.5 rounded-lg bg-primary text-on-primary font-label text-label-lg hover:bg-on-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
@@ -369,7 +372,7 @@ export function Landing() {
 
               <div className="flex flex-col sm:flex-row sm:items-center gap-3 pt-1">
                 <Link
-                  to="/signup"
+                  to={START_PATH}
                   className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-primary text-on-primary font-label text-label-lg hover:bg-on-primary-container shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                 >
                   <span>Get Started</span>
@@ -704,7 +707,7 @@ export function Landing() {
               </p>
               <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2 w-full sm:w-auto">
                 <Link
-                  to="/signup"
+                  to={START_PATH}
                   className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-pure-white text-primary font-label text-label-lg hover:bg-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#284B63]"
                 >
                   <span>Get Started</span>
@@ -790,7 +793,7 @@ export function Landing() {
                 </li>
                 <li>
                   <Link
-                    to="/signup"
+                    to={START_PATH}
                     className="rounded hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                   >
                     Create Account

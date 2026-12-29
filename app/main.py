@@ -120,6 +120,7 @@ class RequestIdMiddleware:
             return
 
         request_id = str(uuid4())
+        scope.setdefault("state", {})["request_id"] = request_id  # for the last-resort error handler
         token = set_request_id(request_id)
 
         async def send_with_request_id(message):
