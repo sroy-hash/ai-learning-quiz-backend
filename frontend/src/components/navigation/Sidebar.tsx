@@ -2,10 +2,12 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { ChevronLeft, X } from 'lucide-react';
 import {
   getNavForRole,
+  LIVE_SUPER_ADMIN_NAV,
   PLATFORM_NAV,
   ROLE_LABELS,
   type NavItemConfig,
 } from '@/constants/navigation';
+import { LIVE } from '@/config';
 import { useAppData } from '@/context/AppDataContext';
 import { useAuth } from '@/context/AuthContext';
 import { Icon } from '@/components/common/Icon';
@@ -19,22 +21,26 @@ interface SidebarProps {
 
 export function Sidebar({ collapsed, onToggleCollapse, mobile = false, onCloseMobile }: SidebarProps) {
   const {
+    authenticatedUser,
     effectiveUser,
     effectiveRole,
     isSuperAdmin,
     selectedOrgId,
     isReadOnly,
   } = useAuth();
-  const { orgCourses, orgAssignments, orgSubmissions, orgQuizzes } = useAppData();
+  const { activeOrg, orgCourses, orgAssignments, orgSubmissions, orgQuizzes } = useAppData();
   const location = useLocation();
   const navigate = useNavigate();
 
   const isPlatformMode = isSuperAdmin && !selectedOrgId && !isReadOnly;
+  const isLiveSuperAdmin = LIVE && authenticatedUser?.designation === 'Super admin' && !isReadOnly;
   const isCollapsed = mobile ? false : collapsed;
   const primaryCourseId = orgCourses[0]?.id ?? null;
 
   const navItems = isPlatformMode
     ? PLATFORM_NAV
+    : isLiveSuperAdmin
+    ? LIVE_SUPER_ADMIN_NAV
     : effectiveRole
     ? getNavForRole(effectiveRole, primaryCourseId)
     : [];
@@ -172,6 +178,8 @@ export function Sidebar({ collapsed, onToggleCollapse, mobile = false, onCloseMo
 
   const brandSubtitle = isPlatformMode
     ? 'Super Admin Console'
+    : isLiveSuperAdmin
+    ? `${activeOrg?.name ?? 'Nisum'} · Super Admin`
     : effectiveRole
     ? ROLE_LABELS[effectiveRole]
     : 'Meridian Learn';
@@ -240,7 +248,7 @@ export function Sidebar({ collapsed, onToggleCollapse, mobile = false, onCloseMo
         >
           {!isCollapsed && (
             <span className="px-3 pb-1 font-label text-[11px] uppercase tracking-wider text-on-surface-variant">
-              {isPlatformMode ? 'Platform' : 'Workspace'}
+              {isPlatformMode || isLiveSuperAdmin ? 'Platform' : 'Workspace'}
             </span>
           )}
           {workspaceItems.map(renderLink)}

@@ -52,6 +52,7 @@ import { LiveQuality } from '@/pages/live/Quality';
 import { LiveQuizEdit } from '@/pages/live/QuizEdit';
 import { LiveQuizResult } from '@/pages/live/QuizResult';
 import { LiveSettings } from '@/pages/live/Settings';
+import { LiveSuperAdminHome } from '@/pages/live/SuperAdminHome';
 import { LiveTakeQuiz } from '@/pages/live/TakeQuiz';
 import { LiveTeam } from '@/pages/live/Team';
 import { LiveTopics } from '@/pages/live/Topics';
@@ -77,10 +78,16 @@ export function AppRoutes() {
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
           {/* Super Admin Platform Console */}
-          <Route element={<SuperAdminRoute requirePlatformContext />}>
-            <Route path="/platform" element={<PlatformConsole />} />
-            <Route path="/platform/usage" element={<AIUsageCost />} />
-          </Route>
+          {LIVE ? (
+            <Route element={<RoleBasedRoute allowedRoles={['admin']} />}>
+              <Route path="/platform" element={<LiveSuperAdminHome />} />
+            </Route>
+          ) : (
+            <Route element={<SuperAdminRoute requirePlatformContext />}>
+              <Route path="/platform" element={<PlatformConsole />} />
+              <Route path="/platform/usage" element={<AIUsageCost />} />
+            </Route>
+          )}
 
           {/* Shared authenticated routes */}
           <Route path="/" element={<RoleDashboard />} />

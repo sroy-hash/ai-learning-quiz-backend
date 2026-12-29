@@ -17,9 +17,9 @@ import { LiveTrainerAssignments } from '@/pages/live/TrainerAssignments';
 import { Unauthorized } from '@/pages/errors/Unauthorized';
 
 export function RoleDashboard() {
-  const { isSuperAdmin, selectedOrgId, isReadOnly, effectiveRole } = useAuth();
+  const { authenticatedUser, isSuperAdmin, selectedOrgId, isReadOnly, effectiveRole } = useAuth();
 
-  if (isSuperAdmin && !selectedOrgId && !isReadOnly) {
+  if ((isSuperAdmin && !selectedOrgId && !isReadOnly) || (LIVE && authenticatedUser?.designation === 'Super admin' && !isReadOnly)) {
     return <Navigate to="/platform" replace />;
   }
 

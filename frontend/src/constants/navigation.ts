@@ -20,6 +20,15 @@ export const PLATFORM_NAV: NavItemConfig[] = [
   { id: 'platform-usage', label: 'AI Usage & Cost', path: '/platform/usage', icon: 'monitoring', section: 'platform' },
 ];
 
+export const LIVE_SUPER_ADMIN_NAV: NavItemConfig[] = [
+  { id: 'sa-home', label: 'Super Admin Home', path: '/platform', icon: 'dashboard', section: 'workspace' },
+  { id: 'sa-courses', label: 'Courses', path: '/courses', icon: 'menu_book', matchPrefixes: ['/courses'], section: 'workspace' },
+  { id: 'sa-team', label: 'Users & Roles', path: '/settings/team', icon: 'group', section: 'workspace' },
+  { id: 'sa-quizzes', label: 'Quizzes', path: '/quizzes', icon: 'quiz', section: 'workspace' },
+  { id: 'sa-analytics', label: 'Analytics', path: '/analytics', icon: 'insights', section: 'workspace' },
+  { id: 'sa-invitations', label: 'Invitations', path: '/settings/team?tab=invitations', icon: 'mail', section: 'admin' },
+];
+
 export function getAdminNav(primaryCourseId: string | null): NavItemConfig[] {
   const assignmentsPath = primaryCourseId ? `/courses/${primaryCourseId}/assignments` : '/courses';
   return [
