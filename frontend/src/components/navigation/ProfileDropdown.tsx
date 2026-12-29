@@ -33,11 +33,13 @@ export function ProfileDropdown() {
   if (!displayUser) return null;
 
   const isPlatformOnly = isSuperAdmin && !selectedOrgId && !isReadOnly;
-  const roleLabel = isPlatformOnly
-    ? 'Super Admin'
-    : effectiveRole
-    ? effectiveRole.charAt(0).toUpperCase() + effectiveRole.slice(1)
-    : 'Member';
+  const isLiveSuperAdmin = displayUser.designation === 'Super admin' && !isReadOnly;
+  const roleLabel =
+    isPlatformOnly || isLiveSuperAdmin
+      ? 'Super Admin'
+      : effectiveRole
+      ? effectiveRole.charAt(0).toUpperCase() + effectiveRole.slice(1)
+      : 'Member';
 
   return (
     <div ref={ref} className="relative">
@@ -68,7 +70,7 @@ export function ProfileDropdown() {
               {displayUser.email}
             </p>
             <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
-              {isSuperAdmin && !isReadOnly && (
+              {(isSuperAdmin || isLiveSuperAdmin) && !isReadOnly && (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container font-label text-[11px]">
                   <Shield className="w-3 h-3" aria-hidden="true" />
                   Super Admin
@@ -79,7 +81,7 @@ export function ProfileDropdown() {
                   View As ({roleLabel} · Read-Only)
                 </span>
               )}
-              {!isSuperAdmin && !isReadOnly && (
+              {!isSuperAdmin && !isLiveSuperAdmin && !isReadOnly && (
                 <span className="inline-block px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container font-label text-[11px]">
                   {roleLabel} Account
                 </span>
